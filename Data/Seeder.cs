@@ -9,6 +9,7 @@ public static class Seeder
     public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
+        await MigrateSqliteAuto.EnsureSchemaAsync(db); // vá bẫy #28: tạo bảng/cột còn thiếu trên DB SQLite cũ
         await MigratePostgresAsync(db);   // DB cloud cũ: thêm Orgs + cột OrgId nếu thiếu
 
         if (!await db.Orgs.AnyAsync(o => o.Id == TenantContext.DefaultOrgId))
@@ -224,6 +225,48 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
+        // Tin nhắn & người theo dõi mẫu cho hội thoại đầu tiên (ChatController / ConvFollow)
+        if (!await db.ConvMessages.AnyAsync())
+        {
+            var conv = await db.Conversations.OrderBy(c => c.Id).FirstOrDefaultAsync();
+            var agent = await db.Agents.OrderBy(a => a.Id).FirstOrDefaultAsync();
+            if (conv != null)
+            {
+                var m1 = new ConvMessage
+                {
+                    ConvId = conv.Id, ChannelId = conv.ChannelId, MessageType = "TEXT",
+                    SenderType = "CUSTOMER", SenderId = conv.CustomerId,
+                    SenderName = conv.CustomerName ?? "Khách hàng",
+                    Body = "Chào shop, bên mình không tải được file PDF hóa đơn tháng này, nhờ hỗ trợ gấp.",
+                    IsInternal = false, IsRead = true, CreatedAt = DateTime.Now.AddMinutes(-35)
+                };
+                var m2 = new ConvMessage
+                {
+                    ConvId = conv.Id, ChannelId = conv.ChannelId, MessageType = "TEXT",
+                    SenderType = "AGENT", SenderId = agent?.Id ?? 0,
+                    SenderName = agent?.Name ?? "Agent",
+                    Body = "Chào anh/chị Minh Anh, bên em đã kiểm tra và gửi lại link PDF qua email đăng ký ạ.",
+                    IsInternal = false, IsRead = true, CreatedAt = DateTime.Now.AddMinutes(-15)
+                };
+                db.ConvMessages.AddRange(m1, m2);
+                await db.SaveChangesAsync();
+                conv.LastMessageId = m2.Id;
+                conv.LastMessageSumary = m2.Body;
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.ConvFollows.AnyAsync())
+        {
+            var conv = await db.Conversations.OrderBy(c => c.Id).FirstOrDefaultAsync();
+            var agents = await db.Agents.OrderBy(a => a.Id).ToListAsync();
+            if (conv != null && agents.Count > 1)
+            {
+                db.ConvFollows.Add(new ConvFollow { ConvId = conv.Id, UserId = agents[1].Id });
+                await db.SaveChangesAsync();
+            }
+        }
+
         if (!await db.Works.AnyAsync())
         {
             var conv = await db.Conversations.OrderBy(c => c.Id).FirstOrDefaultAsync();
@@ -242,6 +285,225 @@ public static class Seeder
             });
             await db.SaveChangesAsync();
         }
+
+        // Dữ liệu mồi eTicket V20 (port 1:1 ETTicketController.cs — ET_Ticket)
+        await SeedEtTicketsAsync(db);
+    }
+
+    private static async Task SeedEtTicketsAsync(AppDbContext db)
+    {
+        if (await db.EtTickets.AnyAsync()) return;
+
+        var slaA = await db.Slas.OrderBy(s => s.Id).FirstOrDefaultAsync();
+        var slaB = await db.Slas.OrderBy(s => s.Id).Skip(1).FirstOrDefaultAsync();
+        var agents = await db.Agents.OrderBy(a => a.Id).ToListAsync();
+        var ag0 = agents.ElementAtOrDefault(0);
+        var ag1 = agents.ElementAtOrDefault(1);
+        var ag2 = agents.ElementAtOrDefault(2);
+        var now = DateTime.Now;
+        const string fmt = SkyCsService.DangThoiGian;
+
+        var t1 = new EtTicket
+        {
+            TicketID = $"ET{now:yyMMdd}0001",
+            ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+            TicketStatus = EtTicketConst.STATUS_OPEN,
+            TicketName = "Lỗi xuất hóa đơn điện tử định dạng PDF",
+            TicketDetail = "Khách hàng báo bấm tải PDF trả về trang trắng từ 09:00 sáng.",
+            TicketType = "INCIDENT",
+            TicketCustomType = "HDDT_PDF",
+            TicketPriority = EtTicketConst.PRIORITY_HIGH,
+            TicketSource = "EMAIL",
+            ReceptionChannel = "EMAIL",
+            ContactChannel = "CALL",
+            Tags = "hóa đơn,pdf,khẩn",
+            CustomerCodeSys = "CUS_SYS_0001",
+            CustomerCode = "KH0001",
+            CustomerName = "Cửa hàng Minh Anh",
+            CustomerPhoneNo = "0901234567",
+            CustomerEmail = "minhanh@shop.vn",
+            CustomerCIFCode = "CIF0001",
+            TicketPhoneNo = "0901234567",
+            DepartmentCode = "CSKH",
+            DepartmentName = "Tổng đài",
+            AgentCode = ag0?.Email ?? "ha@cskh.vn",
+            AgentName = ag0?.Name ?? "Nguyễn Thu Hà",
+            SLAID = slaA?.Id,
+            SLALevel = slaA?.Level ?? "A",
+            ResolutionTime = slaA?.ResolutionTime ?? 240,
+            FirstResTime = 12,
+            TicketDeadline = now.AddHours(3).ToString(fmt),
+            ReceptionDTimeUTC = now.AddHours(-1).ToString(fmt),
+            CreateDTimeUTC = now.AddHours(-1).ToString(fmt),
+            CreateBy = ag0?.Email ?? "ha@cskh.vn",
+            OrgIDCreate = "ORG_DEFAULT",
+            DepartmentCodeCreate = "CSKH",
+            ChannelId = "EMAIL",
+            MsgDTime = now.AddMinutes(-45).ToString(fmt),
+            Description = "Đã tiếp nhận và kiểm tra log máy chủ ký số.",
+            FistTicketMessage = "Khách gửi ảnh màn hình lỗi tải PDF.",
+            ListFollowerAgentCode = ag1?.Email ?? "minh@cskh.vn",
+            ListFollowerAgentName = ag1?.Name ?? "Trần Văn Minh"
+        };
+
+        var t2 = new EtTicket
+        {
+            TicketID = $"ET{now:yyMMdd}0002",
+            ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+            TicketStatus = EtTicketConst.STATUS_PROCESSING,
+            TicketName = "Khiếu nại giao hàng chậm hơn cam kết",
+            TicketDetail = "Đơn hàng #DH2026-889 trễ 2 ngày so với lịch giao dự kiến.",
+            TicketType = "COMPLAINT",
+            TicketCustomType = "DELIVERY_LATE",
+            TicketPriority = EtTicketConst.PRIORITY_URGENT,
+            TicketSource = "HOTLINE",
+            ReceptionChannel = "CALL",
+            ContactChannel = "ZALO",
+            Tags = "khiếu nại,vận chuyển",
+            CustomerCodeSys = "CUS_SYS_0002",
+            CustomerCode = "KH0002",
+            CustomerName = "Công ty ABC",
+            CustomerPhoneNo = "0912345678",
+            CustomerEmail = "ketoan@abc.vn",
+            CustomerCIFCode = "CIF0002",
+            TicketPhoneNo = "0912345678",
+            DepartmentCode = "TECH",
+            DepartmentName = "Kỹ thuật",
+            AgentCode = ag1?.Email ?? "minh@cskh.vn",
+            AgentName = ag1?.Name ?? "Trần Văn Minh",
+            SLAID = slaB?.Id,
+            SLALevel = slaB?.Level ?? "B",
+            ResolutionTime = slaB?.ResolutionTime ?? 1440,
+            FirstResTime = 25,
+            TicketDeadline = now.AddHours(-2).ToString(fmt), // cố ý quá hạn để test bộ lọc FlagOutOfDate
+            ReceptionDTimeUTC = now.AddHours(-6).ToString(fmt),
+            CreateDTimeUTC = now.AddHours(-6).ToString(fmt),
+            CreateBy = ag0?.Email ?? "ha@cskh.vn",
+            ProcessDTimeUTC = now.AddHours(-5).ToString(fmt),
+            ProcessBy = ag1?.Email ?? "minh@cskh.vn",
+            OrgIDCreate = "ORG_DEFAULT",
+            DepartmentCodeCreate = "CSKH",
+            DepartmentCodePrevious = "CSKH",
+            AgentCodePrevious = ag0?.Email ?? "ha@cskh.vn",
+            ChannelId = "CALL",
+            MsgDTime = now.AddHours(-4).ToString(fmt),
+            Description = "Đã liên hệ đơn vị vận chuyển xác nhận lộ trình.",
+            FistTicketMessage = "Khách gọi hotline phản ánh trễ đơn #DH2026-889."
+        };
+
+        var t3 = new EtTicket
+        {
+            TicketID = $"ET{now:yyMMdd}0003",
+            ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+            TicketStatus = EtTicketConst.STATUS_SOLVED,
+            TicketName = "Tư vấn nâng cấp gói tổng đài 20 máy nhánh",
+            TicketDetail = "Khách cần báo giá nâng cấp gói tổng đài Cloud kèm ghi âm 12 tháng.",
+            TicketType = "CONSULT",
+            TicketPriority = EtTicketConst.PRIORITY_NORMAL,
+            TicketSource = "ZALO_OA",
+            ReceptionChannel = "ZALO",
+            ContactChannel = "EMAIL",
+            Tags = "tư vấn,báo giá",
+            CustomerCodeSys = "CUS_SYS_0003",
+            CustomerCode = "KH0003",
+            CustomerName = "Đại lý Phương Nam",
+            CustomerPhoneNo = "0934567890",
+            CustomerEmail = "sales@phuongnam.vn",
+            CustomerCIFCode = "CIF0003",
+            TicketPhoneNo = "0934567890",
+            DepartmentCode = "CSKH",
+            DepartmentName = "Tổng đài",
+            AgentCode = ag2?.Email ?? "lan@cskh.vn",
+            AgentName = ag2?.Name ?? "Lê Thị Lan",
+            SLAID = slaB?.Id,
+            SLALevel = slaB?.Level ?? "B",
+            ResolutionTime = slaB?.ResolutionTime ?? 1440,
+            FirstResTime = 18,
+            ProcessTime = 95,
+            TicketDeadline = now.AddHours(12).ToString(fmt),
+            ReceptionDTimeUTC = now.AddHours(-4).ToString(fmt),
+            CreateDTimeUTC = now.AddHours(-4).ToString(fmt),
+            CreateBy = ag2?.Email ?? "lan@cskh.vn",
+            ProcessDTimeUTC = now.AddHours(-3).ToString(fmt),
+            ProcessBy = ag2?.Email ?? "lan@cskh.vn",
+            CloseDTimeUTC = now.AddHours(-2).ToString(fmt),
+            CloseBy = ag2?.Email ?? "lan@cskh.vn",
+            OrgIDCreate = "ORG_DEFAULT",
+            DepartmentCodeCreate = "CSKH",
+            ChannelId = "ZALO",
+            MsgDTime = now.AddHours(-2).ToString(fmt),
+            Description = "Đã gửi bảng báo giá PDF qua email và Zalo.",
+            FistTicketMessage = "Nhờ gửi báo giá gói 20 extension."
+        };
+
+        db.EtTickets.AddRange(t1, t2, t3);
+        db.EtTicketMessages.AddRange(
+            new EtTicketMessage
+            {
+                TicketID = t1.TicketID, ConvMessageType = EtTicketConst.MSG_EMAIL, ChannelId = "EMAIL",
+                ObjectSenderId = "minhanh@shop.vn", ObjectReceiveId = "support@cskh.vn",
+                Description = "Khách báo lỗi tải PDF", Detail = "Mình tải hóa đơn số 0004521 nhưng trình duyệt báo trang trắng.",
+                IsIncoming = true, Status = "RECEIVED", MsgDTime = now.AddHours(-1).ToString(fmt),
+                CreateDTimeUTC = now.AddHours(-1).ToString(fmt), CreateBy = "minhanh@shop.vn"
+            },
+            new EtTicketMessage
+            {
+                TicketID = t1.TicketID, ConvMessageType = EtTicketConst.MSG_NOTE, ChannelId = "EMAIL",
+                ObjectSenderId = ag0?.Email ?? "ha@cskh.vn", AgentName = ag0?.Name ?? "Nguyễn Thu Hà",
+                Description = "Đã tiếp nhận và kiểm tra log", Detail = "Đã chuyển kỹ thuật kiểm tra chữ ký XML trên hóa đơn 0004521.",
+                IsIncoming = false, Status = "SENT", IsPin = true, MsgDTime = now.AddMinutes(-45).ToString(fmt),
+                CreateDTimeUTC = now.AddMinutes(-45).ToString(fmt), CreateBy = ag0?.Email ?? "ha@cskh.vn"
+            },
+            new EtTicketMessage
+            {
+                TicketID = t2.TicketID, ConvMessageType = EtTicketConst.MSG_CALL, ChannelId = "CALL",
+                ObjectSenderId = "0912345678", Description = "Cuộc gọi đến phản ánh trễ đơn",
+                Detail = "Khách gọi hotline yêu cầu kiểm tra đơn #DH2026-889 trễ 2 ngày.",
+                IsIncoming = true, Status = "RECEIVED", MsgDTime = now.AddHours(-6).ToString(fmt),
+                CreateDTimeUTC = now.AddHours(-6).ToString(fmt), CreateBy = ag0?.Email ?? "ha@cskh.vn"
+            });
+
+        db.EtTicketFollowers.Add(new EtTicketFollower
+        {
+            TicketID = t1.TicketID, AgentCode = ag1?.Email ?? "minh@cskh.vn",
+            AgentName = ag1?.Name ?? "Trần Văn Minh", FollowType = EtTicketConst.FOLLOW_AGENT,
+            LogLUDTimeUTC = now.ToString(fmt), LogLUBy = ag0?.Email ?? "ha@cskh.vn"
+        });
+
+        db.EtTicketAttachFiles.Add(new EtTicketAttachFile
+        {
+            TicketID = t1.TicketID, Idx = 1, FileName = "anh-loi-pdf-0004521.png",
+            FilePath = "/uploads/eticket/anh-loi-pdf-0004521.png", FileType = "image/png", FileSize = 184320,
+            UploadDTimeUTC = now.AddHours(-1).ToString(fmt), UploadBy = ag0?.Email ?? "ha@cskh.vn"
+        });
+
+        db.EtTicketCustomers.AddRange(
+            new EtTicketCustomer
+            {
+                TicketID = t1.TicketID, CustomerCodeSys = "CUS_SYS_0001", CustomerCode = "KH0001",
+                CustomerName = "Cửa hàng Minh Anh", CustomerPhoneNo = "0901234567",
+                CustomerEmail = "minhanh@shop.vn", CustomerCompany = "Cửa hàng Minh Anh",
+                CustomerAddress = "12 Lê Lợi, Hà Nội", CustomerCIFCode = "CIF0001", MST = "0107654321",
+                CustomerType = "TOCHUC", FlagActive = true, CreateDTimeUTC = now.ToString(fmt), CreateBy = ag0?.Email
+            },
+            new EtTicketCustomer
+            {
+                TicketID = t2.TicketID, CustomerCodeSys = "CUS_SYS_0002", CustomerCode = "KH0002",
+                CustomerName = "Công ty ABC", CustomerPhoneNo = "0912345678",
+                CustomerEmail = "ketoan@abc.vn", CustomerCompany = "Công ty ABC",
+                CustomerAddress = "88 Trần Hưng Đạo, Hà Nội", CustomerCIFCode = "CIF0002", MST = "0101234567",
+                CustomerType = "TOCHUC", FlagActive = true, CreateDTimeUTC = now.ToString(fmt), CreateBy = ag0?.Email
+            },
+            new EtTicketCustomer
+            {
+                TicketID = t3.TicketID, CustomerCodeSys = "CUS_SYS_0003", CustomerCode = "KH0003",
+                CustomerName = "Đại lý Phương Nam", CustomerPhoneNo = "0934567890",
+                CustomerEmail = "sales@phuongnam.vn", CustomerCompany = "Đại lý Phương Nam",
+                CustomerCIFCode = "CIF0003", CustomerType = "TOCHUC", FlagActive = true,
+                CreateDTimeUTC = now.ToString(fmt), CreateBy = ag2?.Email
+            });
+
+        await db.SaveChangesAsync();
     }
 
     /// <summary>DB Postgres cloud cũ: tạo Orgs + thêm cột OrgId nếu thiếu, backfill về org mặc định. Idempotent.</summary>
@@ -276,6 +538,14 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"WorkUnits\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TeamId\" integer NOT NULL DEFAULT 0, \"GroupId\" integer NOT NULL DEFAULT 0, \"TypeId\" integer NOT NULL DEFAULT 0, \"Name\" text NOT NULL DEFAULT '', \"Description\" text, \"StdTime\" integer NOT NULL DEFAULT 0, \"RankDetails\" text, \"RankList\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"Works\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ConvId\" integer NOT NULL DEFAULT 0, \"ParentId\" integer NOT NULL DEFAULT 0, \"RootId\" integer NOT NULL DEFAULT 0, \"OriginalId\" integer NOT NULL DEFAULT 0, \"TypeId\" integer NOT NULL DEFAULT 0, \"ProductId\" integer NOT NULL DEFAULT 0, \"GroupId\" integer NOT NULL DEFAULT 0, \"MessengerId\" integer NOT NULL DEFAULT 0, \"Idx\" integer NOT NULL DEFAULT 0, \"IsGroup\" boolean NOT NULL DEFAULT false, \"Name\" text NOT NULL DEFAULT '', \"Description\" text, \"WUId\" integer NOT NULL DEFAULT 0, \"TeamId\" integer NOT NULL DEFAULT 0, \"UserId\" integer NOT NULL DEFAULT 0, \"UserName\" text, \"StdTime\" integer NOT NULL DEFAULT 0, \"ActualTime\" integer NOT NULL DEFAULT 0, \"Duration\" integer NOT NULL DEFAULT 0, \"Start\" text, \"End\" text, \"StartActual\" text, \"EndActual\" text, \"Deadline\" text, \"Status\" integer NOT NULL DEFAULT 0, \"Priority\" integer NOT NULL DEFAULT 0, \"WorkDetails\" text, \"Price\" numeric(18,2) NOT NULL DEFAULT 0, \"RefNo\" text, \"RefType\" text, \"Remark\" text, \"WorkPlace\" text, \"CreatorId\" integer NOT NULL DEFAULT 0, \"DeadlineNotifyDTime\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"WorkFollows\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"WorkId\" integer NOT NULL DEFAULT 0, \"UserId\" integer NOT NULL DEFAULT 0, \"RootId\" integer NOT NULL DEFAULT 0, \"Role\" integer NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ConvMessages\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ConvId\" integer NOT NULL DEFAULT 0, \"ChannelId\" integer NOT NULL DEFAULT 0, \"MessageType\" text NOT NULL DEFAULT 'TEXT', \"SenderType\" text NOT NULL DEFAULT 'AGENT', \"SenderId\" integer NOT NULL DEFAULT 0, \"SenderName\" text NOT NULL DEFAULT '', \"Body\" text NOT NULL DEFAULT '', \"AttachmentUrl\" text, \"AttachmentName\" text, \"IsInternal\" boolean NOT NULL DEFAULT false, \"IsRead\" boolean NOT NULL DEFAULT true, \"IsPinned\" boolean NOT NULL DEFAULT false, \"ExternalMsgId\" text, \"CreatedAt\" timestamp NOT NULL DEFAULT now())",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ConvFollows\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ConvId\" integer NOT NULL DEFAULT 0, \"UserId\" integer NOT NULL DEFAULT 0, \"CreatedAt\" timestamp NOT NULL DEFAULT now())",
+            // ── cụm port 1:1 eTicket V20 (ETTicketController.cs) ──────────────────────────
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" varchar(50) NOT NULL DEFAULT '', \"ETScrTplCodeSys\" text, \"ScrTplCreateCodeSys\" text, \"ScrTplDetailCodeSys\" text, \"ProcessCode\" text, \"ProcessType\" text, \"TicketStatus\" text NOT NULL DEFAULT 'OPEN', \"TicketName\" varchar(400) NOT NULL DEFAULT '', \"TicketDetail\" text, \"TicketType\" text NOT NULL DEFAULT '', \"TicketCustomType\" text, \"TicketPriority\" text NOT NULL DEFAULT 'NORMAL', \"TicketSource\" text, \"ReceptionChannel\" text, \"ContactChannel\" text, \"Tags\" text, \"TicketJsonInfo\" text, \"RemindWork\" text, \"RemindDTimeUTC\" text, \"TicketEvaluate\" text, \"TicketWarning\" text, \"CustomerCodeSys\" text NOT NULL DEFAULT '', \"CustomerCode\" text, \"CustomerName\" text, \"CustomerPhoneNo\" text, \"CustomerEmail\" text, \"CustomerCIFCode\" text, \"ZaloUserFollowerId\" text, \"TicketPhoneNo\" text, \"PhoneNoUseService\" text, \"CustomerDateOfBirth\" text, \"IdentityPaper\" text, \"IdentityPaperDate\" text, \"AccountNumber\" text, \"DepartmentCode\" text NOT NULL DEFAULT '', \"DepartmentName\" text, \"AgentCode\" text NOT NULL DEFAULT '', \"AgentName\" text, \"SLAID\" integer, \"SLALevel\" text, \"TicketDeadline\" text NOT NULL DEFAULT '', \"ReceptionDTimeUTC\" text, \"FirstResTime\" integer NOT NULL DEFAULT 0, \"ResolutionTime\" integer NOT NULL DEFAULT 0, \"ProcessTime\" integer NOT NULL DEFAULT 0, \"QtyMissCall\" integer NOT NULL DEFAULT 0, \"OrgIDCreate\" text, \"DepartmentCodeCreate\" text, \"OrgIDPrevious\" text, \"DepartmentCodePrevious\" text, \"AgentCodePrevious\" text, \"ChannelId\" text, \"MsgDTime\" text, \"Description\" text, \"FistTicketMessage\" text, \"ListFollowerAgentCode\" text, \"ListFollowerAgentName\" text, \"ListOrgFollow\" text, \"QtyOrgFollow\" integer NOT NULL DEFAULT 0, \"ListDepartmentFollow\" text, \"QtyDepartmentFollow\" integer NOT NULL DEFAULT 0, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"ProcessDTimeUTC\" text, \"ProcessBy\" text, \"CloseDTimeUTC\" text, \"CloseBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketMessages\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"ConvMessageType\" text NOT NULL DEFAULT 'NOTE', \"ObjectId\" text, \"ObjectParentId\" text, \"PageId\" text, \"ObjectSenderId\" text, \"ObjectReceiveId\" text, \"UserId\" text, \"ChannelId\" text, \"Description\" text, \"Detail\" text NOT NULL DEFAULT '', \"IsIncoming\" boolean NOT NULL DEFAULT false, \"Status\" text NOT NULL DEFAULT 'SENT', \"MsgDTime\" text NOT NULL DEFAULT '', \"AttachmentDetails\" text, \"IsPin\" boolean NOT NULL DEFAULT false, \"AgentName\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketFollowers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"AgentCode\" text NOT NULL DEFAULT '', \"AgentName\" text, \"FollowType\" text NOT NULL DEFAULT 'FOLLOWER', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketAttachFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"FileName\" text NOT NULL DEFAULT '', \"FilePath\" text NOT NULL DEFAULT '', \"FileType\" text, \"FileSize\" bigint NOT NULL DEFAULT 0, \"MessageAutoId\" integer, \"UploadDTimeUTC\" text NOT NULL DEFAULT '', \"UploadBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"CustomerCodeSys\" text NOT NULL DEFAULT '', \"CustomerCode\" text, \"CustomerName\" text NOT NULL DEFAULT '', \"CustomerPhoneNo\" text, \"CustomerEmail\" text, \"ZaloUserFollowerId\" text, \"ZaloUserID\" text, \"CustomerAvatarPath\" text, \"PartnerType\" text, \"CustomerType\" text, \"CustomerGender\" text, \"CustomerDateOfBirth\" text, \"CustomerPosition\" text, \"CustomerCompany\" text, \"CustomerGrpCode\" text, \"CustomerSourceCode\" text, \"NationCode\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"WardCode\" text, \"AreaCode\" text, \"CustomerAddress\" text, \"PostalCode\" text, \"CustomerCIFCode\" text, \"PhoneNoUseService\" text, \"IdentityPaper\" text, \"IdentityPaperDate\" text, \"AccountNumber\" text, \"MST\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

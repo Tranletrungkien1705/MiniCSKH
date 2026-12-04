@@ -249,6 +249,8 @@ public class Conversation : IOrgOwned
     }
 
     public bool IsSlaSatisfied { get; set; }              // nguon Conversation.cs:217
+    public List<ConvMessage> Messages { get; set; } = []; // tin nhắn hội thoại (ChatController / ConvDetail)
+    public List<ConvFollow> Followers { get; set; } = []; // người theo hội thoại (ConversationManager.cs:688-699)
 
     /// <summary>
     /// Port 1:1 Conversation.cs:223-236. Khong co SLA => coi la DAT.
@@ -261,6 +263,42 @@ public class Conversation : IOrgOwned
         if (SLA == null) { IsSlaSatisfied = true; return; }
         IsSlaSatisfied = FirstResponseTime <= SLA.FirstResponseTime && MaxResponseTime < SLA.EveryResponseTime;
     }
+}
+
+/// <summary>
+/// Tin nhắn / trao đổi trong hội thoại (port 1:1 ChatController.cs & ConversationController.cs — ConvMessage).
+/// </summary>
+public class ConvMessage : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int ConvId { get; set; }                            // Khóa liên kết Conversations.Id
+    public int ChannelId { get; set; }                         // Kênh (ConvConst.CHANNEL_*)
+    public string MessageType { get; set; } = "TEXT";          // TEXT / IMAGE / FILE / NOTE / SYSTEM
+    public string SenderType { get; set; } = "AGENT";          // CUSTOMER / AGENT / SYSTEM
+    public int SenderId { get; set; }                          // AgentId hoặc CustomerId
+    public string SenderName { get; set; } = "";               // Tên hiển thị người gửi
+    public string Body { get; set; } = "";                     // Nội dung tin nhắn
+    public string? AttachmentUrl { get; set; }                 // URL đính kèm (nếu có)
+    public string? AttachmentName { get; set; }                // Tên tệp đính kèm
+    public bool IsInternal { get; set; }                       // true = ghi chú nội bộ (khách không thấy)
+    public bool IsRead { get; set; } = true;                   // Đã đọc chưa
+    public bool IsPinned { get; set; }                         // Ghim tin nhắn
+    public string? ExternalMsgId { get; set; }                 // Mã tin nhắn kênh ngoài (Zalo/FB/Email)
+    public DateTime CreatedAt { get; set; } = DateTime.Now;    // Thời điểm gửi
+}
+
+/// <summary>
+/// Người theo dõi hội thoại (port 1:1 ConversationManager.cs:688-699, 940-944 — ConvFollow).
+/// Khắc phục GAP #1 của đợt trước (AGENT_MiniCSKH.md §5.1).
+/// </summary>
+public class ConvFollow : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int ConvId { get; set; }                            // Khóa liên kết Conversations.Id
+    public int UserId { get; set; }                            // AgentId đang theo dõi
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
 /// <summary>Trang thai cong viec. Port 1:1 <c>Models/Work.cs:10-20</c>.</summary>

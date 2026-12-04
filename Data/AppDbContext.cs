@@ -35,6 +35,15 @@ public class AppDbContext : DbContext
     public DbSet<WorkUnit> WorkUnits => Set<WorkUnit>();
     public DbSet<Work> Works => Set<Work>();
     public DbSet<WorkFollow> WorkFollows => Set<WorkFollow>();
+    public DbSet<ConvMessage> ConvMessages => Set<ConvMessage>();
+    public DbSet<ConvFollow> ConvFollows => Set<ConvFollow>();
+
+    // ── cụm port 1:1 eTicket V20 từ 2023.8A.SkyCS (ETTicketController.cs) ───────────
+    public DbSet<EtTicket> EtTickets => Set<EtTicket>();
+    public DbSet<EtTicketMessage> EtTicketMessages => Set<EtTicketMessage>();
+    public DbSet<EtTicketFollower> EtTicketFollowers => Set<EtTicketFollower>();
+    public DbSet<EtTicketAttachFile> EtTicketAttachFiles => Set<EtTicketAttachFile>();
+    public DbSet<EtTicketCustomer> EtTicketCustomers => Set<EtTicketCustomer>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -141,6 +150,57 @@ public class AppDbContext : DbContext
             e.Ignore(x => x.Product);
             e.Ignore(x => x.SLA);
             e.Ignore(x => x.Pic);
+            e.Ignore(x => x.Messages);
+            e.Ignore(x => x.Followers);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ConvMessage>(e =>
+        {
+            e.HasIndex(x => x.ConvId);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ConvFollow>(e =>
+        {
+            e.HasIndex(x => new { x.ConvId, x.UserId });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // ── eTicket V20 (ETTicketController.cs — ET_Ticket*) ────────────────────────
+        b.Entity<EtTicket>(e =>
+        {
+            e.Property(x => x.TicketID).HasMaxLength(50);
+            e.Property(x => x.TicketName).HasMaxLength(400);
+            e.HasIndex(x => x.TicketID);
+            e.HasIndex(x => x.TicketStatus);
+            e.Ignore(x => x.TagList);
+            e.Ignore(x => x.IsClosedOrCancelled);
+            e.Ignore(x => x.FlagOutOfDate);
+            e.Ignore(x => x.FlagNotRespondingSLA);
+            e.Ignore(x => x.Messages);
+            e.Ignore(x => x.Followers);
+            e.Ignore(x => x.AttachFiles);
+            e.Ignore(x => x.Customers);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketMessage>(e =>
+        {
+            e.HasIndex(x => x.TicketID);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketFollower>(e =>
+        {
+            e.HasIndex(x => new { x.TicketID, x.AgentCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketAttachFile>(e =>
+        {
+            e.HasIndex(x => x.TicketID);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketCustomer>(e =>
+        {
+            e.HasIndex(x => x.TicketID);
+            e.HasIndex(x => x.CustomerCodeSys);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

@@ -9,7 +9,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h1 class="h5 fw-bold mb-0"><i class="bi bi-chat-left-text me-2"></i>Hội thoại
-            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ConvItem_Tr.cshtml — Conversation)</span></h1>
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ConversationController.cs — Conversation / ConvItem_Tr.cshtml)</span></h1>
         <small class="text-muted">@Model.Count hội thoại</small>
     </div>
     <a asp-action="Edit" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Thêm hội thoại</a>
@@ -58,8 +58,10 @@
         }
         @foreach (var c in Model)
         {
-            <tr style="cursor:pointer" onclick="location.href='/Conversation/Edit/@c.Id'">
-                <td class="font-monospace small">@c.Id</td>
+            <tr style="cursor:pointer" onclick="location.href='/Conversation/Detail/@c.Id'">
+                <td class="font-monospace small">@c.Id
+                    @if (c.UnreadCount > 0) { <span class="badge bg-danger ms-1">@c.UnreadCount</span> }
+                </td>
                 <td class="fw-semibold">@c.Title
                     @if (!string.IsNullOrWhiteSpace(c.Tags))
                     {

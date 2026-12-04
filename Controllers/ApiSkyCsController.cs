@@ -49,24 +49,131 @@ public class ApiSkyCsController(ISkyCsService svc) : ControllerBase
         return ok ? Ok(new { id, message = msg }) : BadRequest(new { error = msg });
     }
 
-    // ── Hoi thoai — nguon ConversationController.cs:1072/1134 ───────────────────────
+    // ── Hội thoại & Chat — port 1:1 ConversationController.cs + ChatController.cs ────
     [HttpGet("conversations")]
     public async Task<IActionResult> Conversations([FromQuery] int? statusId, [FromQuery] int? priorityId,
-        [FromQuery] int? picId, [FromQuery] string? q)
-        => Ok((await svc.ConvListAsync(statusId, priorityId, picId, q)).Select(c => new
+        [FromQuery] int? picId, [FromQuery] string? q, [FromQuery] int? channelId, [FromQuery] int? teamId, [FromQuery] string? tag)
+        => Ok((await svc.ConvListAsync(statusId, priorityId, picId, q, channelId, teamId, tag)).Select(c => new
         {
-            c.Id, c.Title, c.CustomerId, customerName = c.Customer?.Name ?? c.CustomerName,
-            c.ChannelId, c.SourceId, c.TypeId, c.StatusId, c.PriorityId, c.ProductId,
+            c.Id, c.Title, c.CustomerId, customerName = c.Customer?.Name ?? c.CustomerName, c.CustomerAvatar,
+            c.LastMessageId, c.LastMessageSumary, c.UnreadCount,
+            c.ChannelId, c.SourceId, c.TypeId, c.StatusId, c.PriorityId, c.ProductId, c.BizHourId,
             c.SLAId, c.Tags, tagList = c.TagList, c.Deadline, c.TeamId, team = c.Team?.Name,
-            c.PicId, pic = c.Pic?.Name, c.FirstResponseTime, c.MaxResponseTime, c.IsSlaSatisfied
+            c.PicId, pic = c.Pic?.Name, c.WorkflowId, c.CreatorId,
+            c.FirstResponseTime, c.MaxResponseTime, c.ResolveDTime, c.IsLastOfCustomer, c.IsSlaSatisfied
         }));
 
     [HttpGet("conversations/{id:int}")]
     public async Task<IActionResult> Conversation(int id)
     {
-        var c = await svc.ConvGetAsync(id);
+        var c = await svc.ConvDetailAsync(id);
         return c == null ? NotFound(new { error = "Không tìm thấy hội thoại." }) : Ok(c);
     }
+
+    [HttpPost("conversations")]
+    public async Task<IActionResult> ConvCreate([FromBody] ConvSaveReq r)
+    {
+        var m = MapConv(0, r);
+        var (ok, msg, id) = await svc.ConvSaveAsync(m, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        if (!ok) return BadRequest(new { error = msg });
+        var saved = await svc.ConvDetailAsync(id);
+        return Ok(new { id, message = msg, data = saved });
+    }
+
+    [HttpPut("conversations/{id:int}")]
+    public async Task<IActionResult> ConvUpdate(int id, [FromBody] ConvSaveReq r)
+    {
+        var m = MapConv(id, r);
+        var (ok, msg, savedId) = await svc.ConvSaveAsync(m, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        if (!ok) return msg.Contains("Không tìm thấy") ? NotFound(new { error = msg }) : BadRequest(new { error = msg });
+        var saved = await svc.ConvDetailAsync(savedId);
+        return Ok(new { id = savedId, message = msg, data = saved });
+    }
+
+    [HttpDelete("conversations/{id:int}")]
+    public async Task<IActionResult> ConvDelete(int id)
+    {
+        var (ok, status, msg) = await svc.ConvDeleteAsync(id);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpGet("conversations/{id:int}/messages")]
+    public async Task<IActionResult> ConvMessages(int id)
+    {
+        var c = await svc.ConvDetailAsync(id);
+        return c == null ? NotFound(new { error = "Không tìm thấy hội thoại." }) : Ok(c.Messages);
+    }
+
+    [HttpPost("conversations/{id:int}/messages")]
+    public async Task<IActionResult> ConvAddMessage(int id, [FromBody] ConvMsgReq r)
+    {
+        var m = new ConvMessage
+        {
+            ChannelId = r.ChannelId, MessageType = r.MessageType ?? (r.IsInternal ? "NOTE" : "TEXT"),
+            SenderType = r.SenderType ?? "AGENT", SenderId = r.SenderId, SenderName = r.SenderName ?? "",
+            Body = r.Body ?? "", AttachmentUrl = r.AttachmentUrl, AttachmentName = r.AttachmentName,
+            IsInternal = r.IsInternal, ExternalMsgId = r.ExternalMsgId
+        };
+        var (ok, status, msg, data) = await svc.ConvAddMessageAsync(id, m, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        return ok ? Ok(new { ok = true, message = msg, data }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpPost("conversations/{id:int}/messages/{messageId:int}/pin")]
+    public async Task<IActionResult> ConvPinMessage(int id, int messageId)
+    {
+        var (ok, status, msg, isPinned) = await svc.ConvTogglePinMessageAsync(id, messageId);
+        return ok ? Ok(new { ok = true, message = msg, isPinned }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpPost("conversations/{id:int}/read")]
+    public async Task<IActionResult> ConvMarkRead(int id)
+    {
+        var (ok, status, msg) = await svc.ConvMarkReadAsync(id);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpPatch("conversations/{id:int}/quick")]
+    public async Task<IActionResult> ConvQuickUpdate(int id, [FromBody] ConvQuickReq r)
+    {
+        var (ok, status, msg) = await svc.ConvQuickUpdateAsync(id, r.StatusId, r.PriorityId, r.TeamId, r.PicId, r.SLAId, r.Tags, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpPost("conversations/{id:int}/followers")]
+    public async Task<IActionResult> ConvAddFollower(int id, [FromBody] ConvFollowReq r)
+    {
+        var (ok, status, msg) = await svc.ConvAddFollowerAsync(id, r.UserId);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpDelete("conversations/{id:int}/followers/{userId:int}")]
+    public async Task<IActionResult> ConvRemoveFollower(int id, int userId)
+    {
+        var (ok, status, msg) = await svc.ConvRemoveFollowerAsync(id, userId);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    [HttpPost("conversations/{id:int}/merge")]
+    public async Task<IActionResult> ConvMerge(int id, [FromBody] ConvMergeReq r)
+    {
+        var (ok, status, msg) = await svc.ConvMergeAsync(id, r.SourceConvId, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
+    }
+
+    private static Conversation MapConv(int id, ConvSaveReq r) => new()
+    {
+        Id = id, Title = r.Title, CustomerId = r.CustomerId,
+        ChannelId = r.ChannelId, SourceId = r.SourceId, TypeId = r.TypeId,
+        StatusId = r.StatusId, PriorityId = r.PriorityId, ProductId = r.ProductId,
+        BizHourId = r.BizHourId, SLAId = r.SLAId, Tags = r.Tags, Deadline = r.Deadline,
+        TeamId = r.TeamId, PicId = r.PicId, WorkflowId = r.WorkflowId,
+        Customer = new CsCustomer
+        {
+            Id = r.CustomerId, Code = r.CustomerCode, Name = r.CustomerName ?? "",
+            PhoneNo = r.CustomerPhone, Email = r.CustomerEmail, Address = r.CustomerAddress,
+            CompanyId = r.CompanyId
+        }
+    };
 
     // ── Cong viec — nguon WorkController.cs:359/410 ─────────────────────────────────
     [HttpGet("works")]
@@ -128,3 +235,17 @@ public record WorkReq(int Id, string? Name, string? Description, string? Start, 
     int TypeId, int ProductId, int WUId, int TeamId, int ConvId, int ParentId, int StdTime, int Duration,
     string? Remark, string? WorkPlace, WorkPriorites? Priority, int UserId, int? InchargeId, int[]? MemberIds,
     int CurrentUserId, bool Confirm);
+
+public record ConvSaveReq(string? Title, int CustomerId, string? CustomerCode, string? CustomerName,
+    string? CustomerPhone, string? CustomerEmail, string? CustomerAddress, int CompanyId,
+    int ChannelId, int SourceId, int TypeId, int StatusId, int PriorityId, int ProductId,
+    int BizHourId, int SLAId, string? Tags, string? Deadline, int TeamId, int PicId, int WorkflowId,
+    int CurrentUserId = 1);
+
+public record ConvMsgReq(string? Body, string? SenderType, int SenderId, string? SenderName,
+    int ChannelId, string? MessageType, string? AttachmentUrl, string? AttachmentName,
+    bool IsInternal = false, string? ExternalMsgId = null, int CurrentUserId = 1);
+
+public record ConvQuickReq(int? StatusId, int? PriorityId, int? TeamId, int? PicId, int? SLAId, string? Tags, int CurrentUserId = 1);
+public record ConvFollowReq(int UserId);
+public record ConvMergeReq(int SourceConvId, int CurrentUserId = 1);

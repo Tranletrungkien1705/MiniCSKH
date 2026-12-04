@@ -1,0 +1,235 @@
+@model Conversation
+@{
+    ViewData["Title"] = $"Hội thoại #{Model.Id}";
+    var L = (ConvEditLists)ViewBag.Lists;
+    var works = (List<Work>)ViewBag.LinkedWorks;
+    var others = (List<Conversation>)ViewBag.OtherConvs;
+    string TenTraCuu(List<ConvLookup> ds, int code) => ds.FirstOrDefault(x => x.Code == code)?.Name ?? "—";
+    string TenAgent(int uid) => L.UserList.FirstOrDefault(a => a.Id == uid)?.Name ?? $"Agent #{uid}";
+}
+@* port 1:1 ConversationController.cs — Conversation / ChatController.cs — ConvMessage / ConvFollow *@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-0">
+            <i class="bi bi-chat-dots me-2"></i>#@Model.Id — @Model.Title
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ConversationController.cs — Conversation / ChatController.cs — ConvMessage)</span>
+        </h1>
+        <div class="small text-muted mt-1">
+            Khách hàng: <strong>@(Model.Customer?.Name ?? Model.CustomerName)</strong>
+            · Kênh: <strong>@TenTraCuu(L.ChannelList, Model.ChannelId)</strong>
+            · Chưa đọc: <span class="badge @(Model.UnreadCount > 0 ? "bg-danger" : "bg-secondary")">@Model.UnreadCount</span>
+            · Phản hồi đầu: <strong>@Model.FirstResponseTime ph</strong> (Max: @Model.MaxResponseTime ph)
+            @if (Model.SLA != null)
+            {
+                <span class="badge @(Model.IsSlaSatisfied ? "bg-success" : "bg-danger") ms-1">@(Model.IsSlaSatisfied ? "Đạt SLA" : "Vỡ SLA") (@Model.SLA.Level)</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-1">
+        @if (Model.UnreadCount > 0)
+        {
+            <form method="post" asp-action="MarkRead" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="convId" value="@Model.Id" />
+                <button class="btn btn-outline-success btn-sm"><i class="bi bi-check2-all me-1"></i>Đánh dấu đã đọc</button>
+            </form>
+        }
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Sửa đầy đủ (ConvEdit)</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Cột trái: Thuộc tính nhanh + Khách hàng + Followers + Công việc + Gộp/Xóa -->
+    <div class="col-lg-4">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-sliders me-1"></i>Cập nhật nhanh</h6>
+            <form method="post" asp-action="QuickUpdate">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="convId" value="@Model.Id" />
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Trạng thái</label>
+                    <select name="statusId" class="form-select form-select-sm">
+                        @foreach (var s in L.StatusList) { <option value="@s.Code" selected="@(Model.StatusId == s.Code)">@s.Name</option> }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Ưu tiên</label>
+                    <select name="priorityId" class="form-select form-select-sm">
+                        @foreach (var p in L.PriorityList) { <option value="@p.Code" selected="@(Model.PriorityId == p.Code)">@p.Name</option> }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Nhóm (Team)</label>
+                    <select name="teamId" class="form-select form-select-sm">
+                        <option value="0">-- Không chọn --</option>
+                        @foreach (var t in L.TeamList) { <option value="@t.Id" selected="@(Model.TeamId == t.Id)">@t.Name</option> }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Người phụ trách (PIC)</label>
+                    <select name="picId" class="form-select form-select-sm">
+                        <option value="0">-- Chưa gán --</option>
+                        @foreach (var a in L.UserList) { <option value="@a.Id" selected="@(Model.PicId == a.Id)">@a.Name</option> }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">SLA</label>
+                    <select name="slaId" class="form-select form-select-sm">
+                        <option value="0">-- Không --</option>
+                        @foreach (var s in L.SlaList) { <option value="@s.Id" selected="@(Model.SLAId == s.Id)">@s.Description</option> }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tags</label>
+                    <input name="tags" value="@Model.Tags" class="form-control form-control-sm" placeholder="hóa đơn,pdf" />
+                </div>
+                <button class="btn btn-primary btn-sm w-100">Lưu thuộc tính</button>
+            </form>
+        </div>
+
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-person-circle me-1"></i>Khách hàng</h6>
+            <div class="small">
+                <div><strong>@(Model.Customer?.Name ?? Model.CustomerName)</strong> (@Model.Customer?.Code)</div>
+                <div class="text-muted"><i class="bi bi-telephone me-1"></i>@(Model.Customer?.PhoneNo ?? "—")</div>
+                <div class="text-muted"><i class="bi bi-envelope me-1"></i>@(Model.Customer?.Email ?? "—")</div>
+                <div class="text-muted"><i class="bi bi-geo-alt me-1"></i>@(Model.Customer?.Address ?? "—")</div>
+                <div class="text-muted mt-1">Hạn xử lý: <span class="font-monospace">@Model.Deadline</span></div>
+                @if (!string.IsNullOrWhiteSpace(Model.ResolveDTime))
+                {
+                    <div class="text-success">Hoàn tất lúc: <span class="font-monospace">@Model.ResolveDTime</span></div>
+                }
+            </div>
+        </div>
+
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-people me-1"></i>Người theo dõi (ConvFollow — @Model.Followers.Count)</h6>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                @foreach (var f in Model.Followers)
+                {
+                    <form method="post" asp-action="RemoveFollower" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="convId" value="@Model.Id" />
+                        <input type="hidden" name="userId" value="@f.UserId" />
+                        <span class="badge bg-light text-dark border">
+                            @TenAgent(f.UserId)
+                            <button class="btn-close ms-1" style="font-size:8px" title="Gỡ"></button>
+                        </span>
+                    </form>
+                }
+            </div>
+            <form method="post" asp-action="AddFollower" class="d-flex gap-1">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="convId" value="@Model.Id" />
+                <select name="userId" class="form-select form-select-sm">
+                    @foreach (var a in L.UserList) { <option value="@a.Id">@a.Name</option> }
+                </select>
+                <button class="btn btn-outline-primary btn-sm text-nowrap">+ Theo dõi</button>
+            </form>
+        </div>
+
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-list-task me-1"></i>Công việc liên kết (@works.Count)</h6>
+            @if (!works.Any()) { <div class="small text-muted">Chưa có công việc gắn hội thoại này.</div> }
+            @foreach (var w in works)
+            {
+                <div class="small border-bottom py-1">
+                    <strong>@w.Name</strong> <span class="badge bg-light text-dark border">@w.Status</span>
+                    <div class="text-muted font-monospace">@w.Start → @w.End</div>
+                </div>
+            }
+            <a href="/Work/Create?convId=@Model.Id" class="btn btn-outline-primary btn-sm mt-2">+ Giao việc</a>
+        </div>
+
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-diagram-2 me-1"></i>Gộp / Xóa hội thoại</h6>
+            @if (others.Any())
+            {
+                <form method="post" asp-action="Merge" class="d-flex gap-1 mb-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="convId" value="@Model.Id" />
+                    <select name="sourceConvId" class="form-select form-select-sm">
+                        @foreach (var o in others) { <option value="@o.Id">#@o.Id — @o.Title</option> }
+                    </select>
+                    <button class="btn btn-outline-warning btn-sm text-nowrap">Gộp vào đây</button>
+                </form>
+            }
+            <form method="post" asp-action="Delete" onsubmit="return confirm('Xóa hội thoại #@Model.Id?');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa hội thoại</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cột phải: Luồng tin nhắn Chat (ConvMessage) -->
+    <div class="col-lg-8">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-chat-left-dots me-1"></i>Luồng trao đổi Chat (@Model.Messages.Count tin nhắn)</h6>
+            <div class="d-flex flex-column gap-2" style="max-height:520px;overflow-y:auto">
+                @if (!Model.Messages.Any())
+                {
+                    <div class="text-center text-muted py-4">Chưa có tin nhắn nào trong hội thoại này.</div>
+                }
+                @foreach (var m in Model.Messages)
+                {
+                    var isCustomer = m.SenderType == "CUSTOMER";
+                    var isSystem = m.SenderType == "SYSTEM";
+                    <div class="border rounded p-2 @(m.IsPinned ? "border-warning bg-warning-subtle" : m.IsInternal ? "border-info bg-info-subtle" : isCustomer ? "bg-light" : "bg-white")">
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <div>
+                                @if (isCustomer) { <span class="badge bg-secondary">Khách hàng</span> }
+                                else if (isSystem) { <span class="badge bg-dark">Hệ thống</span> }
+                                else if (m.IsInternal) { <span class="badge bg-info text-dark">Ghi chú nội bộ</span> }
+                                else { <span class="badge bg-primary">Agent trả lời</span> }
+                                <strong class="ms-1">@m.SenderName</strong>
+                                @if (m.IsPinned) { <span class="badge bg-warning text-dark ms-1"><i class="bi bi-pin-angle-fill"></i> Ghim</span> }
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted font-monospace">@m.CreatedAt.ToString("dd/MM HH:mm")</span>
+                                <form method="post" asp-action="TogglePin" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="convId" value="@Model.Id" />
+                                    <input type="hidden" name="messageId" value="@m.Id" />
+                                    <button class="btn btn-link btn-sm p-0 text-decoration-none">@(m.IsPinned ? "Bỏ ghim" : "Ghim")</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="mt-1">@m.Body</div>
+                        @if (!string.IsNullOrWhiteSpace(m.AttachmentName))
+                        {
+                            <div class="small mt-1"><i class="bi bi-paperclip me-1"></i><a href="@m.AttachmentUrl" target="_blank">@m.AttachmentName</a></div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-reply me-1"></i>Phản hồi / Ghi chú nội bộ</h6>
+            <form method="post" asp-action="Reply">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="convId" value="@Model.Id" />
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">
+                        <select name="senderType" class="form-select form-select-sm">
+                            <option value="AGENT">Agent gửi đi</option>
+                            <option value="CUSTOMER">Giả lập khách gửi đến</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input name="attachmentName" class="form-control form-control-sm" placeholder="Tên tệp đính kèm (tùy chọn)" />
+                    </div>
+                    <div class="col-md-4 d-flex align-items-center">
+                        <label class="form-check-label small">
+                            <input type="checkbox" name="isInternal" value="true" class="form-check-input me-1" />Ghi chú nội bộ (khách không thấy)
+                        </label>
+                    </div>
+                </div>
+                <textarea name="body" rows="3" class="form-control form-control-sm mb-2" required placeholder="Nhập nội dung phản hồi..."></textarea>
+                <button class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i>Gửi tin nhắn</button>
+            </form>
+        </div>
+    </div>
+</div>

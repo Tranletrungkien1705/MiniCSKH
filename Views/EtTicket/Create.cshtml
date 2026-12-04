@@ -1,0 +1,154 @@
+@model EtTicket
+@{
+    ViewData["Title"] = "Tạo eTicket V20";
+    var agents = (List<Agent>)ViewBag.Agents;
+    var slas = (List<Sla>)ViewBag.Slas;
+    var customers = (List<CsCustomer>)ViewBag.Customers;
+}
+@* port 1:1 ETTicketController.cs — ET_Ticket (Create) *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0"><i class="bi bi-plus-circle me-2"></i>Tạo phiếu eTicket mới
+        <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ETTicketController.cs — ET_Ticket)</span></h1>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách</a>
+</div>
+
+<form method="post" asp-action="Create" class="card p-4">
+    @Html.AntiForgeryToken()
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label fw-semibold">Tiêu đề phiếu (TicketName) <span class="text-danger">*</span></label>
+            <input name="TicketName" value="@Model.TicketName" class="form-control" required placeholder="Nhập tiêu đề vấn đề cần hỗ trợ" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Phân loại (TicketType) <span class="text-danger">*</span></label>
+            <select name="TicketType" class="form-select" required>
+                @foreach (var tp in EtTicketConst.DefaultTicketTypes)
+                {
+                    <option value="@tp.Code" selected="@(Model.TicketType == tp.Code)">@tp.Name (@tp.Code)</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Mức ưu tiên (TicketPriority) <span class="text-danger">*</span></label>
+            <select name="TicketPriority" class="form-select" required>
+                @foreach (var p in EtTicketConst.ValidPriorities)
+                {
+                    <option value="@p" selected="@(Model.TicketPriority == p)">@p</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Phòng ban (DepartmentCode) <span class="text-danger">*</span></label>
+            <input name="DepartmentCode" value="@Model.DepartmentCode" class="form-control" required placeholder="CSKH / TECH" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Agent phụ trách (AgentCode) <span class="text-danger">*</span></label>
+            <select name="AgentCode" class="form-select" required>
+                <option value="">-- Chọn Agent --</option>
+                @foreach (var a in agents)
+                {
+                    <option value="@a.Email" selected="@(Model.AgentCode == a.Email)">@a.Name (@a.Email)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Hạn xử lý (TicketDeadline) <span class="text-danger">*</span></label>
+            <input name="TicketDeadline" value="@Model.TicketDeadline" class="form-control font-monospace" required placeholder="yyyy-MM-dd HH:mm" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">SLA</label>
+            <select name="SLAID" class="form-select">
+                <option value="">-- Không áp SLA --</option>
+                @foreach (var s in slas)
+                {
+                    <option value="@s.Id" selected="@(Model.SLAID == s.Id)">Hạng @s.Level — @s.Description</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Nguồn (TicketSource)</label>
+            <select name="TicketSource" class="form-select">
+                @foreach (var sc in EtTicketConst.DefaultSources)
+                {
+                    <option value="@sc.Code" selected="@(Model.TicketSource == sc.Code)">@sc.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Kênh tiếp nhận</label>
+            <select name="ReceptionChannel" class="form-select">
+                @foreach (var ch in EtTicketConst.DefaultChannels)
+                {
+                    <option value="@ch.Code" selected="@(Model.ReceptionChannel == ch.Code)">@ch.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Kênh liên hệ mong muốn</label>
+            <select name="ContactChannel" class="form-select">
+                @foreach (var ch in EtTicketConst.DefaultChannels)
+                {
+                    <option value="@ch.Code" selected="@(Model.ContactChannel == ch.Code)">@ch.Name</option>
+                }
+            </select>
+        </div>
+
+        <hr class="my-2" />
+        <div class="col-12"><h6 class="fw-bold mb-0"><i class="bi bi-person-vcard me-1"></i>Thông tin khách hàng (ET_TicketCustomer)</h6></div>
+
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Mã KH hệ thống (CustomerCodeSys) <span class="text-danger">*</span></label>
+            <input name="CustomerCodeSys" id="inpCusSys" value="@Model.CustomerCodeSys" class="form-control" required list="dlCustomers" placeholder="CUS_SYS_0001" />
+            <datalist id="dlCustomers">
+                @foreach (var c in customers)
+                {
+                    <option value="CUS_@c.Id">@c.Name (@c.PhoneNo)</option>
+                }
+            </datalist>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Tên khách hàng</label>
+            <input name="CustomerName" value="@Model.CustomerName" class="form-control" placeholder="Tên cá nhân / doanh nghiệp" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">SĐT khách hàng</label>
+            <input name="CustomerPhoneNo" value="@Model.CustomerPhoneNo" class="form-control" placeholder="090..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Email khách hàng</label>
+            <input name="CustomerEmail" value="@Model.CustomerEmail" class="form-control" placeholder="email@domain.vn" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Mã CIF</label>
+            <input name="CustomerCIFCode" value="@Model.CustomerCIFCode" class="form-control" placeholder="CIF..." />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Phân loại tùy chọn</label>
+            <input name="TicketCustomType" value="@Model.TicketCustomType" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Tags (phân tách dấu phẩy)</label>
+            <input name="Tags" value="@Model.Tags" class="form-control" placeholder="hóa đơn,khẩn" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Nhắc việc (RemindWork)</label>
+            <input name="RemindWork" value="@Model.RemindWork" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Người theo dõi (email cách nhau ',')</label>
+            <input name="followerCodes" class="form-control" placeholder="minh@cskh.vn,lan@cskh.vn" />
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Chi tiết yêu cầu (TicketDetail)</label>
+            <textarea name="TicketDetail" rows="4" class="form-control">@Model.TicketDetail</textarea>
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Lưu phiếu eTicket</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>

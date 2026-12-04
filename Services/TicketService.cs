@@ -47,6 +47,9 @@ public record TicketBrief(int Id, string Code, string Subject, string StatusText
 
 public class TicketService(AppDbContext db) : ITicketService
 {
+    private static string MauLike(string q) =>
+        "%" + q.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+
     public async Task<List<Ticket>> ListAsync(TicketStatus? status, int? agentId, TicketPriority? priority, string? q)
     {
         var query = db.Tickets.Include(t => t.AssignedAgent).Include(t => t.Category).AsQueryable();
@@ -54,7 +57,10 @@ public class TicketService(AppDbContext db) : ITicketService
         if (agentId.HasValue) query = query.Where(t => t.AssignedAgentId == agentId.Value);
         if (priority.HasValue) query = query.Where(t => t.Priority == priority.Value);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(t => t.Subject.Contains(q) || t.Code.Contains(q) || t.CustomerName.Contains(q));
+        {
+            var m = MauLike(q);
+            query = query.Where(t => EF.Functions.Like(t.Subject, m) || EF.Functions.Like(t.Code, m) || EF.Functions.Like(t.CustomerName, m));
+        }
         var list = await query.ToListAsync();
         return list.OrderByDescending(t => t.CreatedAt).ToList();
     }
@@ -194,7 +200,11 @@ public class TicketService(AppDbContext db) : ITicketService
     {
         var query = db.KbArticles.Where(a => a.IsPublished);
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(a => a.Category == category);
-        if (!string.IsNullOrWhiteSpace(q)) query = query.Where(a => a.Title.Contains(q) || a.Body.Contains(q));
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var m = MauLike(q);
+            query = query.Where(a => EF.Functions.Like(a.Title, m) || EF.Functions.Like(a.Body, m));
+        }
         var list = await query.ToListAsync();
         return list.OrderByDescending(a => a.Views).ToList();
     }
@@ -215,7 +225,11 @@ public class TicketService(AppDbContext db) : ITicketService
         var query = db.Calls.Include(c => c.Agent).Include(c => c.Ticket).AsQueryable();
         if (dir.HasValue) query = query.Where(c => c.Direction == dir.Value);
         if (outcome.HasValue) query = query.Where(c => c.Outcome == outcome.Value);
-        if (!string.IsNullOrWhiteSpace(q)) query = query.Where(c => c.PhoneNumber.Contains(q) || (c.CustomerName ?? "").Contains(q));
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var m = MauLike(q);
+            query = query.Where(c => EF.Functions.Like(c.PhoneNumber, m) || EF.Functions.Like(c.CustomerName ?? "", m));
+        }
         var list = await query.ToListAsync();
         return list.OrderByDescending(c => c.StartedAt).ToList();
     }
