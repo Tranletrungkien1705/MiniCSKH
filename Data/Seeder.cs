@@ -291,6 +291,131 @@ public static class Seeder
 
         // Dữ liệu mồi cấu hình hệ thống CSKH (port 1:1 SystemSettingController.cs — SystemSetting)
         await SeedSystemSettingsAsync(db);
+
+        // Dữ liệu mồi Wave 3 (Mst_Customer / CpnCampaign / KB_Post)
+        await SeedMstCustomersAsync(db);
+        await SeedCpnCampaignsAsync(db);
+        await SeedKbPostsAsync(db);
+    }
+
+    private static async Task SeedMstCustomersAsync(AppDbContext db)
+    {
+        if (await db.MstCustomers.AnyAsync()) return;
+        var now = DateTime.Now;
+        db.MstCustomers.AddRange(
+            new MstCustomer
+            {
+                CustomerCode = "KH0001", CustomerName = "Cửa hàng Minh Anh",
+                Phone = "0901234567", Email = "minhanh@shop.vn", Address = "12 Lê Lợi, Hoàn Kiếm, Hà Nội",
+                Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-10)
+            },
+            new MstCustomer
+            {
+                CustomerCode = "KH0002", CustomerName = "Công ty ABC",
+                Phone = "0912345678", Email = "ketoan@abc.vn", Address = "88 Trần Hưng Đạo, Hà Nội",
+                Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-7)
+            },
+            new MstCustomer
+            {
+                CustomerCode = "KH0003", CustomerName = "Đại lý Phương Nam",
+                Phone = "0934567890", Email = "sales@phuongnam.vn", Address = "45 Nguyễn Huệ, Quận 1, TP.HCM",
+                Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-5)
+            },
+            new MstCustomer
+            {
+                CustomerCode = "KH0004", CustomerName = "Shop thời trang Hà",
+                Phone = "0987654321", Email = "ha.shop@gmail.com", Address = "102 Cầu Giấy, Hà Nội",
+                Status = MstCustomerConst.STATUS_INACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-2)
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedCpnCampaignsAsync(AppDbContext db)
+    {
+        if (await db.CpnCampaigns.AnyAsync()) return;
+        var now = DateTime.Today;
+        var ag0 = await db.Agents.OrderBy(a => a.Id).FirstOrDefaultAsync();
+        var ag1 = await db.Agents.OrderBy(a => a.Id).Skip(1).FirstOrDefaultAsync();
+
+        db.CpnCampaigns.AddRange(
+            new CpnCampaign
+            {
+                CampaignCode = "CPN2612001", CampaignName = "Khảo sát CSAT sau xử lý eTicket Q4",
+                CampaignType = "SURVEY", StartDate = now.AddDays(-3), EndDate = now.AddDays(14),
+                Status = CpnCampaignConst.STATUS_RUNNING,
+                Description = "Chiến dịch gọi ra khảo sát mức độ hài lòng của khách hàng sau khi đóng ticket.",
+                CreatedBy = "system", CreatedDate = now.AddDays(-3)
+            },
+            new CpnCampaign
+            {
+                CampaignCode = "CPN2612002", CampaignName = "Chăm sóc gia hạn gói Hóa đơn điện tử",
+                CampaignType = "CALL", StartDate = now.AddDays(1), EndDate = now.AddDays(30),
+                Status = CpnCampaignConst.STATUS_DRAFT,
+                Description = "Nhắc lịch gia hạn chữ ký số & hóa đơn điện tử trước 30 ngày.",
+                CreatedBy = "system", CreatedDate = now.AddDays(-1)
+            });
+        await db.SaveChangesAsync();
+
+        if (!await db.CpnCampaignCustomers.AnyAsync())
+        {
+            db.CpnCampaignCustomers.AddRange(
+                new CpnCampaignCustomer
+                {
+                    CampaignCode = "CPN2612001", CustomerCode = "KH0001", CustomerName = "Cửa hàng Minh Anh",
+                    Phone = "0901234567", Email = "minhanh@shop.vn",
+                    AgentCode = ag0?.Email ?? "ha@cskh.vn", AgentName = ag0?.Name ?? "Nguyễn Thu Hà",
+                    CallStatus = CpnCampaignConst.CALL_CONTACTED, SurveyScore = 5,
+                    SurveyComment = "Hỗ trợ xử lý hóa đơn PDF rất nhanh.", AssignedDate = now.AddDays(-2), SurveyedDate = now.AddDays(-1)
+                },
+                new CpnCampaignCustomer
+                {
+                    CampaignCode = "CPN2612001", CustomerCode = "KH0002", CustomerName = "Công ty ABC",
+                    Phone = "0912345678", Email = "ketoan@abc.vn",
+                    AgentCode = ag1?.Email ?? "minh@cskh.vn", AgentName = ag1?.Name ?? "Trần Văn Minh",
+                    CallStatus = CpnCampaignConst.CALL_PENDING, AssignedDate = now.AddDays(-1)
+                });
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static async Task SeedKbPostsAsync(AppDbContext db)
+    {
+        if (await db.KbPosts.AnyAsync()) return;
+        var now = DateTime.Now;
+        db.KbPosts.AddRange(
+            new KbPost
+            {
+                PostId = "KB26120001", Title = "Cách tra cứu và tải hóa đơn điện tử PDF/XML",
+                Summary = "Hướng dẫn tra cứu hóa đơn theo mã MCCQThue và xử lý lỗi trang trắng khi tải PDF.",
+                Content = "Bước 1: Truy cập cổng tra cứu hóa đơn.\nBước 2: Nhập mã tra cứu MCCQThue hoặc mã số thuế.\nBước 3: Chọn Tải PDF hoặc XML. Nếu trình duyệt chặn popup, bật cho phép tải xuống.",
+                CategoryCode = "HOA_DON", IsPublished = true, ViewCount = 128,
+                CreatedBy = "system", CreatedDate = now.AddDays(-15)
+            },
+            new KbPost
+            {
+                PostId = "KB26120002", Title = "Quy trình đổi trả và bảo hành sản phẩm trong 7 ngày",
+                Summary = "Điều kiện tiếp nhận đổi trả sản phẩm còn nguyên tem và hóa đơn hợp lệ.",
+                Content = "Khách hàng được đổi trả miễn phí trong vòng 7 ngày kể từ ngày nhận hàng nếu sản phẩm còn nguyên tem niêm phong, đầy đủ phụ kiện và hóa đơn.",
+                CategoryCode = "CHINH_SACH", IsPublished = true, ViewCount = 342,
+                CreatedBy = "system", CreatedDate = now.AddDays(-12)
+            },
+            new KbPost
+            {
+                PostId = "KB26120003", Title = "Thời gian giao hàng COD toàn quốc và xử lý đơn trễ",
+                Summary = "Cam kết thời gian giao hàng nội thành 1-2 ngày, liên tỉnh 3-5 ngày.",
+                Content = "Nội thành Hà Nội/TP.HCM: 1-2 ngày làm việc. Tuyến tỉnh: 3-5 ngày làm việc. Nếu trễ quá 24h so với dự kiến, agent tạo phiếu COMPLAINT chuyển bộ phận vận chuyển.",
+                CategoryCode = "VAN_CHUYEN", IsPublished = true, ViewCount = 210,
+                CreatedBy = "system", CreatedDate = now.AddDays(-8)
+            },
+            new KbPost
+            {
+                PostId = "KB26120004", Title = "Hướng dẫn cấu hình chữ ký số USB Token (bản nháp nội bộ)",
+                Summary = "Tài liệu kỹ thuật nội bộ kiểm tra driver ký số trên Windows.",
+                Content = "Kiểm tra dịch vụ Token Manager đang chạy, cập nhật phiên bản Java/Plugin ký số mới nhất.",
+                CategoryCode = "KY_THUAT", IsPublished = false, ViewCount = 14,
+                CreatedBy = "system", CreatedDate = now.AddDays(-1)
+            });
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedSystemSettingsAsync(AppDbContext db)
@@ -668,6 +793,11 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketAttachFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"FileName\" text NOT NULL DEFAULT '', \"FilePath\" text NOT NULL DEFAULT '', \"FileType\" text, \"FileSize\" bigint NOT NULL DEFAULT 0, \"MessageAutoId\" integer, \"UploadDTimeUTC\" text NOT NULL DEFAULT '', \"UploadBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"CustomerCodeSys\" text NOT NULL DEFAULT '', \"CustomerCode\" text, \"CustomerName\" text NOT NULL DEFAULT '', \"CustomerPhoneNo\" text, \"CustomerEmail\" text, \"ZaloUserFollowerId\" text, \"ZaloUserID\" text, \"CustomerAvatarPath\" text, \"PartnerType\" text, \"CustomerType\" text, \"CustomerGender\" text, \"CustomerDateOfBirth\" text, \"CustomerPosition\" text, \"CustomerCompany\" text, \"CustomerGrpCode\" text, \"CustomerSourceCode\" text, \"NationCode\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"WardCode\" text, \"AreaCode\" text, \"CustomerAddress\" text, \"PostalCode\" text, \"CustomerCIFCode\" text, \"PhoneNoUseService\" text, \"IdentityPaper\" text, \"IdentityPaperDate\" text, \"AccountNumber\" text, \"MST\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SystemSettings\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SettingKey\" varchar(80) NOT NULL DEFAULT '', \"Category\" varchar(40) NOT NULL DEFAULT 'CSKH', \"DisplayName\" text NOT NULL DEFAULT '', \"Description\" text, \"DefaultSlaId\" integer, \"WarnBeforeMinutes\" integer NOT NULL DEFAULT 30, \"MaxConcurrentTickets\" integer NOT NULL DEFAULT 20, \"ChannelCode\" text, \"DepartmentCode\" text, \"AgentCode\" text, \"AutoAssignMode\" text NOT NULL DEFAULT 'ROUND_ROBIN', \"FlagAllocateEven\" boolean NOT NULL DEFAULT false, \"FlagAssignAgent\" boolean NOT NULL DEFAULT false, \"FlagAllMissedCall\" boolean NOT NULL DEFAULT false, \"FlagNotifySystem\" boolean NOT NULL DEFAULT true, \"FlagNotifyEmail\" boolean NOT NULL DEFAULT false, \"FlagNotifySMS\" boolean NOT NULL DEFAULT false, \"FlagNotifyZalo\" boolean NOT NULL DEFAULT false, \"ConfigJson\" text, \"IsActive\" boolean NOT NULL DEFAULT true, \"IsSystem\" boolean NOT NULL DEFAULT false, \"Remark\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            // ── Wave 3: Mst_Customer / CpnCampaign / KB_Post ────────────────────────────
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CustomerCode\" varchar(50) NOT NULL DEFAULT '', \"CustomerName\" varchar(250) NOT NULL DEFAULT '', \"Phone\" varchar(50), \"Email\" varchar(150), \"Address\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaigns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"CampaignName\" varchar(250) NOT NULL DEFAULT '', \"CampaignType\" varchar(50) NOT NULL DEFAULT 'CALL', \"StartDate\" timestamp NOT NULL DEFAULT now(), \"EndDate\" timestamp NOT NULL DEFAULT now(), \"Status\" integer NOT NULL DEFAULT 0, \"Description\" varchar(1000), \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaignCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"CustomerCode\" varchar(50) NOT NULL DEFAULT '', \"CustomerName\" varchar(250) NOT NULL DEFAULT '', \"Phone\" text, \"Email\" text, \"AgentCode\" text, \"AgentName\" text, \"CallStatus\" integer NOT NULL DEFAULT 0, \"SurveyScore\" integer, \"SurveyComment\" text, \"AssignedDate\" timestamp NOT NULL DEFAULT now(), \"SurveyedDate\" timestamp)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"KbPosts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostId\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Summary\" varchar(500), \"Content\" text NOT NULL DEFAULT '', \"CategoryCode\" varchar(50) NOT NULL DEFAULT 'CHUNG', \"IsPublished\" boolean NOT NULL DEFAULT true, \"ViewCount\" integer NOT NULL DEFAULT 0, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

@@ -1,0 +1,134 @@
+@model MiniCSKH.Services.MstCustomer360View
+@{
+    var c = Model.Customer;
+    ViewData["Title"] = $"Khách hàng 360° — {c.CustomerCode}";
+}
+@* port 1:1 CustomerController.cs — Mst_Customer *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-vcard me-2"></i>@c.CustomerName
+            <span class="badge bg-light text-dark border font-monospace ms-1">@c.CustomerCode</span>
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 CustomerController.cs — Mst_Customer)</span></h1>
+        <small class="text-muted">Hồ sơ 360°: eTicket · Ticket · Cuộc gọi · Hội thoại</small>
+    </div>
+    <a href="/Customer/Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách KH</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Thông tin khách hàng</h6>
+            <form method="post" action="/Customer/Update">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="customerCode" value="@c.CustomerCode" />
+                <input type="hidden" name="returnUrl" value="/Customer/Details/@Uri.EscapeDataString(c.CustomerCode)" />
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên khách hàng *</label>
+                    <input name="CustomerName" value="@c.CustomerName" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Điện thoại</label>
+                    <input name="Phone" value="@c.Phone" class="form-control form-control-sm" maxlength="50" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Email</label>
+                    <input name="Email" value="@c.Email" type="email" class="form-control form-control-sm" maxlength="150" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Địa chỉ</label>
+                    <input name="Address" value="@c.Address" class="form-control form-control-sm" maxlength="500" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Trạng thái</label>
+                    <select name="Status" class="form-select form-select-sm">
+                        <option value="1" selected="@(c.Status == 1)">Hoạt động</option>
+                        <option value="0" selected="@(c.Status == 0)">Ngưng hoạt động</option>
+                    </select>
+                </div>
+                <div class="small text-muted mb-2">
+                    Tạo bởi: @(c.CreatedBy ?? "—") lúc @c.CreatedDate.ToString("dd/MM/yyyy HH:mm")<br />
+                    @if (c.ModifiedDate.HasValue)
+                    {
+                        <span>Sửa cuối: @(c.ModifiedBy ?? "—") lúc @c.ModifiedDate.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                    }
+                </div>
+                <button class="btn btn-primary btn-sm w-100">Cập nhật thông tin</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-ticket-perforated me-1"></i>eTicket V20 (@Model.EtTickets.Count)</h6>
+            @if (!Model.EtTickets.Any())
+            {
+                <div class="small text-muted">Chưa có eTicket nào gắn với khách hàng này.</div>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Trạng thái</th><th>Ưu tiên</th><th>Agent</th></tr></thead>
+                    <tbody>
+                    @foreach (var t in Model.EtTickets)
+                    {
+                        <tr>
+                            <td class="font-monospace small"><a href="/EtTicket/Detail/@t.TicketID">@t.TicketID</a></td>
+                            <td class="small">@t.TicketName</td>
+                            <td><span class="badge bg-info-subtle text-info">@t.TicketStatus</span></td>
+                            <td class="small">@t.TicketPriority</td>
+                            <td class="small text-muted">@(t.AgentName ?? t.AgentCode)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-telephone me-1"></i>Lịch sử cuộc gọi (@Model.Calls.Count)</h6>
+            @if (!Model.Calls.Any())
+            {
+                <div class="small text-muted">Chưa có cuộc gọi nào khớp SĐT.</div>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Hướng</th><th>SĐT</th><th>Kết quả</th><th>Thời lượng</th><th>Ghi chú</th></tr></thead>
+                    <tbody>
+                    @foreach (var cl in Model.Calls)
+                    {
+                        <tr>
+                            <td class="small">@cl.Direction</td>
+                            <td class="small font-monospace">@cl.PhoneNumber</td>
+                            <td class="small">@cl.Outcome</td>
+                            <td class="small">@cl.DurationText</td>
+                            <td class="small text-muted">@cl.Note</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-chat-left-text me-1"></i>Hội thoại (@Model.Conversations.Count) &amp; Ticket (@Model.Tickets.Count)</h6>
+            @if (!Model.Conversations.Any() && !Model.Tickets.Any())
+            {
+                <div class="small text-muted">Chưa có hội thoại hoặc ticket thường nào.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var cv in Model.Conversations)
+                    {
+                        <li class="list-group-item px-0"><a href="/Conversation/Detail/@cv.Id">Hội thoại #@cv.Id: @cv.Title</a></li>
+                    }
+                    @foreach (var tk in Model.Tickets)
+                    {
+                        <li class="list-group-item px-0"><a href="/Ticket/Details/@tk.Id">@tk.Code: @tk.Subject (@tk.Status)</a></li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

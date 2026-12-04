@@ -48,6 +48,12 @@ public class AppDbContext : DbContext
     // ── cụm port 1:1 Cấu hình hệ thống CSKH (SystemSettingController.cs) ────────────
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
+    // ── cụm port 1:1 Wave 3 (CustomerController / CpnCampaignController / KbController) ─
+    public DbSet<MstCustomer> MstCustomers => Set<MstCustomer>();
+    public DbSet<CpnCampaign> CpnCampaigns => Set<CpnCampaign>();
+    public DbSet<CpnCampaignCustomer> CpnCampaignCustomers => Set<CpnCampaignCustomer>();
+    public DbSet<KbPost> KbPosts => Set<KbPost>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -211,6 +217,49 @@ public class AppDbContext : DbContext
             e.Property(x => x.SettingKey).HasMaxLength(80);
             e.Property(x => x.Category).HasMaxLength(40);
             e.HasIndex(x => new { x.OrgId, x.SettingKey });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // ── Wave 3: Mst_Customer / CpnCampaign / KB_Post ────────────────────────────
+        b.Entity<MstCustomer>(e =>
+        {
+            e.Property(x => x.CustomerCode).HasMaxLength(50);
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Email).HasMaxLength(150);
+            e.Property(x => x.Address).HasMaxLength(500);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.CustomerCode });
+            e.HasIndex(x => x.Phone);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnCampaign>(e =>
+        {
+            e.Property(x => x.CampaignCode).HasMaxLength(50);
+            e.Property(x => x.CampaignName).HasMaxLength(250);
+            e.Property(x => x.CampaignType).HasMaxLength(50);
+            e.Property(x => x.Description).HasMaxLength(1000);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnCampaignCustomer>(e =>
+        {
+            e.Property(x => x.CampaignCode).HasMaxLength(50);
+            e.Property(x => x.CustomerCode).HasMaxLength(50);
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.Ignore(x => x.CallStatusText);
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode, x.CustomerCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<KbPost>(e =>
+        {
+            e.Property(x => x.PostId).HasMaxLength(50);
+            e.Property(x => x.Title).HasMaxLength(250);
+            e.Property(x => x.Summary).HasMaxLength(500);
+            e.Property(x => x.CategoryCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.PostId });
+            e.HasIndex(x => x.CategoryCode);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

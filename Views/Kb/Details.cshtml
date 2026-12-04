@@ -1,11 +1,32 @@
-@model KbArticle
+@model KbPost
 @{ ViewData["Title"] = Model.Title; }
+@* port 1:1 KbController.cs — KB_Post *@
 <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h5 fw-bold mb-0">Chi tiết Bài viết
+        <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 KbController.cs — KB_Post)</span></h1>
     <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Knowledge Base</a>
 </div>
 <div class="card"><div class="card-body">
-    <span class="badge bg-primary-subtle text-primary mb-2">@Model.Category</span>
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge bg-primary-subtle text-primary">@Model.CategoryCode</span>
+        <span class="badge @(Model.IsPublished ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+            @(Model.IsPublished ? "Đã xuất bản" : "Bản nháp")
+        </span>
+        <span class="font-monospace small text-muted">@Model.PostId</span>
+    </div>
     <h4 class="fw-bold">@Model.Title</h4>
-    <div class="small text-muted mb-3"><i class="bi bi-eye me-1"></i>@Model.Views lượt xem · cập nhật @Model.UpdatedAt.ToString("dd/MM/yyyy")</div>
-    <div style="white-space:pre-wrap;line-height:1.7">@Model.Body</div>
+    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+    {
+        <p class="text-muted mb-2">@Model.Summary</p>
+    }
+    <div class="small text-muted mb-3">
+        <i class="bi bi-eye me-1"></i>@Model.ViewCount lượt xem ·
+        Tạo bởi @(Model.CreatedBy ?? "system") lúc @Model.CreatedDate.ToString("dd/MM/yyyy HH:mm")
+        @if (Model.ModifiedDate.HasValue)
+        {
+            <span>· Cập nhật @Model.ModifiedDate.Value.ToString("dd/MM/yyyy HH:mm")</span>
+        }
+    </div>
+    <hr />
+    <div style="white-space:pre-wrap;line-height:1.7">@Model.Content</div>
 </div></div>

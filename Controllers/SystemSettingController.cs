@@ -23,13 +23,14 @@ public class SystemSettingController(ISystemSettingService svc, AppDbContext db)
     }
 
     [HttpGet("Setting"), HttpGet("Setting/Index"), HttpGet("SystemSetting"), HttpGet("SystemSetting/Index")]
-    public async Task<IActionResult> Index(string? category, string? q)
+    public async Task<IActionResult> Index(string? category, string? q, bool? isActive)
     {
         ViewBag.Category = category;
         ViewBag.Q = q;
+        ViewBag.IsActive = isActive;
         ViewBag.Agents = await db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync();
         ViewBag.Slas = await db.Slas.Where(s => s.AvailableStatus == AvailableStatuses.Active).OrderBy(s => s.Level).ToListAsync();
-        return View("~/Views/Setting/Index.cshtml", await svc.ListAsync(category, q));
+        return View("~/Views/Setting/Index.cshtml", await svc.ListAsync(category, q, isActive));
     }
 
     [HttpPost("Setting/Create"), ValidateAntiForgeryToken]

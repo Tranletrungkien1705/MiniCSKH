@@ -1,29 +1,225 @@
-@model List<KbArticle>
+@model MiniCSKH.Services.KbPostPage
 @{
-    ViewData["Title"] = "Knowledge Base";
+    ViewData["Title"] = "Knowledge Base (KB_Post)";
     var cats = (List<string>)ViewBag.Categories;
+    var curTitle = ViewBag.TitleFilter as string;
+    var curCat = ViewBag.CategoryCode as string;
+    bool? curPub = ViewBag.IsPublished as bool?;
+    var curQ = ViewBag.Q as string;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
 }
+@* port 1:1 KbController.cs — KB_Post *@
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h5 class="fw-bold mb-0"><i class="bi bi-journal-richtext me-2"></i>Knowledge Base</h5>
-        <small class="text-muted">@Model.Count bài viết</small></div>
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-journal-richtext me-2"></i>Quản lý Tri thức (Knowledge Base)
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 KbController.cs — KB_Post)</span></h1>
+        <small class="text-muted">@Model.Total bài viết · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateKb">
+        <i class="bi bi-plus-lg me-1"></i>Soạn bài viết
+    </button>
 </div>
-<form method="get" class="card p-3 mb-3"><div class="row g-2 align-items-end">
-    <div class="col-auto"><label class="form-label small mb-1">Danh mục</label>
-        <select name="category" class="form-select form-select-sm"><option value="">Tất cả</option>
-            @foreach (var c in cats){<option value="@c" selected="@((ViewBag.Category as string)==c)">@c</option>}</select></div>
-    <div class="col"><label class="form-label small mb-1">Tìm kiếm</label>
-        <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Tiêu đề / nội dung" /></div>
-    <div class="col-auto"><button class="btn btn-outline-primary btn-sm">Tìm</button></div>
-</div></form>
-<div class="row g-3">
-    @if(!Model.Any()){<div class="col-12 text-muted text-center py-4">Không có bài viết.</div>}
-    @foreach (var a in Model)
-    {
-        <div class="col-md-6"><div class="card h-100"><div class="card-body">
-            <span class="badge bg-primary-subtle text-primary mb-2">@a.Category</span>
-            <h6 class="fw-bold"><a asp-action="Details" asp-route-id="@a.Id" class="text-decoration-none">@a.Title</a></h6>
-            <p class="small text-muted mb-2">@(a.Body.Length > 120 ? a.Body[..120] + "…" : a.Body)</p>
-            <div class="small text-muted"><i class="bi bi-eye me-1"></i>@a.Views lượt xem · @a.UpdatedAt.ToString("dd/MM/yyyy")</div>
-        </div></div></div>
-    }
+
+<form method="get" action="/Kb" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tiêu đề (LIKE)</label>
+            <input name="title" value="@curTitle" class="form-control form-control-sm" placeholder="Nhập tiêu đề..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Chuyên mục (=)</label>
+            <select name="categoryCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var c in cats)
+                {
+                    <option value="@c" selected="@(curCat == c)">@c</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Xuất bản (=)</label>
+            <select name="isPublished" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="true" selected="@(curPub == true)">Đã xuất bản</option>
+                <option value="false" selected="@(curPub == false)">Bản nháp</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tìm nhanh nội dung</label>
+            <input name="q" value="@curQ" class="form-control form-control-sm" placeholder="Từ khóa hỗ trợ agent..." />
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/Kb" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã / Tiêu đề</th>
+                    <th>Chuyên mục</th>
+                    <th>Trạng thái xuất bản</th>
+                    <th>Lượt xem</th>
+                    <th>Ngày tạo</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Không có bài viết phù hợp.</td></tr>
+                }
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <div class="font-monospace small text-muted">@p.PostId</div>
+                            <a href="/Kb/Details/@Uri.EscapeDataString(p.PostId)" class="fw-semibold text-decoration-none">@p.Title</a>
+                            @if (!string.IsNullOrWhiteSpace(p.Summary))
+                            {
+                                <div class="small text-muted">@p.Summary</div>
+                            }
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary">@p.CategoryCode</span></td>
+                        <td>
+                            <form method="post" action="/Kb/TogglePublish" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="postId" value="@p.PostId" />
+                                <button class="btn btn-sm @(p.IsPublished ? "btn-success" : "btn-outline-secondary")">
+                                    @(p.IsPublished ? "Đã xuất bản" : "Bản nháp")
+                                </button>
+                            </form>
+                        </td>
+                        <td class="small text-muted"><i class="bi bi-eye me-1"></i>@p.ViewCount</td>
+                        <td class="small text-muted">@p.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-end text-nowrap">
+                            <a href="/Kb/Details/@Uri.EscapeDataString(p.PostId)" class="btn btn-outline-secondary btn-sm">Xem</a>
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-kb"
+                                    data-id="@p.PostId"
+                                    data-title="@p.Title"
+                                    data-summary="@(p.Summary ?? "")"
+                                    data-content="@p.Content"
+                                    data-category="@p.CategoryCode"
+                                    data-published="@(p.IsPublished ? "true" : "false")">
+                                Sửa
+                            </button>
+                            <form method="post" action="/Kb/Delete" class="d-inline" onsubmit="return confirm('Xóa bài viết @p.PostId?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="postId" value="@p.PostId" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
+
+<!-- Modal soạn bài viết mới -->
+<div class="modal fade" id="mdlCreateKb" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <form method="post" action="/Kb/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Soạn bài viết Knowledge Base</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">
+                        <label class="form-label small mb-0">Mã bài viết (tùy chọn)</label>
+                        <input name="PostId" class="form-control form-control-sm font-monospace" maxlength="50" placeholder="Để trống tự sinh" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-0">Chuyên mục</label>
+                        <select name="CategoryCode" class="form-select form-select-sm">
+                            @foreach (var c in KbPostConst.DefaultCategories) { <option value="@c.Code">@c.Code — @c.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-0">Xuất bản</label>
+                        <select name="IsPublished" class="form-select form-select-sm">
+                            <option value="true">Đã xuất bản</option>
+                            <option value="false">Bản nháp</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tiêu đề * (tối đa 250 ký tự)</label>
+                    <input name="Title" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tóm tắt</label>
+                    <input name="Summary" class="form-control form-control-sm" maxlength="500" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Nội dung chi tiết</label>
+                    <textarea name="Content" rows="5" class="form-control form-control-sm"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu bài viết</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal sửa bài viết -->
+<div class="modal fade" id="mdlEditKb" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <form method="post" action="/Kb/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="postId" id="edtKbId" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật bài viết <span id="edtKbCode" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label small mb-0">Chuyên mục</label>
+                        <select name="CategoryCode" id="edtKbCat" class="form-select form-select-sm">
+                            @foreach (var c in KbPostConst.DefaultCategories) { <option value="@c.Code">@c.Code — @c.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-0">Xuất bản</label>
+                        <select name="IsPublished" id="edtKbPub" class="form-select form-select-sm">
+                            <option value="true">Đã xuất bản</option>
+                            <option value="false">Bản nháp</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tiêu đề *</label>
+                    <input name="Title" id="edtKbTitle" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tóm tắt</label>
+                    <input name="Summary" id="edtKbSummary" class="form-control form-control-sm" maxlength="500" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Nội dung chi tiết</label>
+                    <textarea name="Content" id="edtKbContent" rows="5" class="form-control form-control-sm"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-kb').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtKbId').value = btn.dataset.id || '';
+        document.getElementById('edtKbCode').textContent = btn.dataset.id || '';
+        document.getElementById('edtKbTitle').value = btn.dataset.title || '';
+        document.getElementById('edtKbSummary').value = btn.dataset.summary || '';
+        document.getElementById('edtKbContent').value = btn.dataset.content || '';
+        document.getElementById('edtKbCat').value = btn.dataset.category || 'CHUNG';
+        document.getElementById('edtKbPub').value = btn.dataset.published || 'true';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditKb')).show();
+        }
+    });
+});
+</script>
+}

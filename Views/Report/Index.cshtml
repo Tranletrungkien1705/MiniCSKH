@@ -59,6 +59,16 @@
                 }
             </select>
         </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái eTicket</label>
+            <select name="TicketStatus" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var st in EtTicketConst.ValidStatuses)
+                {
+                    <option value="@st" selected="@(f.TicketStatus == st)">@st</option>
+                }
+            </select>
+        </div>
         <div class="col-md-1">
             <label class="form-label small mb-1">Kênh</label>
             <select name="ChannelId" class="form-select form-select-sm">
@@ -79,7 +89,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-2 d-flex gap-1">
+        <div class="col-md-2 d-flex gap-1 mt-2">
             <button class="btn btn-outline-primary btn-sm flex-fill">Xem báo cáo</button>
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
         </div>
@@ -196,7 +206,7 @@
         </div>
     </div>
     <div class="col-lg-5">
-        <div class="card p-3">
+        <div class="card p-3 mb-3">
             <h6 class="fw-bold mb-2">Hội thoại theo Nhóm (Team)</h6>
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Nhóm</th><th class="text-end">Tổng</th><th class="text-end">Mở</th><th class="text-end">Đóng</th><th class="text-end">Đạt SLA</th></tr></thead>
@@ -204,6 +214,22 @@
                     @foreach (var tm in Model.ByTeam)
                     {
                         <tr><td>@tm.TeamName</td><td class="text-end">@tm.Total</td><td class="text-end">@tm.Open</td><td class="text-end">@tm.Closed</td><td class="text-end">@tm.SlaSatisfiedRatePercent%</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Quá hạn theo Phân loại (Rpt_ET_Ticket_ProcessingOverdue)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Phân loại</th><th class="text-end">Quá hạn</th><th class="text-end">Tổng phiếu</th><th class="text-end">Tỷ lệ</th></tr></thead>
+                <tbody>
+                    @if (!Model.OverdueByType.Any())
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-2">Không có dữ liệu quá hạn theo phân loại.</td></tr>
+                    }
+                    @foreach (var ot in Model.OverdueByType)
+                    {
+                        <tr><td class="fw-semibold small">@ot.TicketType</td><td class="text-end text-danger">@ot.QtyTicket</td><td class="text-end">@ot.TotalQtyTicket</td><td class="text-end">@ot.Percent%</td></tr>
                     }
                 </tbody>
             </table>

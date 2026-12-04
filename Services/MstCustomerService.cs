@@ -1,0 +1,249 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using MiniCSKH.Data;
+using MiniCSKH.Models;
+
+namespace MiniCSKH.Services;
+
+public record MstCustomerResult(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomer? Data = null);
+
+public record MstCustomerPage(List<MstCustomer> Items, int Total, int Page, int PageSize);
+
+public record MstCustomerUpdateReq(
+    string? CustomerName = null,
+    string? Phone = null,
+    string? Email = null,
+    string? Address = null,
+    int? Status = null);
+
+public record MstCustomer360View(
+    MstCustomer Customer,
+    List<EtTicket> EtTickets,
+    List<Ticket> Tickets,
+    List<CallLog> Calls,
+    List<Conversation> Conversations);
+
+public interface IMstCustomerService
+{
+    Task<MstCustomerPage> SearchAsync(string? customerCode = null, string? phone = null, int? status = null, string? q = null, int page = 1, int pageSize = 20);
+    Task<MstCustomer?> GetByCodeAsync(string customerCode);
+    Task<MstCustomer?> GetByIdAsync(int id);
+    Task<MstCustomer360View?> Get360Async(string customerCode);
+    Task<MstCustomerResult> CreateAsync(MstCustomer model, string currentUser);
+    Task<MstCustomerResult> UpdateAsync(string customerCode, MstCustomerUpdateReq req, string currentUser);
+    Task<MstCustomerResult> DeleteAsync(string customerCode);
+}
+
+/// <summary>
+/// Tầng nghiệp vụ Khách hàng 360° — port 1:1 <c>CustomerController.cs</c> (<c>Mst_Customer</c>).
+/// </summary>
+public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
+{
+    private static string MauLike(string q) =>
+        "%" + q.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+
+    [GeneratedRegex(@"^(\+?\d{8,15}|0\d{8,12})$")]
+    private static partial Regex PhoneRegex();
+
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    private static partial Regex EmailRegex();
+
+    private static string? ValidatePhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return null;
+        var clean = Regex.Replace(phone.Trim(), @"[\s\-\.\(\)]", "");
+        return PhoneRegex().IsMatch(clean) ? null : "Số điện thoại không đúng định dạng (8-15 chữ số).";
+    }
+
+    private static string? ValidateEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return null;
+        return EmailRegex().IsMatch(email.Trim()) ? null : "Email không đúng định dạng.";
+    }
+
+    public async Task<MstCustomerPage> SearchAsync(
+        string? customerCode = null, string? phone = null, int? status = null, string? q = null,
+        int page = 1, int pageSize = 20)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+
+        var query = db.MstCustomers.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(customerCode))
+        {
+            var m = MauLike(customerCode);
+            query = query.Where(x => EF.Functions.Like(x.CustomerCode, m));
+        }
+        if (!string.IsNullOrWhiteSpace(phone))
+        {
+            var m = MauLike(phone);
+            query = query.Where(x => EF.Functions.Like(x.Phone ?? "", m));
+        }
+        if (status.HasValue)
+            query = query.Where(x => x.Status == status.Value);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var m = MauLike(q);
+            query = query.Where(x =>
+                EF.Functions.Like(x.CustomerCode, m) ||
+                EF.Functions.Like(x.CustomerName, m) ||
+                EF.Functions.Like(x.Phone ?? "", m) ||
+                EF.Functions.Like(x.Email ?? "", m));
+        }
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(x => x.CreatedDate)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new MstCustomerPage(items, total, page, pageSize);
+    }
+
+    public Task<MstCustomer?> GetByCodeAsync(string customerCode)
+    {
+        if (string.IsNullOrWhiteSpace(customerCode)) return Task.FromResult<MstCustomer?>(null);
+        var code = customerCode.Trim();
+        return db.MstCustomers.FirstOrDefaultAsync(x => x.CustomerCode == code);
+    }
+
+    public Task<MstCustomer?> GetByIdAsync(int id) =>
+        db.MstCustomers.FirstOrDefaultAsync(x => x.Id == id);
+
+    public async Task<MstCustomer360View?> Get360Async(string customerCode)
+    {
+        var c = await GetByCodeAsync(customerCode);
+        if (c == null) return null;
+
+        var phone = c.Phone?.Trim();
+        var email = c.Email?.Trim();
+
+        var etQuery = db.EtTickets.Where(t => t.CustomerCode == c.CustomerCode);
+        if (!string.IsNullOrWhiteSpace(phone))
+            etQuery = db.EtTickets.Where(t => t.CustomerCode == c.CustomerCode || t.CustomerPhoneNo == phone);
+        var etTickets = await etQuery.OrderByDescending(t => t.Id).Take(50).ToListAsync();
+
+        var tkQuery = db.Tickets.Include(t => t.Category).Include(t => t.AssignedAgent).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(phone) && !string.IsNullOrWhiteSpace(email))
+            tkQuery = tkQuery.Where(t => t.CustomerPhone == phone || t.CustomerEmail == email);
+        else if (!string.IsNullOrWhiteSpace(phone))
+            tkQuery = tkQuery.Where(t => t.CustomerPhone == phone);
+        else if (!string.IsNullOrWhiteSpace(email))
+            tkQuery = tkQuery.Where(t => t.CustomerEmail == email);
+        else
+            tkQuery = tkQuery.Where(_ => false);
+        var tickets = await tkQuery.OrderByDescending(t => t.Id).Take(50).ToListAsync();
+
+        var calls = string.IsNullOrWhiteSpace(phone)
+            ? []
+            : await db.Calls.Include(x => x.Agent).Where(x => x.PhoneNumber == phone).OrderByDescending(x => x.Id).Take(50).ToListAsync();
+
+        var csIds = await db.CsCustomers
+            .Where(cs => cs.Code == c.CustomerCode || (!string.IsNullOrWhiteSpace(phone) && cs.PhoneNo == phone))
+            .Select(cs => cs.Id)
+            .ToListAsync();
+        var convs = csIds.Count == 0
+            ? []
+            : await db.Conversations.Where(cv => csIds.Contains(cv.CustomerId)).OrderByDescending(cv => cv.Id).Take(50).ToListAsync();
+
+        return new MstCustomer360View(c, etTickets, tickets, calls, convs);
+    }
+
+    public async Task<MstCustomerResult> CreateAsync(MstCustomer model, string currentUser)
+    {
+        if (model == null)
+            return new(false, 400, MstCustomerErr.InvalidInput, "Dữ liệu khách hàng không hợp lệ.");
+        if (string.IsNullOrWhiteSpace(model.CustomerCode))
+            return new(false, 400, MstCustomerErr.Customer_EmptyCode, "Mã khách hàng (CustomerCode) không được để trống.");
+        if (string.IsNullOrWhiteSpace(model.CustomerName))
+            return new(false, 400, MstCustomerErr.Customer_EmptyName, "Tên khách hàng (CustomerName) không được để trống.");
+
+        var code = model.CustomerCode.Trim();
+        if (code.Length > 50)
+            return new(false, 400, MstCustomerErr.InvalidInput, "CustomerCode tối đa 50 ký tự.");
+        var name = model.CustomerName.Trim();
+        if (name.Length > 250)
+            return new(false, 400, MstCustomerErr.InvalidInput, "CustomerName tối đa 250 ký tự.");
+
+        if (!MstCustomerConst.ValidStatuses.Contains(model.Status))
+            return new(false, 400, MstCustomerErr.Customer_InvalidStatus, $"Trạng thái '{model.Status}' không hợp lệ (0/1).");
+
+        var phoneErr = ValidatePhone(model.Phone);
+        if (phoneErr != null) return new(false, 400, MstCustomerErr.Customer_InvalidPhone, phoneErr);
+
+        var emailErr = ValidateEmail(model.Email);
+        if (emailErr != null) return new(false, 400, MstCustomerErr.Customer_InvalidEmail, emailErr);
+
+        if (await db.MstCustomers.AnyAsync(x => x.CustomerCode == code))
+            return new(false, 409, MstCustomerErr.Customer_Existed, $"Mã khách hàng '{code}' đã tồn tại.");
+
+        model.CustomerCode = code;
+        model.CustomerName = name;
+        model.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
+        model.Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
+        model.Address = string.IsNullOrWhiteSpace(model.Address) ? null : model.Address.Trim();
+        model.CreatedBy = currentUser;
+        model.CreatedDate = DateTime.Now;
+        model.ModifiedBy = null;
+        model.ModifiedDate = null;
+
+        db.MstCustomers.Add(model);
+        await db.SaveChangesAsync();
+        return new(true, 200, null, $"Đã tạo khách hàng '{model.CustomerCode}'.", model);
+    }
+
+    public async Task<MstCustomerResult> UpdateAsync(string customerCode, MstCustomerUpdateReq req, string currentUser)
+    {
+        if (string.IsNullOrWhiteSpace(customerCode))
+            return new(false, 400, MstCustomerErr.Customer_EmptyCode, "Thiếu mã khách hàng.");
+        var existing = await GetByCodeAsync(customerCode);
+        if (existing == null)
+            return new(false, 404, MstCustomerErr.Customer_NotFound, $"Không tìm thấy khách hàng '{customerCode}'.");
+
+        if (req.CustomerName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.CustomerName))
+                return new(false, 400, MstCustomerErr.Customer_EmptyName, "Tên khách hàng không được để trống.");
+            if (req.CustomerName.Trim().Length > 250)
+                return new(false, 400, MstCustomerErr.InvalidInput, "CustomerName tối đa 250 ký tự.");
+        }
+
+        if (req.Phone != null)
+        {
+            var phoneErr = ValidatePhone(req.Phone);
+            if (phoneErr != null) return new(false, 400, MstCustomerErr.Customer_InvalidPhone, phoneErr);
+        }
+
+        if (req.Email != null)
+        {
+            var emailErr = ValidateEmail(req.Email);
+            if (emailErr != null) return new(false, 400, MstCustomerErr.Customer_InvalidEmail, emailErr);
+        }
+
+        if (req.Status.HasValue && !MstCustomerConst.ValidStatuses.Contains(req.Status.Value))
+            return new(false, 400, MstCustomerErr.Customer_InvalidStatus, $"Trạng thái '{req.Status.Value}' không hợp lệ (0/1).");
+
+        if (req.CustomerName != null) existing.CustomerName = req.CustomerName.Trim();
+        if (req.Phone != null) existing.Phone = string.IsNullOrWhiteSpace(req.Phone) ? null : req.Phone.Trim();
+        if (req.Email != null) existing.Email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim();
+        if (req.Address != null) existing.Address = string.IsNullOrWhiteSpace(req.Address) ? null : req.Address.Trim();
+        if (req.Status.HasValue) existing.Status = req.Status.Value;
+        existing.ModifiedBy = currentUser;
+        existing.ModifiedDate = DateTime.Now;
+
+        await db.SaveChangesAsync();
+        return new(true, 200, null, $"Đã cập nhật khách hàng '{existing.CustomerCode}'.", existing);
+    }
+
+    public async Task<MstCustomerResult> DeleteAsync(string customerCode)
+    {
+        var existing = await GetByCodeAsync(customerCode);
+        if (existing == null)
+            return new(false, 404, MstCustomerErr.Customer_NotFound, $"Không tìm thấy khách hàng '{customerCode}'.");
+        db.MstCustomers.Remove(existing);
+        await db.SaveChangesAsync();
+        return new(true, 200, null, $"Đã xóa khách hàng '{existing.CustomerCode}'.");
+    }
+}
