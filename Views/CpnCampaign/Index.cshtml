@@ -108,6 +108,19 @@
             </tbody>
         </table>
     </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/CpnCampaign/Index?campaignCode=@Uri.EscapeDataString(curCode ?? "")&campaignName=@Uri.EscapeDataString(curName ?? "")&status=@curStatus&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
 </div>
 
 <!-- Modal tạo chiến dịch -->

@@ -1,0 +1,258 @@
+@model MiniCSKH.Services.NotificationPage
+@{
+    ViewData["Title"] = "Hệ thống Thông báo (Notification)";
+    var curTitle = ViewBag.TitleFilter as string;
+    bool? curRead = ViewBag.IsRead as bool?;
+    var curFrom = ViewBag.FromDate as string;
+    var curTo = ViewBag.ToDate as string;
+    var curRcv = ViewBag.ReceiverCode as string;
+    var agents = ViewBag.Agents as List<Agent> ?? [];
+    var customers = ViewBag.Customers as List<MstCustomer> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 NotificationController.cs — Notification *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-bell me-2"></i>Hệ thống Thông báo
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 NotificationController.cs — Notification)</span></h1>
+        <small class="text-muted">@Model.Total thông báo · Chưa đọc: <strong class="text-danger">@Model.UnreadCount</strong> · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateNtf">
+        <i class="bi bi-plus-lg me-1"></i>Gửi thông báo mới
+    </button>
+</div>
+
+<form method="get" action="/Notification/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tiêu đề (LIKE)</label>
+            <input name="title" value="@curTitle" class="form-control form-control-sm" placeholder="Nhập tiêu đề..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái đã đọc (=)</label>
+            <select name="isRead" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="false" selected="@(curRead == false)">Chưa đọc</option>
+                <option value="true" selected="@(curRead == true)">Đã đọc</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Từ ngày gửi</label>
+            <input type="date" name="fromDate" value="@curFrom" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Đến ngày gửi</label>
+            <input type="date" name="toDate" value="@curTo" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/Notification/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Tiêu đề</th>
+                    <th>Nội dung</th>
+                    <th>Người gửi</th>
+                    <th>Người nhận</th>
+                    <th>Ngày gửi</th>
+                    <th>Trạng thái đã đọc</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có thông báo phù hợp.</td></tr>
+                }
+                @foreach (var n in Model.Items)
+                {
+                    <tr class="@(!n.IsRead ? "table-light" : "")">
+                        <td>
+                            <div class="fw-semibold">@n.Title</div>
+                            <div class="small text-muted font-monospace">@n.NotifyID · @n.StatusText</div>
+                        </td>
+                        <td class="small" style="max-width:300px">@n.Content</td>
+                        <td class="small font-monospace">@n.SenderCode</td>
+                        <td class="small font-monospace"><span class="badge bg-light text-dark border">@n.ReceiverCode</span></td>
+                        <td class="small text-muted text-nowrap">@n.SendDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (n.IsRead)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Đã đọc</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Chưa đọc</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <form method="post" action="/Notification/MarkRead" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="notifyId" value="@n.NotifyID" />
+                                <input type="hidden" name="isRead" value="@(!n.IsRead ? "true" : "false")" />
+                                <button class="btn btn-outline-success btn-sm">@(!n.IsRead ? "Đánh dấu đã đọc" : "Chưa đọc")</button>
+                            </form>
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-ntf"
+                                    data-id="@n.NotifyID"
+                                    data-title="@n.Title"
+                                    data-content="@n.Content"
+                                    data-receiver="@n.ReceiverCode"
+                                    data-status="@n.Status"
+                                    data-isread="@(n.IsRead ? "true" : "false")"
+                                    data-nnt="@(n.NNTCode ?? "")">
+                                Sửa
+                            </button>
+                            <form method="post" action="/Notification/Delete" class="d-inline" onsubmit="return confirm('Xóa thông báo @n.NotifyID?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="notifyId" value="@n.NotifyID" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/Notification/Index?title=@Uri.EscapeDataString(curTitle ?? "")&isRead=@curRead&fromDate=@Uri.EscapeDataString(curFrom ?? "")&toDate=@Uri.EscapeDataString(curTo ?? "")&receiverCode=@Uri.EscapeDataString(curRcv ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal gửi thông báo mới -->
+<div class="modal fade" id="mdlCreateNtf" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/Notification/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Gửi thông báo mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-5">
+                        <label class="form-label small mb-0">Mã thông báo (tùy chọn)</label>
+                        <input name="NotifyID" class="form-control form-control-sm font-monospace" maxlength="50" placeholder="Để trống tự sinh" />
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label small mb-0">Người nhận *</label>
+                        <select name="ReceiverCode" class="form-select form-select-sm" required>
+                            <option value="ALL">ALL — Toàn bộ Agent</option>
+                            @foreach (var a in agents) { <option value="@a.Email">@a.Name (@a.Email)</option> }
+                            @foreach (var c in customers) { <option value="@c.CustomerCode">@c.CustomerCode — @c.CustomerName</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tiêu đề *</label>
+                    <input name="Title" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Nội dung *</label>
+                    <textarea name="Content" rows="4" class="form-control form-control-sm" required maxlength="4000"></textarea>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái gửi</label>
+                        <select name="Status" class="form-select form-select-sm">
+                            <option value="1">Đã gửi</option>
+                            <option value="0">Nháp / Chờ gửi</option>
+                            <option value="2">Thu hồi</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">NNTCode</label>
+                        <input name="NNTCode" value="NNT_001" class="form-control form-control-sm font-monospace" maxlength="50" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Gửi thông báo</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal cập nhật thông báo -->
+<div class="modal fade" id="mdlEditNtf" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/Notification/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="notifyId" id="edtNtfId" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật thông báo <span id="edtNtfCode" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tiêu đề *</label>
+                    <input name="Title" id="edtNtfTitle" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Nội dung *</label>
+                    <textarea name="Content" id="edtNtfContent" rows="4" class="form-control form-control-sm" required maxlength="4000"></textarea>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Người nhận *</label>
+                        <select name="ReceiverCode" id="edtNtfReceiver" class="form-select form-select-sm">
+                            <option value="ALL">ALL — Toàn bộ Agent</option>
+                            @foreach (var a in agents) { <option value="@a.Email">@a.Name (@a.Email)</option> }
+                            @foreach (var c in customers) { <option value="@c.CustomerCode">@c.CustomerCode — @c.CustomerName</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái gửi</label>
+                        <select name="Status" id="edtNtfStatus" class="form-select form-select-sm">
+                            <option value="1">Đã gửi</option>
+                            <option value="0">Nháp / Chờ gửi</option>
+                            <option value="2">Thu hồi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2 align-items-center">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">NNTCode</label>
+                        <input name="NNTCode" id="edtNtfNnt" class="form-control form-control-sm font-monospace" maxlength="50" />
+                    </div>
+                    <div class="col-6 pt-3">
+                        <div class="form-check">
+                            <input type="checkbox" name="IsRead" value="true" class="form-check-input" id="edtNtfRead" />
+                            <input type="hidden" name="IsRead" value="false" />
+                            <label class="form-check-label small" for="edtNtfRead">Đã đọc</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-ntf').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var d = btn.dataset;
+        document.getElementById('edtNtfId').value = d.id || '';
+        document.getElementById('edtNtfCode').textContent = d.id || '';
+        document.getElementById('edtNtfTitle').value = d.title || '';
+        document.getElementById('edtNtfContent').value = d.content || '';
+        document.getElementById('edtNtfReceiver').value = d.receiver || 'ALL';
+        document.getElementById('edtNtfStatus').value = d.status || '1';
+        document.getElementById('edtNtfRead').checked = d.isread === 'true';
+        document.getElementById('edtNtfNnt').value = d.nnt || '';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditNtf')).show();
+        }
+    });
+});
+</script>
+}

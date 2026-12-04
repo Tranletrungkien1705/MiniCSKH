@@ -54,6 +54,11 @@ public class AppDbContext : DbContext
     public DbSet<CpnCampaignCustomer> CpnCampaignCustomers => Set<CpnCampaignCustomer>();
     public DbSet<KbPost> KbPosts => Set<KbPost>();
 
+    // ── cụm port 1:1 Wave 4 (Mst_Tag / Mst_Department / Notification) ────────────────
+    public DbSet<MstTag> MstTags => Set<MstTag>();
+    public DbSet<MstDepartment> MstDepartments => Set<MstDepartment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -260,6 +265,47 @@ public class AppDbContext : DbContext
             e.Property(x => x.CategoryCode).HasMaxLength(50);
             e.HasIndex(x => new { x.OrgId, x.PostId });
             e.HasIndex(x => x.CategoryCode);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // ── Wave 4: Mst_Tag / Mst_Department / Notification ─────────────────────────
+        b.Entity<MstTag>(e =>
+        {
+            e.Property(x => x.TagCode).HasMaxLength(50);
+            e.Property(x => x.TagName).HasMaxLength(250);
+            e.Property(x => x.TagType).HasMaxLength(50);
+            e.Property(x => x.Color).HasMaxLength(50);
+            e.Property(x => x.Desc).HasMaxLength(500);
+            e.Property(x => x.NNTCode).HasMaxLength(50);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.TagCode });
+            e.HasIndex(x => x.TagType);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDepartment>(e =>
+        {
+            e.Property(x => x.OrgCode).HasMaxLength(50);
+            e.Property(x => x.DepartmentCode).HasMaxLength(50);
+            e.Property(x => x.DepartmentName).HasMaxLength(250);
+            e.Property(x => x.ParentCode).HasMaxLength(50);
+            e.Property(x => x.Desc).HasMaxLength(500);
+            e.Property(x => x.NNTCode).HasMaxLength(50);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.DepartmentCode });
+            e.HasIndex(x => x.ParentCode);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<Notification>(e =>
+        {
+            e.Property(x => x.NotifyID).HasMaxLength(50);
+            e.Property(x => x.Title).HasMaxLength(250);
+            e.Property(x => x.SenderCode).HasMaxLength(100);
+            e.Property(x => x.ReceiverCode).HasMaxLength(100);
+            e.Property(x => x.NNTCode).HasMaxLength(50);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.NotifyID });
+            e.HasIndex(x => x.ReceiverCode);
+            e.HasIndex(x => x.SendDate);
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

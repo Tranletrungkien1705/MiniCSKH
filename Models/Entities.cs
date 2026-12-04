@@ -11,6 +11,7 @@ public class Agent : IOrgOwned
     public Guid OrgId { get; set; }
     public string Name { get; set; } = "";
     public string Email { get; set; } = "";
+    public string? DepartmentCode { get; set; }
     public bool IsActive { get; set; } = true;
 }
 

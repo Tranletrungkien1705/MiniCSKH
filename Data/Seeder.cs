@@ -21,10 +21,22 @@ public static class Seeder
         if (!await db.Agents.AnyAsync())
         {
             db.Agents.AddRange(
-                new Agent { Name = "Nguyễn Thu Hà", Email = "ha@cskh.vn" },
-                new Agent { Name = "Trần Văn Minh", Email = "minh@cskh.vn" },
-                new Agent { Name = "Lê Thị Lan", Email = "lan@cskh.vn" });
+                new Agent { Name = "Nguyễn Thu Hà", Email = "ha@cskh.vn", DepartmentCode = "CSKH" },
+                new Agent { Name = "Trần Văn Minh", Email = "minh@cskh.vn", DepartmentCode = "TECH" },
+                new Agent { Name = "Lê Thị Lan", Email = "lan@cskh.vn", DepartmentCode = "CSKH" });
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            var unassigned = await db.Agents.Where(a => a.DepartmentCode == null || a.DepartmentCode == "").ToListAsync();
+            if (unassigned.Count > 0)
+            {
+                foreach (var ag in unassigned)
+                {
+                    ag.DepartmentCode = ag.Email.Contains("minh", StringComparison.OrdinalIgnoreCase) ? "TECH" : "CSKH";
+                }
+                await db.SaveChangesAsync();
+            }
         }
         if (!await db.Categories.AnyAsync())
         {
@@ -296,6 +308,11 @@ public static class Seeder
         await SeedMstCustomersAsync(db);
         await SeedCpnCampaignsAsync(db);
         await SeedKbPostsAsync(db);
+
+        // Dữ liệu mồi Wave 4 (Mst_Tag / Mst_Department / Notification)
+        await SeedMstDepartmentsAsync(db);
+        await SeedMstTagsAsync(db);
+        await SeedNotificationsAsync(db);
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -414,6 +431,186 @@ public static class Seeder
                 Content = "Kiểm tra dịch vụ Token Manager đang chạy, cập nhật phiên bản Java/Plugin ký số mới nhất.",
                 CategoryCode = "KY_THUAT", IsPublished = false, ViewCount = 14,
                 CreatedBy = "system", CreatedDate = now.AddDays(-1)
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedMstDepartmentsAsync(AppDbContext db)
+    {
+        if (await db.MstDepartments.AnyAsync()) return;
+        var now = DateTime.Now;
+        db.MstDepartments.AddRange(
+            new MstDepartment
+            {
+                OrgCode = "ORG_DEFAULT",
+                DepartmentCode = "ROOT",
+                DepartmentName = "Trung tâm Chăm sóc Khách hàng",
+                ParentCode = null,
+                Desc = "Đơn vị chủ quản điều phối CSKH đa kênh",
+                Status = MstDepartmentConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-30)
+            },
+            new MstDepartment
+            {
+                OrgCode = "ORG_DEFAULT",
+                DepartmentCode = "CSKH",
+                DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                ParentCode = "ROOT",
+                Desc = "Tiếp nhận eTicket, cuộc gọi và chat đa kênh",
+                Status = MstDepartmentConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-25)
+            },
+            new MstDepartment
+            {
+                OrgCode = "ORG_DEFAULT",
+                DepartmentCode = "TECH",
+                DepartmentName = "Phòng Hỗ trợ Kỹ thuật",
+                ParentCode = "ROOT",
+                Desc = "Xử lý sự cố hóa đơn điện tử, chữ ký số và API",
+                Status = MstDepartmentConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-25)
+            },
+            new MstDepartment
+            {
+                OrgCode = "ORG_DEFAULT",
+                DepartmentCode = "VIP",
+                DepartmentName = "Tổ Chăm sóc Khách hàng VIP",
+                ParentCode = "CSKH",
+                Desc = "Đơn vị chuyên trách khách hàng doanh nghiệp trọng điểm",
+                Status = MstDepartmentConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-10)
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedMstTagsAsync(AppDbContext db)
+    {
+        if (await db.MstTags.AnyAsync()) return;
+        var now = DateTime.Now;
+        db.MstTags.AddRange(
+            new MstTag
+            {
+                TagCode = "VIP",
+                TagName = "Khách hàng VIP",
+                TagType = "CUSTOMER",
+                Color = "#6d28d9",
+                Desc = "Nhãn ưu tiên SLA cao cho khách hàng trọng điểm",
+                Status = MstTagConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-20)
+            },
+            new MstTag
+            {
+                TagCode = "KHAN",
+                TagName = "Xử lý khẩn",
+                TagType = "ETICKET",
+                Color = "#dc2626",
+                Desc = "Phiếu hỗ trợ cần phản hồi ngay trong 30 phút",
+                Status = MstTagConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-18)
+            },
+            new MstTag
+            {
+                TagCode = "HOADON",
+                TagName = "Hóa đơn điện tử",
+                TagType = "ETICKET",
+                Color = "#2563eb",
+                Desc = "Yêu cầu liên quan xuất/tải/điều chỉnh hóa đơn",
+                Status = MstTagConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-15)
+            },
+            new MstTag
+            {
+                TagCode = "KHIEUNAI",
+                TagName = "Khiếu nại dịch vụ",
+                TagType = "CONVERSATION",
+                Color = "#d97706",
+                Desc = "Hội thoại phản ánh chất lượng hoặc trễ tiến độ",
+                Status = MstTagConst.STATUS_ACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-12)
+            },
+            new MstTag
+            {
+                TagCode = "LUUTRU",
+                TagName = "Nhãn tạm ngưng",
+                TagType = "GENERAL",
+                Color = "#64748b",
+                Desc = "Nhãn mẫu ở trạng thái ngưng hoạt động",
+                Status = MstTagConst.STATUS_INACTIVE,
+                NNTCode = "NNT_001",
+                CreatedBy = "system",
+                CreatedDate = now.AddDays(-5)
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedNotificationsAsync(AppDbContext db)
+    {
+        if (await db.Notifications.AnyAsync()) return;
+        var now = DateTime.Now;
+        db.Notifications.AddRange(
+            new Notification
+            {
+                NotifyID = "NTF26120001",
+                Title = "Cảnh báo eTicket sắp quá hạn SLA",
+                Content = "Phiếu ET26120002 (Công ty ABC) còn 30 phút đến hạn xử lý SLA hạng B.",
+                SendDate = now.AddHours(-2),
+                SenderCode = "system",
+                ReceiverCode = "minh@cskh.vn",
+                IsRead = false,
+                Status = NotificationConst.STATUS_SENT,
+                NNTCode = "NNT_001"
+            },
+            new Notification
+            {
+                NotifyID = "NTF26120002",
+                Title = "Phân công xử lý phiếu mới từ Tổng đài",
+                Content = "Bạn được giao phụ trách phiếu hỗ trợ xuất hóa đơn điện tử PDF cho Cửa hàng Minh Anh.",
+                SendDate = now.AddHours(-5),
+                SenderCode = "system",
+                ReceiverCode = "ha@cskh.vn",
+                IsRead = true,
+                Status = NotificationConst.STATUS_SENT,
+                NNTCode = "NNT_001"
+            },
+            new Notification
+            {
+                NotifyID = "NTF26120003",
+                Title = "Lịch bảo trì hệ thống Zalo OA định kỳ",
+                Content = "Hệ thống kết nối Zalo OA sẽ đồng bộ mẫu thông báo ZNS vào 23:00 hôm nay.",
+                SendDate = now.AddDays(-1),
+                SenderCode = "ha@cskh.vn",
+                ReceiverCode = NotificationConst.RECEIVER_ALL,
+                IsRead = false,
+                Status = NotificationConst.STATUS_SENT,
+                NNTCode = "NNT_001"
+            },
+            new Notification
+            {
+                NotifyID = "NTF26120004",
+                Title = "Thông báo nháp chiến dịch CSAT Q4",
+                Content = "Dự thảo thông báo nhắc agent hoàn tất khảo sát hài lòng khách hàng cuối quý.",
+                SendDate = now.AddDays(-2),
+                SenderCode = "lan@cskh.vn",
+                ReceiverCode = "ha@cskh.vn",
+                IsRead = false,
+                Status = NotificationConst.STATUS_DRAFT,
+                NNTCode = "NNT_001"
             });
         await db.SaveChangesAsync();
     }
@@ -798,6 +995,11 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaigns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"CampaignName\" varchar(250) NOT NULL DEFAULT '', \"CampaignType\" varchar(50) NOT NULL DEFAULT 'CALL', \"StartDate\" timestamp NOT NULL DEFAULT now(), \"EndDate\" timestamp NOT NULL DEFAULT now(), \"Status\" integer NOT NULL DEFAULT 0, \"Description\" varchar(1000), \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaignCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"CustomerCode\" varchar(50) NOT NULL DEFAULT '', \"CustomerName\" varchar(250) NOT NULL DEFAULT '', \"Phone\" text, \"Email\" text, \"AgentCode\" text, \"AgentName\" text, \"CallStatus\" integer NOT NULL DEFAULT 0, \"SurveyScore\" integer, \"SurveyComment\" text, \"AssignedDate\" timestamp NOT NULL DEFAULT now(), \"SurveyedDate\" timestamp)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"KbPosts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostId\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Summary\" varchar(500), \"Content\" text NOT NULL DEFAULT '', \"CategoryCode\" varchar(50) NOT NULL DEFAULT 'CHUNG', \"IsPublished\" boolean NOT NULL DEFAULT true, \"ViewCount\" integer NOT NULL DEFAULT 0, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
+            // ── Wave 4: Mst_Tag / Mst_Department / Notification ─────────────────────────
+            "ALTER TABLE minicskh.\"Agents\" ADD COLUMN IF NOT EXISTS \"DepartmentCode\" text",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTags\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TagCode\" varchar(50) NOT NULL DEFAULT '', \"TagName\" varchar(250) NOT NULL DEFAULT '', \"TagType\" varchar(50) NOT NULL DEFAULT 'GENERAL', \"Color\" varchar(50) NOT NULL DEFAULT '#6d28d9', \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstDepartments\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"OrgCode\" varchar(50) NOT NULL DEFAULT 'ORG_DEFAULT', \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"DepartmentName\" varchar(250) NOT NULL DEFAULT '', \"ParentCode\" varchar(50), \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"Notifications\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"NotifyID\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Content\" text NOT NULL DEFAULT '', \"SendDate\" timestamp NOT NULL DEFAULT now(), \"SenderCode\" varchar(100) NOT NULL DEFAULT 'system', \"ReceiverCode\" varchar(100) NOT NULL DEFAULT 'ALL', \"IsRead\" boolean NOT NULL DEFAULT false, \"Status\" integer NOT NULL DEFAULT 1, \"NNTCode\" varchar(50))",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

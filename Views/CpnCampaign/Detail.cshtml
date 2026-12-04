@@ -97,6 +97,12 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="campaignCode" value="@c.CampaignCode" />
                                 <input type="hidden" name="customerCode" value="@row.CustomerCode" />
+                                <select name="CallStatus" class="form-select form-select-sm" style="width:130px">
+                                    @foreach (var cs in CpnCampaignConst.ValidCallStatuses)
+                                    {
+                                        <option value="@cs" selected="@(row.CallStatus == cs)">@CpnCampaignConst.CallStatusName(cs)</option>
+                                    }
+                                </select>
                                 <select name="SurveyScore" class="form-select form-select-sm" style="width:72px">
                                     <option value="">Điểm</option>
                                     @for (int s = 5; s >= 1; s--) { <option value="@s" selected="@(row.SurveyScore == s)">@s ★</option> }

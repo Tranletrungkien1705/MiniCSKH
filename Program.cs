@@ -32,6 +32,9 @@ builder.Services.AddScoped<ISystemSettingService, SystemSettingService>(); // c�
 builder.Services.AddScoped<IMstCustomerService, MstCustomerService>(); // cụm port 1:1 Wave 3: Khách hàng 360 (CustomerController.cs)
 builder.Services.AddScoped<ICpnCampaignService, CpnCampaignService>(); // cụm port 1:1 Wave 3: Chiến dịch CSKH (CpnCampaignController.cs)
 builder.Services.AddScoped<IKbPostService, KbPostService>(); // cụm port 1:1 Wave 3: Knowledge Base (KbController.cs)
+builder.Services.AddScoped<IMstTagService, MstTagService>(); // cụm port 1:1 Wave 4: Nhãn/Tag (Mst_TagController.cs)
+builder.Services.AddScoped<IMstDepartmentService, MstDepartmentService>(); // cụm port 1:1 Wave 4: Phòng ban (Mst_DepartmentController.cs)
+builder.Services.AddScoped<INotificationService, NotificationService>(); // cụm port 1:1 Wave 4: Thông báo (NotificationController.cs)
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
