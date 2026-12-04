@@ -45,6 +45,9 @@ public class AppDbContext : DbContext
     public DbSet<EtTicketAttachFile> EtTicketAttachFiles => Set<EtTicketAttachFile>();
     public DbSet<EtTicketCustomer> EtTicketCustomers => Set<EtTicketCustomer>();
 
+    // ── cụm port 1:1 Cấu hình hệ thống CSKH (SystemSettingController.cs) ────────────
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -201,6 +204,13 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(x => x.TicketID);
             e.HasIndex(x => x.CustomerCodeSys);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SystemSetting>(e =>
+        {
+            e.Property(x => x.SettingKey).HasMaxLength(80);
+            e.Property(x => x.Category).HasMaxLength(40);
+            e.HasIndex(x => new { x.OrgId, x.SettingKey });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

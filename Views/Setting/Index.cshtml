@@ -1,0 +1,232 @@
+@model List<SystemSetting>
+@{
+    ViewData["Title"] = "Cấu hình hệ thống CSKH";
+    var agents = (List<Agent>)ViewBag.Agents;
+    var slas = (List<Sla>)ViewBag.Slas;
+    var curCat = ViewBag.Category as string;
+    var curQ = ViewBag.Q as string;
+}
+@* port 1:1 SystemSettingController.cs — SystemSetting (Mst_Sys_Config / Mst_EstablishAllocateETicket / Mst_EstablishRemindETicket) *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-gear me-2"></i>Cấu hình hệ thống CSKH
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 SystemSettingController.cs — SystemSetting)</span></h1>
+        <small class="text-muted">@Model.Count cấu hình (CSKH / SLA / Kênh / Auto-assign / Thông báo)</small>
+    </div>
+</div>
+
+<form method="get" action="/Setting/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Nhóm cấu hình</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var c in SystemSettingConst.ValidCategories)
+                {
+                    <option value="@c" selected="@(curCat == c)">@c</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Từ khóa</label>
+            <input name="q" value="@curQ" class="form-control form-control-sm" placeholder="Mã khóa / Tên / Phòng ban / Kênh" />
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/Setting/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle me-1"></i>Thêm cấu hình mới</h6>
+            <form method="post" action="/Setting/Create">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mã khóa (SettingKey) *</label>
+                    <input name="SettingKey" class="form-control form-control-sm font-monospace" required placeholder="VD: AUTO_ASSIGN_TECH" />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Nhóm *</label>
+                        <select name="Category" class="form-select form-select-sm">
+                            @foreach (var c in SystemSettingConst.ValidCategories) { <option value="@c">@c</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Chế độ Auto-assign</label>
+                        <select name="AutoAssignMode" class="form-select form-select-sm">
+                            @foreach (var m in SystemSettingConst.ValidAssignModes) { <option value="@m">@m</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên hiển thị *</label>
+                    <input name="DisplayName" class="form-control form-control-sm" required placeholder="Tên cấu hình" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mô tả</label>
+                    <input name="Description" class="form-control form-control-sm" />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Kênh (ChannelCode)</label>
+                        <select name="ChannelCode" class="form-select form-select-sm">
+                            <option value="">-- Chung --</option>
+                            @foreach (var ch in EtTicketConst.DefaultChannels) { <option value="@ch.Code">@ch.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Phòng ban</label>
+                        <input name="DepartmentCode" class="form-control form-control-sm" placeholder="CSKH / TECH" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Agent chỉ định</label>
+                        <select name="AgentCode" class="form-select form-select-sm">
+                            <option value="">-- Không --</option>
+                            @foreach (var a in agents) { <option value="@a.Email">@a.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">SLA mặc định</label>
+                        <select name="DefaultSlaId" class="form-select form-select-sm">
+                            <option value="">-- Không --</option>
+                            @foreach (var s in slas) { <option value="@s.Id">Hạng @s.Level (@s.ResolutionTime ph)</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Cảnh báo SLA (phút)</label>
+                        <input type="number" min="0" name="WarnBeforeMinutes" value="30" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Max phiếu/Agent</label>
+                        <input type="number" min="0" name="MaxConcurrentTickets" value="20" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="small mb-2">
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagAllocateEven" value="true" class="form-check-input" id="fEven" /><label class="form-check-label" for="fEven">Chia đều</label></div>
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagAssignAgent" value="true" class="form-check-input" id="fAssign" /><label class="form-check-label" for="fAssign">Chỉ định Agent</label></div>
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagAllMissedCall" value="true" class="form-check-input" id="fMissed" /><label class="form-check-label" for="fMissed">Gọi nhỡ</label></div>
+                </div>
+                <div class="small mb-2">
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagNotifySystem" value="true" checked class="form-check-input" id="nSys" /><label class="form-check-label" for="nSys">TB Hệ thống</label></div>
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagNotifyEmail" value="true" class="form-check-input" id="nEmail" /><label class="form-check-label" for="nEmail">Email</label></div>
+                    <div class="form-check form-check-inline"><input type="checkbox" name="FlagNotifyZalo" value="true" class="form-check-input" id="nZalo" /><label class="form-check-label" for="nZalo">Zalo</label></div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">ConfigJson</label>
+                    <input name="ConfigJson" class="form-control form-control-sm font-monospace" placeholder='{"autoCreate":true}' />
+                </div>
+                <button class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Lưu cấu hình</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã khóa / Nhóm</th><th>Tên &amp; Tham số</th><th>Auto-assign / Kênh</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có cấu hình nào.</td></tr>
+                }
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="font-monospace fw-semibold small">@s.SettingKey</div>
+                            <span class="badge bg-light text-dark border">@s.Category</span>
+                            @if (s.IsSystem) { <span class="badge bg-secondary-subtle text-secondary border">Lõi</span> }
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@s.DisplayName</div>
+                            <div class="text-muted">@s.Description</div>
+                            <div class="text-muted">SLA Warn: @s.WarnBeforeMinutes ph · Max: @s.MaxConcurrentTickets</div>
+                        </td>
+                        <td class="small">
+                            <div><span class="badge bg-info-subtle text-info border border-info-subtle">@s.AutoAssignMode</span> @(s.ChannelCode ?? "")</div>
+                            <div class="text-muted">PB: @(s.DepartmentCode ?? "—") · Agent: @(s.AgentCode ?? "—")</div>
+                        </td>
+                        <td>
+                            <form method="post" action="/Setting/Toggle" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="btn btn-sm @(s.IsActive ? "btn-success" : "btn-outline-secondary")">
+                                    @(s.IsActive ? "Đang bật" : "Đang tắt")
+                                </button>
+                            </form>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                    onclick="openEdit(@s.Id, '@Html.Raw(s.DisplayName.Replace("'", "\\'"))', '@Html.Raw((s.Description ?? "").Replace("'", "\\'"))', '@s.Category', '@s.AutoAssignMode', @s.WarnBeforeMinutes, @s.MaxConcurrentTickets)">
+                                Sửa
+                            </button>
+                            <form method="post" action="/Setting/Delete" class="d-inline" onsubmit="return confirm('Xóa cấu hình @s.SettingKey?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table></div></div>
+    </div>
+</div>
+
+<!-- Modal sửa nhanh -->
+<div class="modal fade" id="mdlEditSetting" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/Setting/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="edtId" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật cấu hình</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị</label><input name="DisplayName" id="edtName" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Mô tả</label><input name="Description" id="edtDesc" class="form-control form-control-sm" /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small mb-0">Nhóm</label>
+                        <select name="Category" id="edtCat" class="form-select form-select-sm">
+                            @foreach (var c in SystemSettingConst.ValidCategories) { <option value="@c">@c</option> }
+                        </select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Auto-assign</label>
+                        <select name="AutoAssignMode" id="edtMode" class="form-select form-select-sm">
+                            @foreach (var m in SystemSettingConst.ValidAssignModes) { <option value="@m">@m</option> }
+                        </select></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6"><label class="form-label small mb-0">Cảnh báo SLA (phút)</label><input type="number" min="0" name="WarnBeforeMinutes" id="edtWarn" class="form-control form-control-sm" /></div>
+                    <div class="col-6"><label class="form-label small mb-0">Max phiếu/Agent</label><input type="number" min="0" name="MaxConcurrentTickets" id="edtMax" class="form-control form-control-sm" /></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+function openEdit(id, name, desc, cat, mode, warn, maxT) {
+    document.getElementById('edtId').value = id;
+    document.getElementById('edtName').value = name;
+    document.getElementById('edtDesc').value = desc;
+    document.getElementById('edtCat').value = cat;
+    document.getElementById('edtMode').value = mode;
+    document.getElementById('edtWarn').value = warn;
+    document.getElementById('edtMax').value = maxT;
+    if (window.bootstrap) {
+        new bootstrap.Modal(document.getElementById('mdlEditSetting')).show();
+    }
+}
+</script>
+}

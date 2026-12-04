@@ -142,28 +142,28 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         }
         if (!string.IsNullOrWhiteSpace(f.TicketType))
         {
-            var m = MauLike(f.TicketType);
-            query = query.Where(x => EF.Functions.Like(x.TicketType, m));
+            var tt = f.TicketType.Trim().ToUpperInvariant();
+            query = query.Where(x => x.TicketType == tt);
         }
         if (!string.IsNullOrWhiteSpace(f.TicketCustomType))
         {
-            var m = MauLike(f.TicketCustomType);
-            query = query.Where(x => EF.Functions.Like(x.TicketCustomType ?? "", m));
+            var tct = f.TicketCustomType.Trim();
+            query = query.Where(x => x.TicketCustomType == tct);
         }
         if (!string.IsNullOrWhiteSpace(f.TicketSource))
         {
-            var m = MauLike(f.TicketSource);
-            query = query.Where(x => EF.Functions.Like(x.TicketSource ?? "", m));
+            var ts = f.TicketSource.Trim();
+            query = query.Where(x => x.TicketSource == ts);
         }
         if (!string.IsNullOrWhiteSpace(f.DepartmentCode))
         {
-            var m = MauLike(f.DepartmentCode);
-            query = query.Where(x => EF.Functions.Like(x.DepartmentCode, m));
+            var dep = f.DepartmentCode.Trim();
+            query = query.Where(x => x.DepartmentCode == dep);
         }
         if (!string.IsNullOrWhiteSpace(f.AgentCode))
         {
-            var m = MauLike(f.AgentCode);
-            query = query.Where(x => EF.Functions.Like(x.AgentCode, m));
+            var ag = f.AgentCode.Trim();
+            query = query.Where(x => x.AgentCode == ag);
         }
         if (!string.IsNullOrWhiteSpace(f.CustomerCodeSys))
         {
@@ -289,7 +289,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             ? EtTicketConst.STATUS_OPEN
             : model.TicketStatus.Trim().ToUpperInvariant();
         if (!EtTicketConst.ValidStatuses.Contains(st))
-            return new(false, 400, EtTicketErr.InvalidTicketStatus, $"Trạng thái '{model.TicketStatus}' không hợp lệ.");
+            return new(false, 400, EtTicketErr.ET_Ticket_Save_InvalidTicketStatus, $"Trạng thái '{model.TicketStatus}' không hợp lệ.");
 
         var now = DateTime.Now;
         var nowStr = now.ToString(Fmt);
@@ -394,21 +394,21 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         // Followers
         if (followers is { Count: > 0 })
         {
-            var valid = followers.Where(f => !string.IsNullOrWhiteSpace(f.AgentCode)).ToList();
-            foreach (var f in valid)
-            {
-                db.EtTicketFollowers.Add(new EtTicketFollower
+            var valid = followers.Where(f => !string.IsNullOrWhiteSpace(f.AgentCode))
+                .Select(f => new EtTicketFollower
                 {
                     TicketID = ticketId,
                     AgentCode = f.AgentCode.Trim(),
-                    AgentName = f.AgentName ?? f.AgentCode.Trim(),
+                    AgentName = string.IsNullOrWhiteSpace(f.AgentName) ? f.AgentCode.Trim() : f.AgentName.Trim(),
                     FollowType = string.IsNullOrWhiteSpace(f.FollowType) ? EtTicketConst.FOLLOW_AGENT : f.FollowType.Trim().ToUpperInvariant(),
                     LogLUDTimeUTC = nowStr,
                     LogLUBy = currentUser
-                });
+                }).ToList();
+            if (valid.Count > 0)
+            {
+                db.EtTicketFollowers.AddRange(valid);
+                ApplyFollowerSummary(model, valid);
             }
-            model.ListFollowerAgentCode = string.Join(",", valid.Select(x => x.AgentCode.Trim()).Distinct());
-            model.ListFollowerAgentName = string.Join(", ", valid.Select(x => (x.AgentName ?? x.AgentCode).Trim()).Distinct());
         }
 
         // AttachFiles
@@ -495,13 +495,13 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             ? t.TicketStatus
             : req.TicketStatus.Trim().ToUpperInvariant();
         if (!EtTicketConst.ValidStatuses.Contains(newStatus))
-            return new(false, 400, EtTicketErr.InvalidTicketStatus, $"Trạng thái '{req.TicketStatus}' không hợp lệ.");
+            return new(false, 400, EtTicketErr.ET_Ticket_UpdateStatus_CheckValidStatus_InvalidTicketStatus, $"Trạng thái '{req.TicketStatus}' không hợp lệ.");
 
         // Guard: phiếu đã CLOSED hoặc CANCEL không cho sửa trừ khi mở lại (reopen)
         if ((t.TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL)
             && newStatus == t.TicketStatus)
         {
-            return new(false, 400, EtTicketErr.TicketClosedImmutable,
+            return new(false, 400, EtTicketErr.ET_Ticket_CheckDB_TicketStatusNotMatched,
                 $"Phiếu '{ticketId}' đã ở trạng thái {t.TicketStatus}, cần mở lại (OPEN/PROCESSING) trước khi chỉnh sửa.");
         }
 
@@ -628,7 +628,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
 
         var st = (newStatus ?? "").Trim().ToUpperInvariant();
         if (!EtTicketConst.ValidStatuses.Contains(st))
-            return new(false, 400, EtTicketErr.InvalidTicketStatus, $"Trạng thái '{newStatus}' không hợp lệ.");
+            return new(false, 400, EtTicketErr.ET_Ticket_UpdateStatus_CheckValidStatus_InvalidTicketStatus, $"Trạng thái '{newStatus}' không hợp lệ.");
 
         var now = DateTime.Now;
         var nowStr = now.ToString(Fmt);
@@ -836,13 +836,23 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         return (true, 200, null, "Đã gỡ người theo dõi.");
     }
 
+    private static void ApplyFollowerSummary(EtTicket t, IEnumerable<EtTicketFollower> followers)
+    {
+        var all = followers.ToList();
+        t.ListFollowerAgentCode = string.Join(",", all.Select(x => x.AgentCode).Distinct());
+        t.ListFollowerAgentName = string.Join(", ", all.Select(x => string.IsNullOrWhiteSpace(x.AgentName) ? x.AgentCode : x.AgentName).Distinct());
+        var orgs = all.Where(x => x.FollowType == EtTicketConst.FOLLOW_ORG).Select(x => x.AgentCode).Distinct().ToList();
+        var depts = all.Where(x => x.FollowType == EtTicketConst.FOLLOW_DEPT).Select(x => x.AgentCode).Distinct().ToList();
+        t.ListOrgFollow = orgs.Count > 0 ? string.Join(",", orgs) : null;
+        t.QtyOrgFollow = orgs.Count;
+        t.ListDepartmentFollow = depts.Count > 0 ? string.Join(",", depts) : null;
+        t.QtyDepartmentFollow = depts.Count;
+    }
+
     private async Task SyncFollowerSummaryAsync(EtTicket t)
     {
         var all = await db.EtTicketFollowers.Where(f => f.TicketID == t.TicketID).ToListAsync();
-        t.ListFollowerAgentCode = string.Join(",", all.Select(x => x.AgentCode).Distinct());
-        t.ListFollowerAgentName = string.Join(", ", all.Select(x => x.AgentName ?? x.AgentCode).Distinct());
-        t.QtyOrgFollow = all.Count(x => x.FollowType == EtTicketConst.FOLLOW_ORG);
-        t.QtyDepartmentFollow = all.Count(x => x.FollowType == EtTicketConst.FOLLOW_DEPT);
+        ApplyFollowerSummary(t, all);
         await db.SaveChangesAsync();
     }
 
@@ -880,21 +890,27 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         return (true, 200, null, "Đã xóa tệp đính kèm.");
     }
 
-    /// <summary>Port 1:1 RQ_ET_Ticket_UpdateCustomer (RQ_ET_Ticket.cs:35-40).</summary>
+    /// <summary>Port 1:1 RQ_ET_Ticket_UpdateCustomer (RQ_ET_Ticket.cs:35-40 + Error.idN.SkyCS.Master.cs:948).</summary>
     public async Task<EtTicketResult> UpdateCustomerAsync(string ticketId, EtTicketCustomer cust, string currentUser)
     {
         var t = await db.EtTickets.FirstOrDefaultAsync(x => x.TicketID == ticketId.Trim());
         if (t == null)
-            return new(false, 404, EtTicketErr.TicketNotFound, $"Không tìm thấy phiếu eTicket '{ticketId}'.");
-        if (string.IsNullOrWhiteSpace(cust.CustomerName))
-            return new(false, 400, EtTicketErr.CreateByEU_CustomerNameInvalid, "Tên khách hàng không được rỗng.");
+            return new(false, 404, EtTicketErr.ET_Ticket_CheckDB_TicketIDNotFound, $"Không tìm thấy phiếu eTicket '{ticketId}'.");
+
+        if (t.TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL)
+            return new(false, 400, EtTicketErr.ET_Ticket_UpdateCustomer_InvalidTicketStatus,
+                $"Phiếu '{ticketId}' đã ở trạng thái {t.TicketStatus}, không được cập nhật thông tin khách hàng.");
 
         var nowStr = NowStr();
         var existing = await db.EtTicketCustomers.FirstOrDefaultAsync(c => c.TicketID == t.TicketID);
         if (existing == null)
         {
+            if (string.IsNullOrWhiteSpace(cust.CustomerName))
+                return new(false, 400, EtTicketErr.CreateByEU_CustomerNameInvalid, "Tên khách hàng không được rỗng.");
+
             cust.TicketID = t.TicketID;
             if (string.IsNullOrWhiteSpace(cust.CustomerCodeSys)) cust.CustomerCodeSys = t.CustomerCodeSys;
+            cust.CustomerName = cust.CustomerName.Trim();
             cust.CreateDTimeUTC = nowStr;
             cust.CreateBy = currentUser;
             cust.LogLUDTimeUTC = nowStr;
@@ -904,22 +920,39 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         }
         else
         {
+            if (cust.CustomerName != null && string.IsNullOrWhiteSpace(cust.CustomerName))
+                return new(false, 400, EtTicketErr.CreateByEU_CustomerNameInvalid, "Tên khách hàng không được rỗng.");
+
             if (!string.IsNullOrWhiteSpace(cust.CustomerCodeSys)) existing.CustomerCodeSys = cust.CustomerCodeSys.Trim();
-            existing.CustomerCode = cust.CustomerCode ?? existing.CustomerCode;
-            existing.CustomerName = cust.CustomerName.Trim();
-            existing.CustomerPhoneNo = cust.CustomerPhoneNo;
-            existing.CustomerEmail = cust.CustomerEmail;
-            existing.CustomerCompany = cust.CustomerCompany;
-            existing.CustomerAddress = cust.CustomerAddress;
-            existing.CustomerCIFCode = cust.CustomerCIFCode;
-            existing.ZaloUserFollowerId = cust.ZaloUserFollowerId;
-            existing.PhoneNoUseService = cust.PhoneNoUseService;
-            existing.CustomerDateOfBirth = cust.CustomerDateOfBirth;
-            existing.IdentityPaper = cust.IdentityPaper;
-            existing.IdentityPaperDate = cust.IdentityPaperDate;
-            existing.AccountNumber = cust.AccountNumber;
-            existing.MST = cust.MST;
-            existing.Remark = cust.Remark;
+            if (cust.CustomerCode != null) existing.CustomerCode = cust.CustomerCode;
+            if (!string.IsNullOrWhiteSpace(cust.CustomerName)) existing.CustomerName = cust.CustomerName.Trim();
+            if (cust.CustomerPhoneNo != null) existing.CustomerPhoneNo = cust.CustomerPhoneNo;
+            if (cust.CustomerEmail != null) existing.CustomerEmail = cust.CustomerEmail;
+            if (cust.ZaloUserFollowerId != null) existing.ZaloUserFollowerId = cust.ZaloUserFollowerId;
+            if (cust.ZaloUserID != null) existing.ZaloUserID = cust.ZaloUserID;
+            if (cust.CustomerAvatarPath != null) existing.CustomerAvatarPath = cust.CustomerAvatarPath;
+            if (cust.PartnerType != null) existing.PartnerType = cust.PartnerType;
+            if (cust.CustomerType != null) existing.CustomerType = cust.CustomerType;
+            if (cust.CustomerGender != null) existing.CustomerGender = cust.CustomerGender;
+            if (cust.CustomerDateOfBirth != null) existing.CustomerDateOfBirth = cust.CustomerDateOfBirth;
+            if (cust.CustomerPosition != null) existing.CustomerPosition = cust.CustomerPosition;
+            if (cust.CustomerCompany != null) existing.CustomerCompany = cust.CustomerCompany;
+            if (cust.CustomerGrpCode != null) existing.CustomerGrpCode = cust.CustomerGrpCode;
+            if (cust.CustomerSourceCode != null) existing.CustomerSourceCode = cust.CustomerSourceCode;
+            if (cust.NationCode != null) existing.NationCode = cust.NationCode;
+            if (cust.ProvinceCode != null) existing.ProvinceCode = cust.ProvinceCode;
+            if (cust.DistrictCode != null) existing.DistrictCode = cust.DistrictCode;
+            if (cust.WardCode != null) existing.WardCode = cust.WardCode;
+            if (cust.AreaCode != null) existing.AreaCode = cust.AreaCode;
+            if (cust.CustomerAddress != null) existing.CustomerAddress = cust.CustomerAddress;
+            if (cust.PostalCode != null) existing.PostalCode = cust.PostalCode;
+            if (cust.CustomerCIFCode != null) existing.CustomerCIFCode = cust.CustomerCIFCode;
+            if (cust.PhoneNoUseService != null) existing.PhoneNoUseService = cust.PhoneNoUseService;
+            if (cust.IdentityPaper != null) existing.IdentityPaper = cust.IdentityPaper;
+            if (cust.IdentityPaperDate != null) existing.IdentityPaperDate = cust.IdentityPaperDate;
+            if (cust.AccountNumber != null) existing.AccountNumber = cust.AccountNumber;
+            if (cust.MST != null) existing.MST = cust.MST;
+            if (cust.Remark != null) existing.Remark = cust.Remark;
             existing.LogLUDTimeUTC = nowStr;
             existing.LogLUBy = currentUser;
         }
@@ -939,6 +972,8 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         t.AccountNumber = existing.AccountNumber;
         t.LUDTimeUTC = nowStr;
         t.LUBy = currentUser;
+        t.LogLUDTimeUTC = nowStr;
+        t.LogLUBy = currentUser;
 
         await db.SaveChangesAsync();
         await HydrateChildrenAsync(t);
@@ -950,15 +985,24 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
     {
         var target = await db.EtTickets.FirstOrDefaultAsync(x => x.TicketID == targetTicketId.Trim());
         if (target == null)
-            return new(false, 404, EtTicketErr.TicketNotFound, $"Không tìm thấy phiếu đích '{targetTicketId}'.");
+            return new(false, 404, EtTicketErr.ET_Ticket_Merge_InvalidTicketID, $"Không tìm thấy phiếu đích '{targetTicketId}'.");
+
+        if (target.TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL)
+            return new(false, 400, EtTicketErr.ET_Ticket_Merge_InvalidTicketStatus, $"Phiếu đích '{target.TicketID}' đang ở trạng thái {target.TicketStatus}, không thể gộp.");
 
         var srcs = (sourceTicketIds ?? []).Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
         if (srcs.Count == 0 || srcs.Contains(target.TicketID, StringComparer.OrdinalIgnoreCase))
-            return new(false, 400, EtTicketErr.MergeInvalidInput, "Danh sách phiếu cần gộp không hợp lệ (trống hoặc trùng phiếu đích).");
+            return new(false, 400, EtTicketErr.ET_Ticket_Merge_InvalidTicketID, "Danh sách phiếu cần gộp không hợp lệ (trống hoặc trùng phiếu đích).");
 
         var srcTickets = await db.EtTickets.Where(x => srcs.Contains(x.TicketID)).ToListAsync();
         if (srcTickets.Count != srcs.Count)
-            return new(false, 400, EtTicketErr.MergeInvalidInput, "Có phiếu nguồn không tồn tại trong hệ thống.");
+            return new(false, 400, EtTicketErr.ET_Ticket_Merge_InvalidTicketID, "Có phiếu nguồn không tồn tại trong hệ thống.");
+
+        if (srcTickets.Any(s => s.TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL))
+            return new(false, 400, EtTicketErr.ET_Ticket_Merge_InvalidTicketStatus, "Không thể gộp phiếu nguồn đã CLOSED hoặc CANCEL.");
+
+        if (srcTickets.Any(s => !string.Equals(s.CustomerCodeSys, target.CustomerCodeSys, StringComparison.OrdinalIgnoreCase)))
+            return new(false, 400, EtTicketErr.ET_Ticket_Merge_InvalidCustomerCodeSysMerge, "Chỉ được phép gộp các phiếu cùng khách hàng (CustomerCodeSys).");
 
         var nowStr = NowStr();
         int movedMsgs = 0, movedFiles = 0;
@@ -969,8 +1013,8 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             var msgs = await db.EtTicketMessages.Where(m => m.TicketID == src.TicketID).ToListAsync();
             foreach (var m in msgs) { m.TicketID = target.TicketID; movedMsgs++; }
 
-            var files = await db.EtTicketAttachFiles.Where(a => a.TicketID == src.TicketID).ToListAsync();
-            foreach (var fl in files) { fl.TicketID = target.TicketID; movedFiles++; }
+            var files = await db.EtTicketAttachFiles.Where(a => a.TicketID == src.TicketID).OrderBy(a => a.Idx).ThenBy(a => a.Id).ToListAsync();
+            foreach (var fl in files) { fl.TicketID = target.TicketID; fl.LogLUDTimeUTC = nowStr; fl.LogLUBy = currentUser; movedFiles++; }
 
             var flws = await db.EtTicketFollowers.Where(f => f.TicketID == src.TicketID).ToListAsync();
             foreach (var flw in flws)
@@ -983,10 +1027,20 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             src.CloseDTimeUTC = nowStr;
             src.CloseBy = currentUser;
             src.Description = $"Đã gộp vào phiếu {target.TicketID}";
+            src.MsgDTime = nowStr;
             src.LUDTimeUTC = nowStr;
             src.LUBy = currentUser;
+            src.LogLUDTimeUTC = nowStr;
+            src.LogLUBy = currentUser;
         }
 
+        // Đánh lại Idx cho toàn bộ tệp đính kèm trên phiếu đích
+        await db.SaveChangesAsync();
+        var allTargetFiles = await db.EtTicketAttachFiles.Where(a => a.TicketID == target.TicketID).OrderBy(a => a.Id).ToListAsync();
+        for (int i = 0; i < allTargetFiles.Count; i++)
+            allTargetFiles[i].Idx = i + 1;
+
+        var mergeDesc = $"Đã gộp {srcTickets.Count} phiếu ({string.Join(", ", srcs)}): chuyển {movedMsgs} tin nhắn, {movedFiles} tệp đính kèm.";
         db.EtTicketMessages.Add(new EtTicketMessage
         {
             TicketID = target.TicketID,
@@ -995,7 +1049,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             ObjectSenderId = currentUser,
             AgentName = currentUser,
             Description = $"Gộp từ {string.Join(", ", srcs)}",
-            Detail = $"Đã gộp {srcTickets.Count} phiếu ({string.Join(", ", srcs)}): chuyển {movedMsgs} tin nhắn, {movedFiles} tệp đính kèm.",
+            Detail = mergeDesc,
             IsIncoming = false,
             Status = "SENT",
             MsgDTime = nowStr,
@@ -1004,8 +1058,12 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             LogLUDTimeUTC = nowStr,
             LogLUBy = currentUser
         });
+        target.Description = mergeDesc;
+        target.MsgDTime = nowStr;
         target.LUDTimeUTC = nowStr;
         target.LUBy = currentUser;
+        target.LogLUDTimeUTC = nowStr;
+        target.LogLUBy = currentUser;
 
         await db.SaveChangesAsync();
         await SyncFollowerSummaryAsync(target);
@@ -1018,19 +1076,27 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
     {
         var root = await db.EtTickets.FirstOrDefaultAsync(x => x.TicketID == rootTicketId.Trim());
         if (root == null)
-            return new(false, 404, EtTicketErr.TicketNotFound, $"Không tìm thấy phiếu gốc '{rootTicketId}'.");
+            return new(false, 404, EtTicketErr.ET_Ticket_Split_InvalidTicketIDRoot, $"Không tìm thấy phiếu gốc '{rootTicketId}'.");
+
+        if (root.TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL)
+            return new(false, 400, EtTicketErr.ET_Ticket_Split_InvalidTicketStatus, $"Phiếu gốc '{root.TicketID}' đang ở trạng thái {root.TicketStatus}, không thể tách.");
 
         var ids = (messageIds ?? []).Distinct().ToList();
         if (ids.Count == 0)
-            return new(false, 400, EtTicketErr.SplitInvalidInput, "Cần chọn ít nhất 1 tin nhắn để tách phiếu.");
+            return new(false, 400, EtTicketErr.ET_Ticket_Split_Input_ET_TicketMessageTblNotFound, "Cần chọn ít nhất 1 tin nhắn để tách phiếu.");
 
         var msgs = await db.EtTicketMessages.Where(m => m.TicketID == root.TicketID && ids.Contains(m.Id)).ToListAsync();
         if (msgs.Count == 0)
-            return new(false, 400, EtTicketErr.SplitInvalidInput, "Không tìm thấy tin nhắn hợp lệ thuộc phiếu gốc.");
+            return new(false, 400, EtTicketErr.ET_Ticket_Split_Input_ET_TicketMessageTblNotFound, "Không tìm thấy tin nhắn hợp lệ thuộc phiếu gốc.");
 
         var splitTitle = string.IsNullOrWhiteSpace(newTicketName) ? $"[Tách từ {root.TicketID}] {root.TicketName}" : newTicketName.Trim();
         var child = new EtTicket
         {
+            ETScrTplCodeSys = root.ETScrTplCodeSys,
+            ScrTplCreateCodeSys = root.ScrTplCreateCodeSys,
+            ScrTplDetailCodeSys = root.ScrTplDetailCodeSys,
+            ProcessCode = root.ProcessCode,
+            ProcessType = root.ProcessType,
             TicketName = splitTitle,
             TicketDetail = msgs[0].Detail,
             TicketType = root.TicketType,
@@ -1039,13 +1105,22 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             TicketSource = root.TicketSource,
             ReceptionChannel = root.ReceptionChannel,
             ContactChannel = root.ContactChannel,
+            TicketJsonInfo = root.TicketJsonInfo,
+            RemindWork = root.RemindWork,
+            RemindDTimeUTC = root.RemindDTimeUTC,
             CustomerCodeSys = root.CustomerCodeSys,
             CustomerCode = root.CustomerCode,
             CustomerName = root.CustomerName,
             CustomerPhoneNo = root.CustomerPhoneNo,
             CustomerEmail = root.CustomerEmail,
             CustomerCIFCode = root.CustomerCIFCode,
+            ZaloUserFollowerId = root.ZaloUserFollowerId,
             TicketPhoneNo = root.TicketPhoneNo,
+            PhoneNoUseService = root.PhoneNoUseService,
+            CustomerDateOfBirth = root.CustomerDateOfBirth,
+            IdentityPaper = root.IdentityPaper,
+            IdentityPaperDate = root.IdentityPaperDate,
+            AccountNumber = root.AccountNumber,
             DepartmentCode = root.DepartmentCode,
             DepartmentName = root.DepartmentName,
             AgentCode = root.AgentCode,
@@ -1055,16 +1130,73 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             Tags = root.Tags
         };
 
+        var rootCust = await db.EtTicketCustomers.FirstOrDefaultAsync(c => c.TicketID == root.TicketID);
+        EtTicketCustomer? childCust = rootCust == null ? null : new EtTicketCustomer
+        {
+            CustomerCodeSys = rootCust.CustomerCodeSys,
+            CustomerCode = rootCust.CustomerCode,
+            CustomerName = rootCust.CustomerName,
+            CustomerPhoneNo = rootCust.CustomerPhoneNo,
+            CustomerEmail = rootCust.CustomerEmail,
+            ZaloUserFollowerId = rootCust.ZaloUserFollowerId,
+            ZaloUserID = rootCust.ZaloUserID,
+            CustomerAvatarPath = rootCust.CustomerAvatarPath,
+            PartnerType = rootCust.PartnerType,
+            CustomerType = rootCust.CustomerType,
+            CustomerGender = rootCust.CustomerGender,
+            CustomerDateOfBirth = rootCust.CustomerDateOfBirth,
+            CustomerPosition = rootCust.CustomerPosition,
+            CustomerCompany = rootCust.CustomerCompany,
+            CustomerGrpCode = rootCust.CustomerGrpCode,
+            CustomerSourceCode = rootCust.CustomerSourceCode,
+            NationCode = rootCust.NationCode,
+            ProvinceCode = rootCust.ProvinceCode,
+            DistrictCode = rootCust.DistrictCode,
+            WardCode = rootCust.WardCode,
+            AreaCode = rootCust.AreaCode,
+            CustomerAddress = rootCust.CustomerAddress,
+            PostalCode = rootCust.PostalCode,
+            CustomerCIFCode = rootCust.CustomerCIFCode,
+            PhoneNoUseService = rootCust.PhoneNoUseService,
+            IdentityPaper = rootCust.IdentityPaper,
+            IdentityPaperDate = rootCust.IdentityPaperDate,
+            AccountNumber = rootCust.AccountNumber,
+            MST = rootCust.MST,
+            FlagActive = rootCust.FlagActive,
+            Remark = rootCust.Remark
+        };
+
         var rootFollowers = await db.EtTicketFollowers.Where(f => f.TicketID == root.TicketID)
             .Select(f => new EtTicketFollower { AgentCode = f.AgentCode, AgentName = f.AgentName, FollowType = f.FollowType })
             .ToListAsync();
-        var created = await CreateAsync(child, rootFollowers, null, null, currentUser);
+        var created = await CreateAsync(child, rootFollowers, null, childCust, currentUser);
         if (!created.Ok || created.Data == null) return created;
 
         var newId = created.Data.TicketID;
-        foreach (var m in msgs) m.TicketID = newId;
-
         var nowStr = NowStr();
+        var msgIdSet = msgs.Select(m => m.Id).ToHashSet();
+        foreach (var m in msgs)
+        {
+            m.TicketID = newId;
+            m.LogLUDTimeUTC = nowStr;
+            m.LogLUBy = currentUser;
+        }
+
+        // Chuyển các tệp đính kèm gắn với MessageAutoId của các tin nhắn được tách
+        var linkedFiles = await db.EtTicketAttachFiles
+            .Where(a => a.TicketID == root.TicketID && a.MessageAutoId.HasValue && msgIdSet.Contains(a.MessageAutoId.Value))
+            .OrderBy(a => a.Idx).ThenBy(a => a.Id)
+            .ToListAsync();
+        int newFileIdx = 1;
+        foreach (var fl in linkedFiles)
+        {
+            fl.TicketID = newId;
+            fl.Idx = newFileIdx++;
+            fl.LogLUDTimeUTC = nowStr;
+            fl.LogLUBy = currentUser;
+        }
+
+        var splitDesc = $"Đã tách {msgs.Count} tin nhắn sang phiếu mới {newId}.";
         db.EtTicketMessages.Add(new EtTicketMessage
         {
             TicketID = root.TicketID,
@@ -1073,16 +1205,32 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
             ObjectSenderId = currentUser,
             AgentName = currentUser,
             Description = $"Đã tách sang {newId}",
-            Detail = $"Đã tách {msgs.Count} tin nhắn sang phiếu mới {newId}.",
+            Detail = splitDesc,
             IsIncoming = false,
             Status = "SENT",
             MsgDTime = nowStr,
             CreateDTimeUTC = nowStr,
-            CreateBy = currentUser
+            CreateBy = currentUser,
+            LogLUDTimeUTC = nowStr,
+            LogLUBy = currentUser
         });
+        root.Description = splitDesc;
+        root.MsgDTime = nowStr;
+        root.LUDTimeUTC = nowStr;
+        root.LUBy = currentUser;
+        root.LogLUDTimeUTC = nowStr;
+        root.LogLUBy = currentUser;
+
         await db.SaveChangesAsync();
+
+        // Đánh lại Idx cho tệp còn lại trên phiếu gốc
+        var remainRootFiles = await db.EtTicketAttachFiles.Where(a => a.TicketID == root.TicketID).OrderBy(a => a.Idx).ThenBy(a => a.Id).ToListAsync();
+        for (int i = 0; i < remainRootFiles.Count; i++)
+            remainRootFiles[i].Idx = i + 1;
+        await db.SaveChangesAsync();
+
         await HydrateChildrenAsync(created.Data);
-        return new(true, 200, null, $"Đã tách {msgs.Count} tin nhắn sang phiếu mới {newId}.", created.Data);
+        return new(true, 200, null, splitDesc, created.Data);
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeleteAsync(string ticketId, bool force = false)

@@ -27,6 +27,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<ISkyCsService, SkyCsService>();   // cụm port 1:1 từ 2023.8A.SkyCS (SLA/Conversation/Work)
 builder.Services.AddScoped<IEtTicketService, EtTicketService>(); // cụm port 1:1 eTicket V20 (ETTicketController.cs)
+builder.Services.AddScoped<IReportService, ReportService>(); // cụm port 1:1 Báo cáo KPI/SLA (ReportController.cs)
+builder.Services.AddScoped<ISystemSettingService, SystemSettingService>(); // cụm port 1:1 Cấu hình CSKH (SystemSettingController.cs)
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

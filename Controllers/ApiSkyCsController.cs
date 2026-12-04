@@ -73,8 +73,8 @@ public class ApiSkyCsController(ISkyCsService svc) : ControllerBase
     [HttpPost("conversations")]
     public async Task<IActionResult> ConvCreate([FromBody] ConvSaveReq r)
     {
-        var m = MapConv(0, r);
-        var (ok, msg, id) = await svc.ConvSaveAsync(m, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        var m = MapConvNew(r);
+        var (ok, msg, id) = await svc.ConvSaveAsync(m, r.CurrentUserId ?? 1);
         if (!ok) return BadRequest(new { error = msg });
         var saved = await svc.ConvDetailAsync(id);
         return Ok(new { id, message = msg, data = saved });
@@ -83,8 +83,39 @@ public class ApiSkyCsController(ISkyCsService svc) : ControllerBase
     [HttpPut("conversations/{id:int}")]
     public async Task<IActionResult> ConvUpdate(int id, [FromBody] ConvSaveReq r)
     {
-        var m = MapConv(id, r);
-        var (ok, msg, savedId) = await svc.ConvSaveAsync(m, r.CurrentUserId > 0 ? r.CurrentUserId : 1);
+        var existing = await svc.ConvGetAsync(id);
+        if (existing == null) return NotFound(new { error = "Không tìm thấy hội thoại." });
+
+        var m = new Conversation
+        {
+            Id = id,
+            Title = r.Title ?? existing.Title,
+            CustomerId = r.CustomerId ?? existing.CustomerId,
+            ChannelId = r.ChannelId ?? existing.ChannelId,
+            SourceId = r.SourceId ?? existing.SourceId,
+            TypeId = r.TypeId ?? existing.TypeId,
+            StatusId = r.StatusId ?? existing.StatusId,
+            PriorityId = r.PriorityId ?? existing.PriorityId,
+            ProductId = r.ProductId ?? existing.ProductId,
+            BizHourId = r.BizHourId ?? existing.BizHourId,
+            SLAId = r.SLAId ?? existing.SLAId,
+            Tags = r.Tags ?? existing.Tags,
+            Deadline = r.Deadline ?? existing.Deadline,
+            TeamId = r.TeamId ?? existing.TeamId,
+            PicId = r.PicId ?? existing.PicId,
+            WorkflowId = r.WorkflowId ?? existing.WorkflowId,
+            Customer = new CsCustomer
+            {
+                Id = r.CustomerId ?? existing.CustomerId,
+                Code = r.CustomerCode ?? existing.Customer?.Code,
+                Name = r.CustomerName ?? existing.Customer?.Name ?? existing.CustomerName ?? "",
+                PhoneNo = r.CustomerPhone ?? existing.Customer?.PhoneNo,
+                Email = r.CustomerEmail ?? existing.Customer?.Email,
+                Address = r.CustomerAddress ?? existing.Customer?.Address,
+                CompanyId = r.CompanyId ?? existing.Customer?.CompanyId ?? 0
+            }
+        };
+        var (ok, msg, savedId) = await svc.ConvSaveAsync(m, r.CurrentUserId ?? 1);
         if (!ok) return msg.Contains("Không tìm thấy") ? NotFound(new { error = msg }) : BadRequest(new { error = msg });
         var saved = await svc.ConvDetailAsync(savedId);
         return Ok(new { id = savedId, message = msg, data = saved });
@@ -160,18 +191,27 @@ public class ApiSkyCsController(ISkyCsService svc) : ControllerBase
         return ok ? Ok(new { ok = true, message = msg }) : StatusCode(status, new { error = msg });
     }
 
-    private static Conversation MapConv(int id, ConvSaveReq r) => new()
+    private static Conversation MapConvNew(ConvSaveReq r) => new()
     {
-        Id = id, Title = r.Title, CustomerId = r.CustomerId,
-        ChannelId = r.ChannelId, SourceId = r.SourceId, TypeId = r.TypeId,
-        StatusId = r.StatusId, PriorityId = r.PriorityId, ProductId = r.ProductId,
-        BizHourId = r.BizHourId, SLAId = r.SLAId, Tags = r.Tags, Deadline = r.Deadline,
-        TeamId = r.TeamId, PicId = r.PicId, WorkflowId = r.WorkflowId,
+        Id = 0, Title = r.Title, CustomerId = r.CustomerId ?? 0,
+        ChannelId = r.ChannelId ?? ConvConst.CHANNEL_NONE,
+        SourceId = r.SourceId ?? ConvConst.SOURCE_OTHER,
+        TypeId = r.TypeId ?? 0,
+        StatusId = r.StatusId ?? 0,
+        PriorityId = r.PriorityId ?? ConvConst.PRIORITY_NORMAL,
+        ProductId = r.ProductId ?? 0,
+        BizHourId = r.BizHourId ?? 0,
+        SLAId = r.SLAId ?? 0,
+        Tags = r.Tags,
+        Deadline = r.Deadline,
+        TeamId = r.TeamId ?? 0,
+        PicId = r.PicId ?? 0,
+        WorkflowId = r.WorkflowId ?? 0,
         Customer = new CsCustomer
         {
-            Id = r.CustomerId, Code = r.CustomerCode, Name = r.CustomerName ?? "",
+            Id = r.CustomerId ?? 0, Code = r.CustomerCode, Name = r.CustomerName ?? "",
             PhoneNo = r.CustomerPhone, Email = r.CustomerEmail, Address = r.CustomerAddress,
-            CompanyId = r.CompanyId
+            CompanyId = r.CompanyId ?? 0
         }
     };
 
@@ -236,11 +276,12 @@ public record WorkReq(int Id, string? Name, string? Description, string? Start, 
     string? Remark, string? WorkPlace, WorkPriorites? Priority, int UserId, int? InchargeId, int[]? MemberIds,
     int CurrentUserId, bool Confirm);
 
-public record ConvSaveReq(string? Title, int CustomerId, string? CustomerCode, string? CustomerName,
-    string? CustomerPhone, string? CustomerEmail, string? CustomerAddress, int CompanyId,
-    int ChannelId, int SourceId, int TypeId, int StatusId, int PriorityId, int ProductId,
-    int BizHourId, int SLAId, string? Tags, string? Deadline, int TeamId, int PicId, int WorkflowId,
-    int CurrentUserId = 1);
+public record ConvSaveReq(
+    string? Title = null, int? CustomerId = null, string? CustomerCode = null, string? CustomerName = null,
+    string? CustomerPhone = null, string? CustomerEmail = null, string? CustomerAddress = null, int? CompanyId = null,
+    int? ChannelId = null, int? SourceId = null, int? TypeId = null, int? StatusId = null, int? PriorityId = null, int? ProductId = null,
+    int? BizHourId = null, int? SLAId = null, string? Tags = null, string? Deadline = null, int? TeamId = null, int? PicId = null, int? WorkflowId = null,
+    int? CurrentUserId = 1);
 
 public record ConvMsgReq(string? Body, string? SenderType, int SenderId, string? SenderName,
     int ChannelId, string? MessageType, string? AttachmentUrl, string? AttachmentName,

@@ -89,9 +89,23 @@ public static class EtTicketConst
     public const string FOLLOW_DEPT = "DEPARTMENT";
 }
 
-/// <summary>Mã lỗi canonical port 1:1 từ Error.idN.SkyCS.ETicket.cs và ETTicketController.cs.</summary>
+/// <summary>Mã lỗi canonical port 1:1 từ Error.idN.SkyCS.Master.cs:824-1070, Error.idN.SkyCS.ETicket.cs và ETTicketController.cs.</summary>
 public static class EtTicketErr
 {
+    // Canonical Error.idN.SkyCS.Master.cs:824-1070
+    public const string ET_Ticket_CheckDB_TicketIDNotFound = "ErridnSkyCS.ET_Ticket_CheckDB_TicketIDNotFound";
+    public const string ET_Ticket_CheckDB_TicketStatusNotMatched = "ErridnSkyCS.ET_Ticket_CheckDB_TicketStatusNotMatched";
+    public const string ET_Ticket_Save_InvalidTicketStatus = "ErridnSkyCS.ET_Ticket_Save_InvalidTicketStatus";
+    public const string ET_Ticket_UpdateStatus_CheckValidStatus_InvalidTicketStatus = "ErridnSkyCS.ET_Ticket_UpdateStatus_CheckValidStatus_InvalidTicketStatus";
+    public const string ET_Ticket_Merge_InvalidTicketID = "ErridnSkyCS.ET_Ticket_Merge_InvalidTicketID";
+    public const string ET_Ticket_Merge_InvalidCustomerCodeSysMerge = "ErridnSkyCS.ET_Ticket_Merge_InvalidCustomerCodeSysMerge";
+    public const string ET_Ticket_Merge_InvalidTicketStatus = "ErridnSkyCS.ET_Ticket_Merge_InvalidTicketStatus";
+    public const string ET_Ticket_Split_InvalidTicketIDRoot = "ErridnSkyCS.ET_Ticket_Split_InvalidTicketIDRoot";
+    public const string ET_Ticket_Split_Input_ET_TicketMessageTblNotFound = "ErridnSkyCS.ET_Ticket_Split_Input_ET_TicketMessageTblNotFound";
+    public const string ET_Ticket_Split_InvalidTicketStatus = "ErridnSkyCS.ET_Ticket_Split_InvalidTicketStatus";
+    public const string ET_Ticket_UpdateCustomer_InvalidTicketStatus = "ErridnSkyCS.ET_Ticket_UpdateCustomer_InvalidTicketStatus";
+    public const string ET_TicketMessage_UpdatePin_TicketMessageNotFound = "ErridnSkyCS.ET_TicketMessage_UpdatePin_TicketMessageNotFound";
+
     public const string InvalidInput = "ErridnSkyCS.ETTicketCreate_InvalidInput";
     public const string InvalidTicketType = "ErridnSkyCS.ETTicketCreate_InvalidInputTicketType";
     public const string InvalidCustomerCodeSys = "ErridnSkyCS.ETTicketCreate_InvalidCustomerCodeSys";
@@ -100,9 +114,9 @@ public static class EtTicketErr
     public const string InvalidAgentCode = "ErridnSkyCS.ETTicketCreate_InvalidInputAgentCode";
     public const string InvalidTicketPriority = "ErridnSkyCS.ETTicketCreate_InvalidInputTicketPriority";
     public const string InvalidTicketDeadline = "ErridnSkyCS.ETTicketCreate_InvalidInputTicketDeadline";
-    public const string InvalidTicketStatus = "ErridnSkyCS.ETTicket_InvalidTicketStatus";
-    public const string TicketNotFound = "ErridnSkyCS.ET_Ticket_NotFound";
-    public const string TicketClosedImmutable = "ErridnSkyCS.ET_Ticket_ClosedCannotModify";
+    public const string InvalidTicketStatus = ET_Ticket_Save_InvalidTicketStatus;
+    public const string TicketNotFound = ET_Ticket_CheckDB_TicketIDNotFound;
+    public const string TicketClosedImmutable = ET_Ticket_CheckDB_TicketStatusNotMatched;
 
     // CreateByEU — Error.idN.SkyCS.ETicket.cs:30-33
     public const string CreateByEU_NWOrgIDInvalid = "ErridnSkyCS.ETTicketCreateByEU_NWOrgIDInvalid";
@@ -115,11 +129,11 @@ public static class EtTicketErr
 
     // Message — Error.idN.SkyCS.ETicket.cs:13-22
     public const string MessageAddInvalid = "ErridnSkyCS.ET_TicketMessage_Add";
-    public const string MessageNotFound = "ErridnSkyCS.ET_TicketMessage_Get";
+    public const string MessageNotFound = ET_TicketMessage_UpdatePin_TicketMessageNotFound;
 
     // Merge / Split
-    public const string MergeInvalidInput = "ErridnSkyCS.ET_Ticket_Merge_InvalidInput";
-    public const string SplitInvalidInput = "ErridnSkyCS.ET_Ticket_Split_InvalidInput";
+    public const string MergeInvalidInput = ET_Ticket_Merge_InvalidTicketID;
+    public const string SplitInvalidInput = ET_Ticket_Split_Input_ET_TicketMessageTblNotFound;
     public const string DeleteClosedBlocked = "ErridnSkyCS.ET_Ticket_Delete_ClosedBlocked";
 }
 

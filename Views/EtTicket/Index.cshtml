@@ -43,6 +43,10 @@
 <form method="get" class="card p-3 mb-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-2">
+            <label class="form-label small mb-1">Mã Ticket</label>
+            <input name="TicketID" value="@f.TicketID" class="form-control form-control-sm font-monospace" placeholder="ET..." />
+        </div>
+        <div class="col-md-2">
             <label class="form-label small mb-1">Trạng thái</label>
             <select name="TicketStatus" class="form-select form-select-sm">
                 <option value="">Tất cả</option>
@@ -73,6 +77,16 @@
             </select>
         </div>
         <div class="col-md-2">
+            <label class="form-label small mb-1">Nguồn tạo</label>
+            <select name="TicketSource" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var sr in EtTicketConst.DefaultSources)
+                {
+                    <option value="@sr.Code" selected="@(f.TicketSource == sr.Code)">@sr.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
             <label class="form-label small mb-1">Agent phụ trách</label>
             <select name="AgentCode" class="form-select form-select-sm">
                 <option value="">Tất cả</option>
@@ -83,13 +97,62 @@
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label small mb-1">Từ khóa</label>
-            <input name="Q" value="@f.Q" class="form-control form-control-sm" placeholder="Mã / Tiêu đề / KH / SĐT / Tag" />
+            <label class="form-label small mb-1">Phòng ban</label>
+            <select name="DepartmentCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="CSKH" selected="@(f.DepartmentCode == "CSKH")">CSKH (Tổng đài)</option>
+                <option value="TECH" selected="@(f.DepartmentCode == "TECH")">TECH (Kỹ thuật)</option>
+                <option value="BILLING" selected="@(f.DepartmentCode == "BILLING")">BILLING (Kế toán)</option>
+            </select>
         </div>
-        <div class="col-md-2 d-flex gap-1 align-items-center">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại tùy chọn</label>
+            <input name="TicketCustomType" value="@f.TicketCustomType" class="form-control form-control-sm" placeholder="TicketCustomType" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Mã KH / CIF</label>
+            <input name="CustomerCodeSys" value="@f.CustomerCodeSys" class="form-control form-control-sm" placeholder="CustomerCodeSys" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">SĐT Ticket</label>
+            <input name="TicketPhoneNo" value="@f.TicketPhoneNo" class="form-control form-control-sm" placeholder="SĐT" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Người theo dõi</label>
+            <input name="Follower" value="@f.Follower" class="form-control form-control-sm" placeholder="Agent theo dõi" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Từ khóa</label>
+            <input name="Q" value="@f.Q" class="form-control form-control-sm" placeholder="Tiêu đề / KH / Tag" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo từ ngày</label>
+            <input name="CreateDTimeUTCFrom" value="@f.CreateDTimeUTCFrom" class="form-control form-control-sm font-monospace" placeholder="yyyy-MM-dd" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tạo đến ngày</label>
+            <input name="CreateDTimeUTCTo" value="@f.CreateDTimeUTCTo" class="form-control form-control-sm font-monospace" placeholder="yyyy-MM-dd" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hạn từ</label>
+            <input name="TicketDeadlineFrom" value="@f.TicketDeadlineFrom" class="form-control form-control-sm font-monospace" placeholder="yyyy-MM-dd" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hạn đến</label>
+            <input name="TicketDeadlineTo" value="@f.TicketDeadlineTo" class="form-control form-control-sm font-monospace" placeholder="yyyy-MM-dd" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Mã CIF</label>
+            <input name="CustomerCIFCode" value="@f.CustomerCIFCode" class="form-control form-control-sm" placeholder="CIF" />
+        </div>
+        <div class="col-md-2 d-flex flex-wrap gap-2 align-items-center">
             <div class="form-check form-check-inline mb-0 small">
                 <input class="form-check-input" type="checkbox" name="FlagOutOfDate" value="true" id="chkOverdue" checked="@(f.FlagOutOfDate == true)" />
                 <label class="form-check-label" for="chkOverdue">Quá hạn</label>
+            </div>
+            <div class="form-check form-check-inline mb-0 small">
+                <input class="form-check-input" type="checkbox" name="FlagNotRespondingSLA" value="true" id="chkSla" checked="@(f.FlagNotRespondingSLA == true)" />
+                <label class="form-check-label" for="chkSla">Vi phạm SLA</label>
             </div>
             <button class="btn btn-outline-primary btn-sm">Lọc</button>
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>

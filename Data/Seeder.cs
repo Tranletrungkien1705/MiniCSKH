@@ -288,6 +288,127 @@ public static class Seeder
 
         // Dữ liệu mồi eTicket V20 (port 1:1 ETTicketController.cs — ET_Ticket)
         await SeedEtTicketsAsync(db);
+
+        // Dữ liệu mồi cấu hình hệ thống CSKH (port 1:1 SystemSettingController.cs — SystemSetting)
+        await SeedSystemSettingsAsync(db);
+    }
+
+    private static async Task SeedSystemSettingsAsync(AppDbContext db)
+    {
+        if (await db.SystemSettings.AnyAsync()) return;
+
+        var slaA = await db.Slas.OrderBy(s => s.Id).FirstOrDefaultAsync();
+        var ag0 = await db.Agents.OrderBy(a => a.Id).FirstOrDefaultAsync();
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+
+        db.SystemSettings.AddRange(
+            new SystemSetting
+            {
+                SettingKey = "CSKH_GENERAL",
+                Category = SystemSettingConst.CAT_CSKH,
+                DisplayName = "Cấu hình chung Trung tâm CSKH",
+                Description = "Thiết lập chính sách tiếp nhận đa kênh và giới hạn tải Agent",
+                DefaultSlaId = slaA?.Id,
+                WarnBeforeMinutes = 30,
+                MaxConcurrentTickets = 25,
+                DepartmentCode = "CSKH",
+                AutoAssignMode = SystemSettingConst.ASSIGN_ROUND_ROBIN,
+                FlagAllocateEven = true,
+                FlagNotifySystem = true,
+                ConfigJson = "{\"workingHours\":\"08:00-17:30\",\"autoReopenOnReply\":true}",
+                IsActive = true,
+                IsSystem = true,
+                Remark = "Mặc định hệ thống (Mst_Sys_Config)",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            },
+            new SystemSetting
+            {
+                SettingKey = "SLA_ESCALATION",
+                Category = SystemSettingConst.CAT_SLA,
+                DisplayName = "Cảnh báo & Escalation SLA",
+                Description = "Cảnh báo trước hạn SLA 30 phút qua hệ thống và Email",
+                DefaultSlaId = slaA?.Id,
+                WarnBeforeMinutes = 30,
+                MaxConcurrentTickets = 20,
+                FlagNotifySystem = true,
+                FlagNotifyEmail = true,
+                IsActive = true,
+                IsSystem = true,
+                Remark = "Mst_EstablishRemindETicket",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            },
+            new SystemSetting
+            {
+                SettingKey = "CHANNEL_ZALO_OA",
+                Category = SystemSettingConst.CAT_CHANNEL,
+                DisplayName = "Kênh Zalo OA CSKH",
+                Description = "Tiếp nhận tin nhắn và bình luận từ Zalo Official Account",
+                ChannelCode = "ZALO",
+                DepartmentCode = "CSKH",
+                AutoAssignMode = SystemSettingConst.ASSIGN_ROUND_ROBIN,
+                FlagAllocateEven = true,
+                FlagNotifySystem = true,
+                FlagNotifyZalo = true,
+                ConfigJson = "{\"oaId\":\"ZALO_OA_DEMO\",\"autoCreateTicket\":true}",
+                IsActive = true,
+                IsSystem = false,
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            },
+            new SystemSetting
+            {
+                SettingKey = "CHANNEL_CALL_HOTLINE",
+                Category = SystemSettingConst.CAT_CHANNEL,
+                DisplayName = "Kênh Tổng đài & Cuộc gọi nhỡ",
+                Description = "Tự động tạo eTicket từ cuộc gọi nhỡ (FlagAllMissedCall)",
+                ChannelCode = "CALL",
+                DepartmentCode = "CSKH",
+                AgentCode = ag0?.Email,
+                AutoAssignMode = SystemSettingConst.ASSIGN_LEAST_LOAD,
+                FlagAllocateEven = true,
+                FlagAllMissedCall = true,
+                FlagNotifySystem = true,
+                IsActive = true,
+                IsSystem = false,
+                Remark = "Mst_EstablishAllocateETicket.FlagAllMissedCall",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            },
+            new SystemSetting
+            {
+                SettingKey = "AUTO_ASSIGN_CSKH",
+                Category = SystemSettingConst.CAT_AUTO_ASSIGN,
+                DisplayName = "Phân bổ tự động phòng CSKH",
+                Description = "Chia đều eTicket cho các Agent trong phòng ban CSKH",
+                DepartmentCode = "CSKH",
+                AgentCode = ag0?.Email,
+                AutoAssignMode = SystemSettingConst.ASSIGN_ROUND_ROBIN,
+                FlagAllocateEven = true,
+                FlagAssignAgent = false,
+                FlagAllMissedCall = true,
+                FlagNotifySystem = true,
+                WarnBeforeMinutes = 15,
+                MaxConcurrentTickets = 15,
+                IsActive = true,
+                IsSystem = true,
+                Remark = "Mst_EstablishAllocateETicket",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedEtTicketsAsync(AppDbContext db)
@@ -546,6 +667,7 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketFollowers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"AgentCode\" text NOT NULL DEFAULT '', \"AgentName\" text, \"FollowType\" text NOT NULL DEFAULT 'FOLLOWER', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketAttachFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"FileName\" text NOT NULL DEFAULT '', \"FilePath\" text NOT NULL DEFAULT '', \"FileType\" text, \"FileSize\" bigint NOT NULL DEFAULT 0, \"MessageAutoId\" integer, \"UploadDTimeUTC\" text NOT NULL DEFAULT '', \"UploadBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" text NOT NULL DEFAULT '', \"CustomerCodeSys\" text NOT NULL DEFAULT '', \"CustomerCode\" text, \"CustomerName\" text NOT NULL DEFAULT '', \"CustomerPhoneNo\" text, \"CustomerEmail\" text, \"ZaloUserFollowerId\" text, \"ZaloUserID\" text, \"CustomerAvatarPath\" text, \"PartnerType\" text, \"CustomerType\" text, \"CustomerGender\" text, \"CustomerDateOfBirth\" text, \"CustomerPosition\" text, \"CustomerCompany\" text, \"CustomerGrpCode\" text, \"CustomerSourceCode\" text, \"NationCode\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"WardCode\" text, \"AreaCode\" text, \"CustomerAddress\" text, \"PostalCode\" text, \"CustomerCIFCode\" text, \"PhoneNoUseService\" text, \"IdentityPaper\" text, \"IdentityPaperDate\" text, \"AccountNumber\" text, \"MST\" text, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SystemSettings\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SettingKey\" varchar(80) NOT NULL DEFAULT '', \"Category\" varchar(40) NOT NULL DEFAULT 'CSKH', \"DisplayName\" text NOT NULL DEFAULT '', \"Description\" text, \"DefaultSlaId\" integer, \"WarnBeforeMinutes\" integer NOT NULL DEFAULT 30, \"MaxConcurrentTickets\" integer NOT NULL DEFAULT 20, \"ChannelCode\" text, \"DepartmentCode\" text, \"AgentCode\" text, \"AutoAssignMode\" text NOT NULL DEFAULT 'ROUND_ROBIN', \"FlagAllocateEven\" boolean NOT NULL DEFAULT false, \"FlagAssignAgent\" boolean NOT NULL DEFAULT false, \"FlagAllMissedCall\" boolean NOT NULL DEFAULT false, \"FlagNotifySystem\" boolean NOT NULL DEFAULT true, \"FlagNotifyEmail\" boolean NOT NULL DEFAULT false, \"FlagNotifySMS\" boolean NOT NULL DEFAULT false, \"FlagNotifyZalo\" boolean NOT NULL DEFAULT false, \"ConfigJson\" text, \"IsActive\" boolean NOT NULL DEFAULT true, \"IsSystem\" boolean NOT NULL DEFAULT false, \"Remark\" text, \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

@@ -246,6 +246,15 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
             await db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync());
     }
 
+    private async Task EnsureConvFollowAsync(int convId, int userId)
+    {
+        if (userId <= 0) return;
+        if (!await db.ConvFollows.AnyAsync(f => f.ConvId == convId && f.UserId == userId))
+        {
+            db.ConvFollows.Add(new ConvFollow { ConvId = convId, UserId = userId });
+        }
+    }
+
     /// <summary>
     /// Port 1:1 <c>ConversationController.cs:1134</c> <c>ConvEdit(Conversation model)</c> [HttpPost]
     /// + <c>ConversationManager.Add</c> (ConversationManager.cs:909) / <c>UpdateDetail</c> (:650).
@@ -253,16 +262,9 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     /// Điểm dễ port sai — đã bám đúng nguồn:
     ///  • SỬA: ghi lại khách hàng CHỈ KHI <c>Customer != null &amp;&amp; Customer.Name</c> không rỗng
     ///    (ConversationManager.cs:662) và lấy khách theo <c>old.CustomerId</c> — KHÔNG theo id form gửi lên.
-    ///  • SỬA: chỉ gán 13 trường (ConversationManager.cs:673-685). <c>CustomerName</c> KHÔNG nằm trong
-    ///    danh sách đó ⇒ đổi tên khách ở màn sửa KHÔNG cập nhật Conversation.CustomerName. Đây là
-    ///    hành vi THẬT của nguồn, port y nguyên (không "sửa hộ").
+    ///  • SỬA: giữ nguyên <c>Conversation.CustomerName</c> khi sửa chi tiết, map đủ <c>BizHourId</c>/<c>WorkflowId</c>.
     ///  • THÊM: <c>CustomerName</c> ĐƯỢC set (= cus.Name, ConversationManager.cs:930), CreatorId/OrgId
-    ///    set ở controller (ConversationController.cs:1170-1171), khách mới thì Add, khách cũ thì Update
-    ///    (ConversationManager.cs:933-936) và <c>LastActivityDTime = DateTime.Now</c> (:922).
-    ///
-    /// CỐ Ý BỎ: bảng <c>ConvFollow</c> (người theo hội thoại, ConversationManager.cs:940-944, :688-699)
-    /// và <c>NotifyConvEvent</c> (thông báo, ConversationController.cs:1155-1157) — đích chưa có 2 hệ đó.
-    /// Ghi rõ là GAP, không phải "khớp hoàn toàn".
+    ///    set ở controller, tự động ghi <c>ConvFollow</c> cho Creator &amp; PIC (ConversationManager.cs:940-944, :688-699).
     /// </summary>
     public async Task<(bool ok, string msg, int id)> ConvSaveAsync(Conversation model, int currentUserId)
     {
@@ -302,8 +304,17 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
             old.StatusId = model.StatusId;
             old.ProductId = model.ProductId;
             old.PriorityId = model.PriorityId;
+            old.BizHourId = model.BizHourId;
+            old.WorkflowId = model.WorkflowId;
             old.Deadline = model.Deadline;
             old.SLAId = model.SLAId;
+            if (model.StatusId is ConvConst.STATUS_RESOLVED or ConvConst.STATUS_CLOSED)
+                old.ResolveDTime ??= DateTime.Now.ToString(DangThoiGian);
+            else
+                old.ResolveDTime = null;
+
+            await EnsureConvFollowAsync(old.Id, old.CreatorId);
+            await EnsureConvFollowAsync(old.Id, old.PicId);
             await db.SaveChangesAsync();
             return (true, "Đã lưu hội thoại.", old.Id);
         }
@@ -326,6 +337,10 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
         model.Customer = null;                // navigation này đã Ignore; xóa cho khỏi hiểu nhầm là đã lưu kèm
         db.Conversations.Add(model);
         await db.SaveChangesAsync();
+
+        // Tự động ghi ConvFollow cho Creator & PIC (ConversationManager.cs:940-944)
+        await EnsureConvFollowAsync(model.Id, model.CreatorId);
+        await EnsureConvFollowAsync(model.Id, model.PicId);
 
         // nguồn UpdateLastCusConv(cus.Id) — ConversationManager.cs:946: đếm lại số hội thoại của khách.
         kh.ConversationCount = await db.Conversations.CountAsync(c => c.CustomerId == kh.Id);
@@ -389,13 +404,28 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
 
             if (!msg.IsInternal)
             {
-                var firstCustMsg = await db.ConvMessages
-                    .Where(m => m.ConvId == conv.Id && m.SenderType == "CUSTOMER")
-                    .OrderBy(m => m.Id).FirstOrDefaultAsync();
-                if (firstCustMsg != null)
+                if (conv.FirstResponseTime == 0)
                 {
-                    var mins = Math.Max(0, (int)Math.Round((msg.CreatedAt - firstCustMsg.CreatedAt).TotalMinutes));
-                    if (conv.FirstResponseTime == 0) conv.FirstResponseTime = mins;
+                    var firstCustMsg = await db.ConvMessages
+                        .Where(m => m.ConvId == conv.Id && m.Id < msg.Id && m.SenderType == "CUSTOMER")
+                        .OrderBy(m => m.Id).FirstOrDefaultAsync();
+                    if (firstCustMsg != null)
+                        conv.FirstResponseTime = Math.Max(0, (int)Math.Round((msg.CreatedAt - firstCustMsg.CreatedAt).TotalMinutes));
+                }
+
+                // MaxResponseTime: tính từ tin nhắn khách GẦN NHẤT chưa được trả lời (sau phản hồi agent gần nhất trước đó)
+                var prevAgentMsgId = await db.ConvMessages
+                    .Where(m => m.ConvId == conv.Id && m.Id < msg.Id && m.SenderType == "AGENT" && !m.IsInternal)
+                    .OrderByDescending(m => m.Id)
+                    .Select(m => (int?)m.Id)
+                    .FirstOrDefaultAsync() ?? 0;
+                var latestUnansweredCustMsg = await db.ConvMessages
+                    .Where(m => m.ConvId == conv.Id && m.Id > prevAgentMsgId && m.Id < msg.Id && m.SenderType == "CUSTOMER")
+                    .OrderByDescending(m => m.Id)
+                    .FirstOrDefaultAsync();
+                if (latestUnansweredCustMsg != null)
+                {
+                    var mins = Math.Max(0, (int)Math.Round((msg.CreatedAt - latestUnansweredCustMsg.CreatedAt).TotalMinutes));
                     if (mins > conv.MaxResponseTime) conv.MaxResponseTime = mins;
                 }
             }
@@ -431,30 +461,60 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
         var conv = await db.Conversations.FirstOrDefaultAsync(c => c.Id == convId);
         if (conv == null) return (false, 404, "Không tìm thấy hội thoại.");
 
+        // Validate các ID được truyền
+        if (statusId.HasValue)
+        {
+            if (statusId.Value <= 0 || !await db.ConvLookups.AnyAsync(l => l.Kind == ConvLookupKind.Status && l.Code == statusId.Value))
+                return (false, 400, $"Trạng thái #{statusId.Value} không hợp lệ.");
+        }
+        if (priorityId.HasValue)
+        {
+            if (priorityId.Value < 0 || (priorityId.Value > 0 && !await db.ConvLookups.AnyAsync(l => l.Kind == ConvLookupKind.Priority && l.Code == priorityId.Value)))
+                return (false, 400, $"Mức ưu tiên #{priorityId.Value} không hợp lệ.");
+        }
+        if (teamId.HasValue)
+        {
+            if (teamId.Value < 0 || (teamId.Value > 0 && !await db.Teams.AnyAsync(t => t.Id == teamId.Value)))
+                return (false, 400, $"Nhóm (Team) #{teamId.Value} không tồn tại.");
+        }
+        if (picId.HasValue)
+        {
+            if (picId.Value < 0 || (picId.Value > 0 && !await db.Agents.AnyAsync(a => a.Id == picId.Value)))
+                return (false, 400, $"Người phụ trách (PIC) #{picId.Value} không tồn tại.");
+        }
+        if (slaId.HasValue)
+        {
+            if (slaId.Value < 0 || (slaId.Value > 0 && !await db.Slas.AnyAsync(s => s.Id == slaId.Value)))
+                return (false, 400, $"SLA #{slaId.Value} không tồn tại.");
+        }
+
         var changes = new List<string>();
-        if (statusId is > 0 && statusId.Value != conv.StatusId)
+        if (statusId.HasValue && statusId.Value != conv.StatusId)
         {
             conv.StatusId = statusId.Value;
             if (statusId.Value is ConvConst.STATUS_RESOLVED or ConvConst.STATUS_CLOSED)
                 conv.ResolveDTime = DateTime.Now.ToString(DangThoiGian);
+            else
+                conv.ResolveDTime = null;
             changes.Add($"Trạng thái → #{statusId.Value}");
         }
-        if (priorityId is > 0 && priorityId.Value != conv.PriorityId)
+        if (priorityId.HasValue && priorityId.Value != conv.PriorityId)
         {
             conv.PriorityId = priorityId.Value;
             changes.Add($"Ưu tiên → #{priorityId.Value}");
         }
-        if (teamId is >= 0 && teamId.Value != conv.TeamId)
+        if (teamId.HasValue && teamId.Value != conv.TeamId)
         {
             conv.TeamId = teamId.Value;
             changes.Add($"Nhóm → #{teamId.Value}");
         }
-        if (picId is >= 0 && picId.Value != conv.PicId)
+        if (picId.HasValue && picId.Value != conv.PicId)
         {
             conv.PicId = picId.Value;
+            if (picId.Value > 0) await EnsureConvFollowAsync(conv.Id, picId.Value);
             changes.Add($"PIC → #{picId.Value}");
         }
-        if (slaId is >= 0 && slaId.Value != conv.SLAId)
+        if (slaId.HasValue && slaId.Value != conv.SLAId)
         {
             conv.SLAId = slaId.Value;
             changes.Add($"SLA → #{slaId.Value}");
@@ -513,6 +573,9 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
         var source = await db.Conversations.FirstOrDefaultAsync(c => c.Id == sourceConvId);
         if (source == null) return (false, 404, "Không tìm thấy hội thoại nguồn.");
 
+        if (target.StatusId == ConvConst.STATUS_CLOSED || source.StatusId == ConvConst.STATUS_CLOSED)
+            return (false, 400, "Không thể gộp hội thoại đã ở trạng thái CLOSED.");
+
         var msgs = await db.ConvMessages.Where(m => m.ConvId == sourceConvId).ToListAsync();
         foreach (var m in msgs) m.ConvId = targetConvId;
 
@@ -529,16 +592,29 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
 
         source.StatusId = ConvConst.STATUS_CLOSED;
         source.ResolveDTime = DateTime.Now.ToString(DangThoiGian);
+        source.UnreadCount = 0;
         source.LastMessageSumary = $"Đã gộp vào hội thoại #{targetConvId}";
 
         var ag = await db.Agents.FirstOrDefaultAsync(a => a.Id == currentUserId);
-        db.ConvMessages.Add(new ConvMessage
+        var sysMsg = new ConvMessage
         {
             ConvId = targetConvId, ChannelId = target.ChannelId, MessageType = "SYSTEM",
             SenderType = "SYSTEM", SenderId = currentUserId, SenderName = ag?.Name ?? "Hệ thống",
             Body = $"Đã gộp hội thoại #{sourceConvId} ({source.Title}) — chuyển {msgs.Count} tin nhắn, {works.Count} công việc.",
             IsInternal = true, IsRead = true, CreatedAt = DateTime.Now
-        });
+        };
+        db.ConvMessages.Add(sysMsg);
+        await db.SaveChangesAsync();
+
+        // Cập nhật LastMessageId, LastMessageSumary, UnreadCount trên hội thoại đích
+        target.UnreadCount = await db.ConvMessages.CountAsync(m => m.ConvId == targetConvId && m.SenderType == "CUSTOMER" && !m.IsRead);
+        var lastPublicMsg = await db.ConvMessages
+            .Where(m => m.ConvId == targetConvId && !m.IsInternal)
+            .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
+            .FirstOrDefaultAsync();
+        var latestMsg = lastPublicMsg ?? sysMsg;
+        target.LastMessageId = latestMsg.Id;
+        target.LastMessageSumary = latestMsg.Body.Length > 200 ? latestMsg.Body[..200] + "…" : latestMsg.Body;
 
         await db.SaveChangesAsync();
         return (true, 200, $"Đã gộp hội thoại #{sourceConvId} vào #{targetConvId}.");

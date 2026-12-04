@@ -1,0 +1,248 @@
+@using System.Text.Json
+@model KpiSlaReportDto
+@{
+    ViewData["Title"] = "Báo cáo KPI/SLA tổng hợp CSKH";
+    var f = (ReportFilter)ViewBag.Filter;
+    var agents = (List<Agent>)ViewBag.Agents;
+    var teams = (List<Team>)ViewBag.Teams;
+    var channels = (List<ConvLookup>)ViewBag.Channels;
+}
+@* port 1:1 ReportController.cs — ET_Ticket (Rpt_ET_Ticket_Synthesis / Rpt_ET_TicketKPI_SLA / Rpt_ET_Ticket_KPIAgent / Rpt_ET_Ticket_ProcessingOverdue) *@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-bar-chart-line me-2"></i>Báo cáo KPI / SLA tổng hợp CSKH
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ReportController.cs — ET_Ticket)</span></h1>
+        <small class="text-muted">Thống kê eTicket theo Trạng thái / Phòng ban / Agent / Quá hạn SLA &amp; Hội thoại theo Kênh / Nhóm</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-success btn-sm"
+           href="/Report/ExportCsv?scope=eticket&FromDate=@f.FromDate&ToDate=@f.ToDate&DepartmentCode=@f.DepartmentCode&AgentCode=@f.AgentCode&TicketStatus=@f.TicketStatus">
+            <i class="bi bi-filetype-csv me-1"></i>Xuất CSV eTicket
+        </a>
+        <a class="btn btn-outline-primary btn-sm"
+           href="/Report/ExportCsv?scope=conversation&ChannelId=@f.ChannelId&TeamId=@f.TeamId">
+            <i class="bi bi-filetype-csv me-1"></i>Xuất CSV Hội thoại
+        </a>
+        <a class="btn btn-primary btn-sm"
+           href="/Report/ExportCsv?scope=all&FromDate=@f.FromDate&ToDate=@f.ToDate&DepartmentCode=@f.DepartmentCode&AgentCode=@f.AgentCode&ChannelId=@f.ChannelId&TeamId=@f.TeamId">
+            <i class="bi bi-download me-1"></i>Xuất toàn bộ CSV
+        </a>
+    </div>
+</div>
+
+<form method="get" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Từ ngày</label>
+            <input type="date" name="FromDate" value="@f.FromDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Đến ngày</label>
+            <input type="date" name="ToDate" value="@f.ToDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Phòng ban</label>
+            <select name="DepartmentCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="CSKH" selected="@(f.DepartmentCode == "CSKH")">CSKH</option>
+                <option value="TECH" selected="@(f.DepartmentCode == "TECH")">TECH</option>
+                <option value="BILLING" selected="@(f.DepartmentCode == "BILLING")">BILLING</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Agent</label>
+            <select name="AgentCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var a in agents)
+                {
+                    <option value="@a.Email" selected="@(f.AgentCode == a.Email)">@a.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small mb-1">Kênh</label>
+            <select name="ChannelId" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var c in channels)
+                {
+                    <option value="@c.Code" selected="@(f.ChannelId == c.Code)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small mb-1">Nhóm</label>
+            <select name="TeamId" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var tm in teams)
+                {
+                    <option value="@tm.Id" selected="@(f.TeamId == tm.Id)">@tm.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Xem báo cáo</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<!-- Synthesis eTicket + Conversation -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">Tổng eTicket</div><div class="fs-5 fw-bold">@Model.EtTicket.TotalTickets</div></div></div>
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">Đạt SLA eTicket</div><div class="fs-5 fw-bold text-success">@Model.EtTicket.SlaResponseRatePercent%</div></div></div>
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">Quá hạn / Vỡ SLA</div><div class="fs-5 fw-bold text-danger">@Model.EtTicket.OverdueCount / @Model.EtTicket.SlaBreachedCount</div></div></div>
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">PH đầu TB (eTicket)</div><div class="fs-5 fw-bold text-primary">@Model.EtTicket.AvgFirstResponseMinutes ph</div></div></div>
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">Tổng Hội thoại</div><div class="fs-5 fw-bold">@Model.Conversation.TotalConvs</div></div></div>
+    <div class="col-6 col-md-2"><div class="card p-2 text-center"><div class="small text-muted">Đạt SLA Chat</div><div class="fs-5 fw-bold text-info">@Model.Conversation.SlaSatisfiedRatePercent%</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-2">Phân bố eTicket theo Trạng thái</h6>
+            <div style="height:220px"><canvas id="chartStatus"></canvas></div>
+            <table class="table table-sm mt-2 mb-0">
+                <thead><tr><th>Trạng thái</th><th class="text-end">Số lượng</th><th class="text-end">Tỷ lệ</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.ByStatus)
+                    {
+                        <tr><td>@r.Status</td><td class="text-end fw-semibold">@r.Count</td><td class="text-end">@r.Percent%</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold mb-2">Hội thoại theo Kênh tiếp nhận</h6>
+            <div style="height:220px"><canvas id="chartChannel"></canvas></div>
+            <table class="table table-sm mt-2 mb-0">
+                <thead><tr><th>Kênh</th><th class="text-end">Tổng</th><th class="text-end">Đang mở</th><th class="text-end">Đã đóng</th><th class="text-end">PH đầu TB</th></tr></thead>
+                <tbody>
+                    @foreach (var ch in Model.ByChannel)
+                    {
+                        <tr><td>@ch.ChannelName</td><td class="text-end fw-semibold">@ch.Total</td><td class="text-end">@ch.Open</td><td class="text-end">@ch.Closed</td><td class="text-end">@ch.AvgFirstResponseMinutes ph</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">KPI theo Phòng ban (ET_Ticket)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Phòng ban</th><th class="text-end">Tổng</th><th class="text-end">Xong</th><th class="text-end">Quá hạn</th><th class="text-end">Vỡ SLA</th><th class="text-end">XL TB (ph)</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.ByDepartment)
+                    {
+                        <tr>
+                            <td><strong>@d.DepartmentCode</strong> <small class="text-muted">@d.DepartmentName</small></td>
+                            <td class="text-end">@d.Total</td><td class="text-end text-success">@d.SolvedOrClosed</td>
+                            <td class="text-end text-danger">@d.Overdue</td><td class="text-end text-warning">@d.SlaBreached</td>
+                            <td class="text-end">@d.AvgProcessMinutes</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">KPI theo Agent (Rpt_ET_Ticket_KPIAgent)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>#</th><th>Agent</th><th class="text-end">Tiếp nhận</th><th class="text-end">Đã XL</th><th class="text-end">Quá hạn</th><th class="text-end">Đạt SLA</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.ByAgent)
+                    {
+                        <tr>
+                            <td>@a.Idx</td><td><strong>@a.AgentName</strong><div class="small text-muted">@a.AgentCode</div></td>
+                            <td class="text-end">@a.TotalRecptTicket</td><td class="text-end">@a.TotalProcessedTicket</td>
+                            <td class="text-end text-danger">@a.OverdueCount</td>
+                            <td class="text-end fw-semibold">@a.SlaSuccessRatePercent%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Danh sách eTicket vi phạm SLA / Quá hạn (Rpt_ET_TicketKPI_SLA)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>TicketID</th><th>Tiêu đề</th><th>Agent</th><th>Deadline</th><th>Tiêu chí vi phạm</th></tr></thead>
+                <tbody>
+                    @if (!Model.SlaViolations.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">Không có phiếu vi phạm SLA.</td></tr>
+                    }
+                    @foreach (var v in Model.SlaViolations)
+                    {
+                        <tr>
+                            <td class="font-monospace small"><a href="/EtTicket/Detail/@v.TicketID">@v.TicketID</a></td>
+                            <td>@v.TicketName</td>
+                            <td class="small">@v.AgentName</td>
+                            <td class="small font-monospace">@v.TicketDeadline</td>
+                            <td><span class="badge bg-danger-subtle text-danger border border-danger-subtle">@v.ViolateCriteria</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Hội thoại theo Nhóm (Team)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Nhóm</th><th class="text-end">Tổng</th><th class="text-end">Mở</th><th class="text-end">Đóng</th><th class="text-end">Đạt SLA</th></tr></thead>
+                <tbody>
+                    @foreach (var tm in Model.ByTeam)
+                    {
+                        <tr><td>@tm.TeamName</td><td class="text-end">@tm.Total</td><td class="text-end">@tm.Open</td><td class="text-end">@tm.Closed</td><td class="text-end">@tm.SlaSatisfiedRatePercent%</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const statusLabels = @Html.Raw(JsonSerializer.Serialize(Model.ByStatus.Select(x => x.Status)));
+    const statusData = @Html.Raw(JsonSerializer.Serialize(Model.ByStatus.Select(x => x.Count)));
+    const channelLabels = @Html.Raw(JsonSerializer.Serialize(Model.ByChannel.Select(x => x.ChannelName)));
+    const channelData = @Html.Raw(JsonSerializer.Serialize(Model.ByChannel.Select(x => x.Total)));
+
+    if (window.Chart) {
+        const ctx1 = document.getElementById('chartStatus');
+        if (ctx1) {
+            new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{ data: statusData, backgroundColor: ['#6d28d9','#0dcaf0','#198754','#6c757d','#ffc107','#dc3545'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+        const ctx2 = document.getElementById('chartChannel');
+        if (ctx2) {
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: channelLabels,
+                    datasets: [{ label: 'Số hội thoại', data: channelData, backgroundColor: '#6d28d9' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    }
+})();
+</script>
+}
