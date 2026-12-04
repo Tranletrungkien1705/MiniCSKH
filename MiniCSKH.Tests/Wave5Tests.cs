@@ -204,8 +204,10 @@ public class Wave5Tests
             Assert.True(grpDetail.AbilityCustomer.FlagCtmViewDepartment);
             Assert.Equal(1, grpDetail.Group.QtyUser);
 
-            // Remove member then delete cleanly
+            // Remove member then verify GroupName synced & delete cleanly
             Assert.True((await sysSvc.RemoveUserFromGroupAsync("GRP_QC", "tuan@cskh.vn", "admin")).Ok);
+            var afterRemove = await sysSvc.GetUserByCodeAsync("tuan@cskh.vn");
+            Assert.Null(afterRemove!.GroupName);
             Assert.True((await sysSvc.DeleteGroupAsync("GRP_QC")).Ok);
             Assert.True((await sysSvc.DeleteUserAsync("tuan@cskh.vn")).Ok);
         }

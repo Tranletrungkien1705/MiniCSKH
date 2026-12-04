@@ -39,7 +39,7 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
     {
         var u = await svc.GetUserByCodeAsync(userCode);
         if (u == null)
-            return NotFound(new { ok = false, errorCode = SysUserGroupErr.Sys_User_NotFound, error = $"Không tìm thấy người dùng '{userCode}'." });
+            return NotFound(new { ok = false, errorCode = SysUserGroupErr.Sys_User_CheckDB_UserCodeNotFound, error = $"Không tìm thấy người dùng '{userCode}'." });
         return Ok(ToDto(u));
     }
 
@@ -52,6 +52,7 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
         var entity = new SysUser
         {
             UserCode = r.UserCode ?? "",
+            NetworkID = r.NetworkID,
             UserName = r.UserName ?? "",
             EMail = r.EMail ?? r.UserCode ?? "",
             PhoneNo = r.PhoneNo,
@@ -59,12 +60,26 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
             OrganCode = r.OrganCode,
             DepartmentCode = r.DepartmentCode,
             Position = r.Position,
+            Avatar = r.Avatar,
+            UUID = r.UUID,
+            CustomerCodeSys = r.CustomerCodeSys,
+            CustomerCode = r.CustomerCode,
+            CustomerName = r.CustomerName,
             FlagSysAdmin = r.FlagSysAdmin ?? SysUserGroupConst.FLAG_INACTIVE,
             FlagDLAdmin = r.FlagDLAdmin ?? SysUserGroupConst.FLAG_INACTIVE,
             FlagNNTAdmin = r.FlagNNTAdmin ?? SysUserGroupConst.FLAG_INACTIVE,
             FlagActive = r.FlagActive ?? SysUserGroupConst.FLAG_ACTIVE,
+            FlagCreditFund = r.FlagCreditFund ?? SysUserGroupConst.FLAG_INACTIVE,
+            FlagBranch = r.FlagBranch ?? SysUserGroupConst.FLAG_INACTIVE,
             ACLanguage = r.ACLanguage ?? "vi",
             ACTimeZone = r.ACTimeZone ?? "+07:00",
+            ACId = r.ACId,
+            ACName = r.ACName,
+            ACAvatar = r.ACAvatar,
+            ACEmail = r.ACEmail,
+            ACPhone = r.ACPhone,
+            AuthorizeDTimeStart = r.AuthorizeDTimeStart,
+            FlagBG = r.FlagBG,
             AgentId = r.AgentId,
             ExtId = r.ExtId,
             Alias = r.Alias
@@ -111,6 +126,7 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
         u.DepartmentName,
         u.Position,
         u.Avatar,
+        u.UUID,
         u.FlagDLAdmin,
         u.FlagSysAdmin,
         u.FlagNNTAdmin,
@@ -121,6 +137,13 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
         activeText = u.ActiveText,
         u.ACLanguage,
         u.ACTimeZone,
+        u.ACId,
+        u.ACName,
+        u.ACAvatar,
+        u.ACEmail,
+        u.ACPhone,
+        u.AuthorizeDTimeStart,
+        u.FlagBG,
         u.GroupName,
         u.FlagCreditFund,
         u.FlagBranch,
@@ -135,6 +158,7 @@ public class ApiSysUserController(ISysUserGroupService svc) : ControllerBase
 public class SysUserCreateDto
 {
     public string? UserCode { get; set; }
+    public string? NetworkID { get; set; }
     public string? UserName { get; set; }
     public string? EMail { get; set; }
     public string? PhoneNo { get; set; }
@@ -142,12 +166,26 @@ public class SysUserCreateDto
     public string? OrganCode { get; set; }
     public string? DepartmentCode { get; set; }
     public string? Position { get; set; }
+    public string? Avatar { get; set; }
+    public string? UUID { get; set; }
+    public string? CustomerCodeSys { get; set; }
+    public string? CustomerCode { get; set; }
+    public string? CustomerName { get; set; }
     public string? FlagSysAdmin { get; set; }
     public string? FlagDLAdmin { get; set; }
     public string? FlagNNTAdmin { get; set; }
     public string? FlagActive { get; set; }
+    public string? FlagCreditFund { get; set; }
+    public string? FlagBranch { get; set; }
     public string? ACLanguage { get; set; }
     public string? ACTimeZone { get; set; }
+    public string? ACId { get; set; }
+    public string? ACName { get; set; }
+    public string? ACAvatar { get; set; }
+    public string? ACEmail { get; set; }
+    public string? ACPhone { get; set; }
+    public string? AuthorizeDTimeStart { get; set; }
+    public string? FlagBG { get; set; }
     public string? AgentId { get; set; }
     public string? ExtId { get; set; }
     public string? Alias { get; set; }

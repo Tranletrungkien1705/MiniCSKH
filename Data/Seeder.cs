@@ -316,6 +316,9 @@ public static class Seeder
 
         // Dữ liệu mồi Wave 5 (Cpn_SurveyTicket / Cpn_ZaloCampaign / Sys_User / Sys_Group / Mst_Establish*)
         await SeedWave5Async(db);
+
+        // Dữ liệu mồi Wave 6 (Mst_SLA / Mst_TicketType / Mst_TicketCatalog / Mst_ReceptionChannel / Mst_CampaignType / Sys_Access)
+        await SeedWave6Async(db);
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -1001,6 +1004,142 @@ public static class Seeder
         }
     }
 
+    private static async Task SeedWave6Async(AppDbContext db)
+    {
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+
+        if (!await db.MstSlas.AnyAsync())
+        {
+            db.MstSlas.AddRange(
+                new MstSla
+                {
+                    SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLALevel = "GOLD",
+                    SLADesc = "SLA Vàng — phản hồi đầu 15 phút, xử lý 2 giờ",
+                    FirstResTime = 15, EveryResTime = 30, ResolutionTime = 120,
+                    SLAStatus = MstSlaConst.STATUS_ACTIVE,
+                    FlagAllTicketType = false, FlagAllTicketCustomType = true,
+                    FlagAllCustomerCN = true, FlagAllCustomerGrpCN = true,
+                    FlagAllCustomerDN = true, FlagAllCustomerGrpDN = true,
+                    LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+                new MstSla
+                {
+                    SLAID = "SLA_STANDARD", OrgID = "ORG_DEFAULT", SLALevel = "STANDARD",
+                    SLADesc = "SLA Tiêu chuẩn — phản hồi đầu 60 phút, xử lý 8 giờ",
+                    FirstResTime = 60, EveryResTime = 120, ResolutionTime = 480,
+                    SLAStatus = MstSlaConst.STATUS_ACTIVE,
+                    FlagAllTicketType = true, FlagAllTicketCustomType = true,
+                    FlagAllCustomerCN = true, FlagAllCustomerGrpCN = true,
+                    FlagAllCustomerDN = true, FlagAllCustomerGrpDN = true,
+                    LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                });
+
+            db.MstSlaTicketTypes.AddRange(
+                new MstSlaTicketType { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", TicketType = "SUPPORT", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstSlaTicketType { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", TicketType = "COMPLAINT", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.MstSlaWorkingDays.AddRange(
+                new MstSlaWorkingDay { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLAWorkingDayCode = "MON", Idx = 1, SLAWorkingDayName = "Thứ 2", WorkingDTimeFrom = "08:00", WorkingDTimeTo = "17:30", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstSlaWorkingDay { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLAWorkingDayCode = "TUE", Idx = 2, SLAWorkingDayName = "Thứ 3", WorkingDTimeFrom = "08:00", WorkingDTimeTo = "17:30", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstSlaWorkingDay { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLAWorkingDayCode = "WED", Idx = 3, SLAWorkingDayName = "Thứ 4", WorkingDTimeFrom = "08:00", WorkingDTimeTo = "17:30", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstSlaWorkingDay { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLAWorkingDayCode = "THU", Idx = 4, SLAWorkingDayName = "Thứ 5", WorkingDTimeFrom = "08:00", WorkingDTimeTo = "17:30", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstSlaWorkingDay { SLAID = "SLA_GOLD", OrgID = "ORG_DEFAULT", SLAWorkingDayCode = "FRI", Idx = 5, SLAWorkingDayName = "Thứ 6", WorkingDTimeFrom = "08:00", WorkingDTimeTo = "17:30", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstTicketTypes.AnyAsync())
+        {
+            db.MstTicketTypes.AddRange(
+                new MstTicketType { OrgID = "ORG_DEFAULT", TicketType = "SUPPORT", AgentTicketTypeName = "Hỗ trợ kỹ thuật", CustomerTicketTypeName = "Yêu cầu hỗ trợ", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, BusinessType = "CSKH", Remark = "Xử lý sự cố & cài đặt", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketType { OrgID = "ORG_DEFAULT", TicketType = "COMPLAINT", AgentTicketTypeName = "Khiếu nại dịch vụ", CustomerTicketTypeName = "Góp ý / Khiếu nại", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, BusinessType = "CSKH", Remark = "Khiếu nại SLA / chất lượng", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketType { OrgID = "ORG_DEFAULT", TicketType = "CONSULT", AgentTicketTypeName = "Tư vấn sản phẩm", CustomerTicketTypeName = "Tư vấn mua hàng", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, BusinessType = "SALES", Remark = "Tư vấn báo giá", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.MstTicketCustomTypes.AddRange(
+                new MstTicketCustomType { OrgID = "ORG_DEFAULT", TicketCustomType = "CT_INVOICE", AgentTicketCustomTypeName = "Lỗi hóa đơn điện tử", CustomerTicketCustomTypeName = "Hóa đơn điện tử", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketCustomType { OrgID = "ORG_DEFAULT", TicketCustomType = "CT_SHIPPING", AgentTicketCustomTypeName = "Giao vận / Đổi trả", CustomerTicketCustomTypeName = "Giao nhận hàng", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.MstTicketTypeMapCustoms.AddRange(
+                new MstTicketTypeMapCustom { OrgID = "ORG_DEFAULT", TicketType = "SUPPORT", TicketCustomType = "CT_INVOICE", AgentTicketCustomTypeName = "Lỗi hóa đơn điện tử", CustomerTicketCustomTypeName = "Hóa đơn điện tử" },
+                new MstTicketTypeMapCustom { OrgID = "ORG_DEFAULT", TicketType = "COMPLAINT", TicketCustomType = "CT_SHIPPING", AgentTicketCustomTypeName = "Giao vận / Đổi trả", CustomerTicketCustomTypeName = "Giao nhận hàng" });
+
+            db.MapTicketTypeDepartments.AddRange(
+                new MapTicketTypeDepartment { OrgID = "ORG_DEFAULT", DepartmentCode = "TECH", DepartmentName = "Kỹ thuật", TicketType = "SUPPORT", AgentTicketTypeName = "Hỗ trợ kỹ thuật", CustomerTicketTypeName = "Yêu cầu hỗ trợ", Idx = 1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MapTicketTypeDepartment { OrgID = "ORG_DEFAULT", DepartmentCode = "CSKH", DepartmentName = "Chăm sóc khách hàng", TicketType = "COMPLAINT", AgentTicketTypeName = "Khiếu nại dịch vụ", CustomerTicketTypeName = "Góp ý / Khiếu nại", Idx = 2, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstTicketStatuses.AnyAsync())
+        {
+            db.MstTicketStatuses.AddRange(
+                new MstTicketStatus { OrgID = "ORG_DEFAULT", TicketStatus = "NEW", AgentTicketStatusName = "Mới tiếp nhận", CustomerTicketStatusName = "Đã gửi", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketStatus { OrgID = "ORG_DEFAULT", TicketStatus = "OPEN", AgentTicketStatusName = "Đang mở", CustomerTicketStatusName = "Đang kiểm tra", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketStatus { OrgID = "ORG_DEFAULT", TicketStatus = "PROCESSING", AgentTicketStatusName = "Đang xử lý", CustomerTicketStatusName = "Đang xử lý", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketStatus { OrgID = "ORG_DEFAULT", TicketStatus = "SOLVED", AgentTicketStatusName = "Đã giải quyết", CustomerTicketStatusName = "Hoàn thành", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstTicketPriorities.AnyAsync())
+        {
+            db.MstTicketPriorities.AddRange(
+                new MstTicketPriority { OrgID = "ORG_DEFAULT", TicketPriority = "LOW", AgentTicketPriorityName = "Thấp", CustomerTicketPriorityName = "Thấp", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketPriority { OrgID = "ORG_DEFAULT", TicketPriority = "NORMAL", AgentTicketPriorityName = "Bình thường", CustomerTicketPriorityName = "Tiêu chuẩn", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketPriority { OrgID = "ORG_DEFAULT", TicketPriority = "HIGH", AgentTicketPriorityName = "Cao", CustomerTicketPriorityName = "Ưu tiên", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketPriority { OrgID = "ORG_DEFAULT", TicketPriority = "URGENT", AgentTicketPriorityName = "Khẩn cấp", CustomerTicketPriorityName = "Khẩn cấp", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstTicketSources.AnyAsync())
+        {
+            db.MstTicketSources.AddRange(
+                new MstTicketSource { OrgID = "ORG_DEFAULT", TicketSource = "CALL", AgentTicketSourceName = "Tổng đài Hotline", CustomerTicketSourceName = "Điện thoại", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketSource { OrgID = "ORG_DEFAULT", TicketSource = "EMAIL", AgentTicketSourceName = "Hộp thư hỗ trợ", CustomerTicketSourceName = "Email", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstTicketSource { OrgID = "ORG_DEFAULT", TicketSource = "ZALO", AgentTicketSourceName = "Zalo OA", CustomerTicketSourceName = "Zalo", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstReceptionChannels.AnyAsync())
+        {
+            db.MstReceptionChannels.AddRange(
+                new MstReceptionChannel { OrgID = "ORG_DEFAULT", ReceptionChannel = "CALL", AgentReceptionChannelName = "Kênh Tổng đài CallCenter", CustomerReceptionChannelName = "Hotline", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstReceptionChannel { OrgID = "ORG_DEFAULT", ReceptionChannel = "EMAIL", AgentReceptionChannelName = "Kênh Email CSKH", CustomerReceptionChannelName = "Email", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstReceptionChannel { OrgID = "ORG_DEFAULT", ReceptionChannel = "ZALO", AgentReceptionChannelName = "Kênh Zalo OA", CustomerReceptionChannelName = "Zalo OA", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstReceptionChannel { OrgID = "ORG_DEFAULT", ReceptionChannel = "OTHER", AgentReceptionChannelName = "Kênh Cổng khách hàng / Khác", CustomerReceptionChannelName = "Portal", FlagUseType = MstTicketConst.USE_TYPE1, FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstCampaignTypes.AnyAsync())
+        {
+            db.MstCampaignTypes.AddRange(
+                new MstCampaignType { CampaignTypeCode = "SURVEY_CSAT", OrgID = "ORG_DEFAULT", CampaignTypeName = "Khảo sát hài lòng CSAT", CampaignTypeDesc = "Đo lường hài lòng sau xử lý eTicket", FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstCampaignType { CampaignTypeCode = "PROMO", OrgID = "ORG_DEFAULT", CampaignTypeName = "Tri ân & Khuyến mãi VIP", CampaignTypeDesc = "Chiến dịch Outbound & ZNS chăm sóc khách hàng", FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstCampaignType { CampaignTypeCode = "ZALO", OrgID = "ORG_DEFAULT", CampaignTypeName = "Truyền thông Zalo ZNS", CampaignTypeDesc = "Gửi thông báo ZNS hàng loạt", FlagActive = MstTicketConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysModules.AnyAsync())
+        {
+            db.SysModules.AddRange(
+                new SysModule { ModuleCode = "MOD_ETICKET", SolutionCode = "SKYCS", ModuleName = "Quản lý eTicket V20", Description = "Phân hệ tiếp nhận & xử lý phiếu hỗ trợ", QtyInvoice = 1000, ValCapacity = 50, FlagActive = SysUserGroupConst.FLAG_ACTIVE, ss_SolutionCode = "SKYCS", ss_SolutionName = "SkyCS Omnichannel", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysModule { ModuleCode = "MOD_CAMPAIGN", SolutionCode = "SKYCS", ModuleName = "Chiến dịch & Khảo sát", Description = "Phân hệ Outbound / Zalo ZNS / CSAT", QtyInvoice = 500, ValCapacity = 20, FlagActive = SysUserGroupConst.FLAG_ACTIVE, ss_SolutionCode = "SKYCS", ss_SolutionName = "SkyCS Omnichannel", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.SysObjects.AddRange(
+                new SysObject { ObjectCode = "MNU_ETICKET_LIST", ObjectName = "Danh sách eTicket", ServiceCode = "MOD_ETICKET", ObjectType = "MENU", FlagExecModal = "0", FlagActive = SysUserGroupConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysObject { ObjectCode = "BTN_ETICKET_UPDATE_OTHERDEPARTMENT", ObjectName = "Sửa eTicket phòng ban khác", ServiceCode = "MOD_ETICKET", ObjectType = "BUTTON", FlagExecModal = "0", FlagActive = SysUserGroupConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysObject { ObjectCode = "BTN_ETICKET_UPDATE_OTHERORGID", ObjectName = "Sửa eTicket chi nhánh khác", ServiceCode = "MOD_ETICKET", ObjectType = "BUTTON", FlagExecModal = "0", FlagActive = SysUserGroupConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysObject { ObjectCode = "MNU_CPN_ZALO", ObjectName = "Quản lý chiến dịch Zalo", ServiceCode = "MOD_CAMPAIGN", ObjectType = "MENU", FlagExecModal = "0", FlagActive = SysUserGroupConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysObject { ObjectCode = "MNU_MST_SLA", ObjectName = "Cấu hình SLA & Danh mục", ServiceCode = "MOD_ETICKET", ObjectType = "MENU", FlagExecModal = "0", FlagActive = SysUserGroupConst.FLAG_ACTIVE, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.SysAccesses.AddRange(
+                new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "MNU_ETICKET_LIST", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "BTN_ETICKET_UPDATE_OTHERDEPARTMENT", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "BTN_ETICKET_UPDATE_OTHERORGID", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "MNU_CPN_ZALO", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "MNU_MST_SLA", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAccess { GroupCode = "GRP_AGENT", ObjectCode = "MNU_ETICKET_LIST", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+    }
+
     private static async Task SeedSystemSettingsAsync(AppDbContext db)
     {
         if (await db.SystemSettings.AnyAsync()) return;
@@ -1391,15 +1530,40 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketCpnSurveys\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" varchar(50) NOT NULL DEFAULT '', \"ColCode\" varchar(50) NOT NULL DEFAULT 'SATISFACTION', \"NetworkID\" text, \"CpnSvTicketCode\" varchar(50) NOT NULL DEFAULT '', \"ColValue\" varchar(1000), \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"RespondDTimeUTC\" text, \"RespondBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ColCaption\" text, \"ColDataType\" text, \"OrderIdx\" integer NOT NULL DEFAULT 0, \"FlagIsColDynamic\" boolean NOT NULL DEFAULT false, \"FlagIsNotNull\" boolean NOT NULL DEFAULT false, \"JsonListOption\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"CpnZaloCampaigns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ZaloCpnCode\" varchar(50) NOT NULL DEFAULT '', \"ZaloCpnName\" varchar(250) NOT NULL DEFAULT '', \"CampaignTypeCode\" varchar(50), \"ZaloSendType\" varchar(30) NOT NULL DEFAULT 'ZaloZNS', \"SubFormCode\" varchar(50), \"SubFormName\" varchar(250), \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"ApproveDTimeUTC\" text, \"AprroveBy\" text, \"ZaloCpnStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"IDZNS\" varchar(50), \"QtyMsg\" integer NOT NULL DEFAULT 0, \"QtySent\" integer NOT NULL DEFAULT 0, \"QtyNotSent\" integer NOT NULL DEFAULT 0, \"QtySuccess\" integer NOT NULL DEFAULT 0, \"QtyNotSuccess\" integer NOT NULL DEFAULT 0)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"CpnZaloCampaignDtls\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ZaloCpnCode\" varchar(50) NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"CustomerCodeSys\" varchar(50), \"CustomerCode\" varchar(50), \"CustomerName\" varchar(250), \"CustomerPhone\" varchar(50) NOT NULL DEFAULT '', \"ZaloUserID\" text, \"SendError\" text, \"SendJson\" text, \"FlagSentZalo\" boolean NOT NULL DEFAULT false, \"FlagSentSuccess\" boolean NOT NULL DEFAULT false, \"SentDTimeUTC\" text, \"SentBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ZaloCpnDtlStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"TrackingId\" text)",
-            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"NetworkID\" text, \"UserName\" varchar(250) NOT NULL DEFAULT '', \"PhoneNo\" varchar(50), \"EMail\" varchar(150) NOT NULL DEFAULT '', \"MST\" text, \"OrganCode\" text, \"DepartmentCode\" varchar(50), \"Position\" text, \"Avatar\" text, \"UUID\" text, \"FlagDLAdmin\" text NOT NULL DEFAULT '0', \"FlagSysAdmin\" text NOT NULL DEFAULT '0', \"FlagNNTAdmin\" text NOT NULL DEFAULT '0', \"CustomerCodeSys\" text, \"CustomerCode\" text, \"CustomerName\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ACLanguage\" text, \"ACTimeZone\" text, \"DepartmentName\" text, \"GroupName\" text, \"FlagCreditFund\" text NOT NULL DEFAULT '0', \"FlagBranch\" text NOT NULL DEFAULT '0', \"AgentId\" text, \"ExtId\" text, \"Alias\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"NetworkID\" text, \"UserName\" varchar(250) NOT NULL DEFAULT '', \"PhoneNo\" varchar(50), \"EMail\" varchar(150) NOT NULL DEFAULT '', \"MST\" text, \"OrganCode\" text, \"DepartmentCode\" varchar(50), \"Position\" text, \"Avatar\" text, \"UUID\" text, \"FlagDLAdmin\" text NOT NULL DEFAULT '0', \"FlagSysAdmin\" text NOT NULL DEFAULT '0', \"FlagNNTAdmin\" text NOT NULL DEFAULT '0', \"CustomerCodeSys\" text, \"CustomerCode\" text, \"CustomerName\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ACLanguage\" text, \"ACTimeZone\" text, \"ACId\" text, \"ACName\" text, \"ACAvatar\" text, \"ACEmail\" text, \"ACPhone\" text, \"AuthorizeDTimeStart\" text, \"FlagBG\" text, \"DepartmentName\" text, \"GroupName\" text, \"FlagCreditFund\" text NOT NULL DEFAULT '0', \"FlagBranch\" text NOT NULL DEFAULT '0', \"AgentId\" text, \"ExtId\" text, \"Alias\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"GroupName\" varchar(250) NOT NULL DEFAULT '', \"GroupDesc\" varchar(500), \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"QtyUser\" integer NOT NULL DEFAULT 0)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysUserInGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
-            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewEtickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"FlagViewUserAction\" boolean NOT NULL DEFAULT true, \"FlagViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagViewCompany\" boolean NOT NULL DEFAULT false, \"FlagViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
-            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"FlagCtmViewOwner\" boolean NOT NULL DEFAULT true, \"FlagCtmViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagCtmViewCompany\" boolean NOT NULL DEFAULT false, \"FlagCtmViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewEtickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagViewUserAction\" boolean NOT NULL DEFAULT true, \"FlagViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagViewCompany\" boolean NOT NULL DEFAULT false, \"FlagViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagCtmViewOwner\" boolean NOT NULL DEFAULT true, \"FlagCtmViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagCtmViewCompany\" boolean NOT NULL DEFAULT false, \"FlagCtmViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACId\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACName\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACAvatar\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACEmail\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACPhone\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"AuthorizeDTimeStart\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"FlagBG\" text",
+            "ALTER TABLE minicskh.\"SysAbilityViewEtickets\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text",
+            "ALTER TABLE minicskh.\"SysAbilityViewCustomers\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishAllocateETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AllocateETCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"FlagAllocateEven\" boolean NOT NULL DEFAULT false, \"FlagAssignAgent\" boolean NOT NULL DEFAULT false, \"FlagAllMissedCall\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"AgentCode\" varchar(100))",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysUserAutoAssignTickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"NetworkID\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"su_UserName\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishRemindETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"EstablishID\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagNotifySystem\" boolean NOT NULL DEFAULT true, \"FlagNotifyEmail\" boolean NOT NULL DEFAULT false, \"FlagNotifySMS\" boolean NOT NULL DEFAULT false, \"FlagNotifyZalo\" boolean NOT NULL DEFAULT false, \"SubFormCodeEmail\" varchar(50), \"SubFormCodeSMS\" varchar(50), \"SubFormCodeZalo\" varchar(50), \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishReceiveNotifyETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AgentCode\" varchar(100) NOT NULL DEFAULT '', \"su_UserName\" text, \"NetworkID\" text, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            // ── Wave 6: Mst_SLA / Mst_TicketType / Mst_TicketCatalog / Mst_ReceptionChannel / Mst_CampaignType / Sys_Access ──
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlas\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SLAID\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"NetworkID\" text, \"SLALevel\" varchar(50) NOT NULL DEFAULT '', \"SLADesc\" varchar(500), \"FirstResTime\" integer NOT NULL DEFAULT 0, \"EveryResTime\" integer NOT NULL DEFAULT 0, \"ResolutionTime\" integer NOT NULL DEFAULT 0, \"SLAStatus\" varchar(20) NOT NULL DEFAULT '1', \"ANDConditionDetails\" text, \"ORConditionDetails\" text, \"FlagAllTicketCustomType\" boolean NOT NULL DEFAULT false, \"FlagAllTicketType\" boolean NOT NULL DEFAULT true, \"FlagAllCustomerCN\" boolean NOT NULL DEFAULT true, \"FlagAllCustomerGrpCN\" boolean NOT NULL DEFAULT true, \"FlagAllCustomerDN\" boolean NOT NULL DEFAULT true, \"FlagAllCustomerGrpDN\" boolean NOT NULL DEFAULT true, \"DTimeUsed\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlaTicketTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SLAID\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"TicketType\" varchar(50) NOT NULL DEFAULT '', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlaWorkingDays\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SLAID\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"SLAWorkingDayCode\" varchar(20) NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"SLAWorkingDayName\" varchar(100) NOT NULL DEFAULT '', \"WorkingDTimeFrom\" text NOT NULL DEFAULT '08:00', \"WorkingDTimeTo\" text NOT NULL DEFAULT '17:30', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"TicketType\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentTicketTypeName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTicketTypeName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"BusinessType\" varchar(50), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketCustomTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"TicketCustomType\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentTicketCustomTypeName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTicketCustomTypeName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketTypeMapCustoms\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketType\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"TicketCustomType\" varchar(50) NOT NULL DEFAULT '', \"AgentTicketCustomTypeName\" text, \"CustomerTicketCustomTypeName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MapTicketTypeDepartments\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"DepartmentName\" text, \"TicketType\" varchar(50) NOT NULL DEFAULT '', \"AgentTicketTypeName\" text, \"CustomerTicketTypeName\" text, \"ScrTplCreateCodeSys\" text, \"ScrTplDetailCodeSys\" text, \"Idx\" integer NOT NULL DEFAULT 0, \"NetworkID\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketStatuses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"TicketStatus\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentTicketStatusName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTicketStatusName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketPriorities\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"TicketPriority\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentTicketPriorityName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTicketPriorityName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketSources\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"TicketSource\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentTicketSourceName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTicketSourceName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstReceptionChannels\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"ReceptionChannel\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AgentReceptionChannelName\" varchar(250) NOT NULL DEFAULT '', \"CustomerReceptionChannelName\" varchar(250) NOT NULL DEFAULT '', \"FlagUseType\" varchar(20) NOT NULL DEFAULT 'TYPE1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCampaignTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignTypeCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"NetworkID\" text, \"CampaignTypeName\" varchar(250) NOT NULL DEFAULT '', \"CampaignTypeDesc\" varchar(500), \"Remark\" varchar(500), \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysModules\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ModuleCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"SolutionCode\" text, \"ModuleName\" varchar(250) NOT NULL DEFAULT '', \"Description\" text, \"QtyInvoice\" integer NOT NULL DEFAULT 0, \"ValCapacity\" integer NOT NULL DEFAULT 0, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ss_SolutionCode\" text, \"ss_SolutionName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysObjects\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ObjectCode\" varchar(100) NOT NULL DEFAULT '', \"ObjectName\" varchar(250) NOT NULL DEFAULT '', \"ServiceCode\" text, \"ObjectType\" varchar(30) NOT NULL DEFAULT 'MENU', \"FlagExecModal\" varchar(5) NOT NULL DEFAULT '0', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAccesses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"ObjectCode\" varchar(100) NOT NULL DEFAULT '', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

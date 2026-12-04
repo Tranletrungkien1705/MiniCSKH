@@ -9,18 +9,33 @@ public record SysUserPage(List<SysUser> Items, int Total, int Page, int PageSize
 
 public record SysUserUpdateReq(
     string? UserName = null,
+    string? NetworkID = null,
     string? PhoneNo = null,
     string? EMail = null,
     string? MST = null,
     string? OrganCode = null,
     string? DepartmentCode = null,
     string? Position = null,
+    string? Avatar = null,
+    string? UUID = null,
+    string? CustomerCodeSys = null,
+    string? CustomerCode = null,
+    string? CustomerName = null,
     string? FlagSysAdmin = null,
     string? FlagDLAdmin = null,
     string? FlagNNTAdmin = null,
     string? FlagActive = null,
+    string? FlagCreditFund = null,
+    string? FlagBranch = null,
     string? ACLanguage = null,
     string? ACTimeZone = null,
+    string? ACId = null,
+    string? ACName = null,
+    string? ACAvatar = null,
+    string? ACEmail = null,
+    string? ACPhone = null,
+    string? AuthorizeDTimeStart = null,
+    string? FlagBG = null,
     string? AgentId = null,
     string? ExtId = null,
     string? Alias = null);
@@ -164,7 +179,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         }
 
         if (await db.SysUsers.AnyAsync(x => x.UserCode == code))
-            return new(false, 409, SysUserGroupErr.Sys_User_Existed, $"Người dùng '{code}' đã tồn tại.");
+            return new(false, 409, SysUserGroupErr.MstSv_Sys_User_CheckDB_UserExist, $"Người dùng '{code}' đã tồn tại.");
 
         var now = NowStr();
         var entity = new SysUser
@@ -180,6 +195,10 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             DepartmentName = deptName,
             Position = model.Position?.Trim(),
             Avatar = model.Avatar?.Trim(),
+            UUID = model.UUID?.Trim(),
+            CustomerCodeSys = model.CustomerCodeSys?.Trim(),
+            CustomerCode = model.CustomerCode?.Trim(),
+            CustomerName = model.CustomerName?.Trim(),
             FlagSysAdmin = NormalizeFlag(model.FlagSysAdmin, SysUserGroupConst.FLAG_INACTIVE),
             FlagDLAdmin = NormalizeFlag(model.FlagDLAdmin, SysUserGroupConst.FLAG_INACTIVE),
             FlagNNTAdmin = NormalizeFlag(model.FlagNNTAdmin, SysUserGroupConst.FLAG_INACTIVE),
@@ -188,6 +207,13 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             FlagBranch = NormalizeFlag(model.FlagBranch, SysUserGroupConst.FLAG_INACTIVE),
             ACLanguage = string.IsNullOrWhiteSpace(model.ACLanguage) ? "vi" : model.ACLanguage.Trim(),
             ACTimeZone = string.IsNullOrWhiteSpace(model.ACTimeZone) ? "+07:00" : model.ACTimeZone.Trim(),
+            ACId = model.ACId?.Trim(),
+            ACName = model.ACName?.Trim(),
+            ACAvatar = model.ACAvatar?.Trim(),
+            ACEmail = model.ACEmail?.Trim(),
+            ACPhone = model.ACPhone?.Trim(),
+            AuthorizeDTimeStart = model.AuthorizeDTimeStart?.Trim(),
+            FlagBG = model.FlagBG?.Trim(),
             AgentId = model.AgentId?.Trim(),
             ExtId = model.ExtId?.Trim(),
             Alias = model.Alias?.Trim(),
@@ -208,7 +234,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         var code = userCode.Trim();
         var item = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == code);
         if (item == null)
-            return new(false, 404, SysUserGroupErr.Sys_User_NotFound, $"Không tìm thấy người dùng '{code}'.");
+            return new(false, 404, SysUserGroupErr.Sys_User_CheckDB_UserCodeNotFound, $"Không tìm thấy người dùng '{code}'.");
 
         if (req.UserName != null)
         {
@@ -241,16 +267,31 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
                 item.DepartmentName = dept.DepartmentName;
             }
         }
+        if (req.NetworkID != null) item.NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? null : req.NetworkID.Trim();
         if (req.PhoneNo != null) item.PhoneNo = string.IsNullOrWhiteSpace(req.PhoneNo) ? null : req.PhoneNo.Trim();
         if (req.MST != null) item.MST = string.IsNullOrWhiteSpace(req.MST) ? null : req.MST.Trim();
         if (req.OrganCode != null) item.OrganCode = string.IsNullOrWhiteSpace(req.OrganCode) ? item.OrganCode : req.OrganCode.Trim();
         if (req.Position != null) item.Position = string.IsNullOrWhiteSpace(req.Position) ? null : req.Position.Trim();
+        if (req.Avatar != null) item.Avatar = string.IsNullOrWhiteSpace(req.Avatar) ? null : req.Avatar.Trim();
+        if (req.UUID != null) item.UUID = string.IsNullOrWhiteSpace(req.UUID) ? null : req.UUID.Trim();
+        if (req.CustomerCodeSys != null) item.CustomerCodeSys = string.IsNullOrWhiteSpace(req.CustomerCodeSys) ? null : req.CustomerCodeSys.Trim();
+        if (req.CustomerCode != null) item.CustomerCode = string.IsNullOrWhiteSpace(req.CustomerCode) ? null : req.CustomerCode.Trim();
+        if (req.CustomerName != null) item.CustomerName = string.IsNullOrWhiteSpace(req.CustomerName) ? null : req.CustomerName.Trim();
         if (req.FlagSysAdmin != null) item.FlagSysAdmin = NormalizeFlag(req.FlagSysAdmin, item.FlagSysAdmin);
         if (req.FlagDLAdmin != null) item.FlagDLAdmin = NormalizeFlag(req.FlagDLAdmin, item.FlagDLAdmin);
         if (req.FlagNNTAdmin != null) item.FlagNNTAdmin = NormalizeFlag(req.FlagNNTAdmin, item.FlagNNTAdmin);
         if (req.FlagActive != null) item.FlagActive = NormalizeFlag(req.FlagActive, item.FlagActive);
+        if (req.FlagCreditFund != null) item.FlagCreditFund = NormalizeFlag(req.FlagCreditFund, item.FlagCreditFund);
+        if (req.FlagBranch != null) item.FlagBranch = NormalizeFlag(req.FlagBranch, item.FlagBranch);
         if (req.ACLanguage != null) item.ACLanguage = req.ACLanguage.Trim();
         if (req.ACTimeZone != null) item.ACTimeZone = req.ACTimeZone.Trim();
+        if (req.ACId != null) item.ACId = string.IsNullOrWhiteSpace(req.ACId) ? null : req.ACId.Trim();
+        if (req.ACName != null) item.ACName = string.IsNullOrWhiteSpace(req.ACName) ? null : req.ACName.Trim();
+        if (req.ACAvatar != null) item.ACAvatar = string.IsNullOrWhiteSpace(req.ACAvatar) ? null : req.ACAvatar.Trim();
+        if (req.ACEmail != null) item.ACEmail = string.IsNullOrWhiteSpace(req.ACEmail) ? null : req.ACEmail.Trim();
+        if (req.ACPhone != null) item.ACPhone = string.IsNullOrWhiteSpace(req.ACPhone) ? null : req.ACPhone.Trim();
+        if (req.AuthorizeDTimeStart != null) item.AuthorizeDTimeStart = string.IsNullOrWhiteSpace(req.AuthorizeDTimeStart) ? null : req.AuthorizeDTimeStart.Trim();
+        if (req.FlagBG != null) item.FlagBG = string.IsNullOrWhiteSpace(req.FlagBG) ? null : req.FlagBG.Trim();
         if (req.AgentId != null) item.AgentId = string.IsNullOrWhiteSpace(req.AgentId) ? null : req.AgentId.Trim();
         if (req.ExtId != null) item.ExtId = string.IsNullOrWhiteSpace(req.ExtId) ? null : req.ExtId.Trim();
         if (req.Alias != null) item.Alias = string.IsNullOrWhiteSpace(req.Alias) ? null : req.Alias.Trim();
@@ -269,7 +310,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         var code = userCode.Trim();
         var item = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == code);
         if (item == null)
-            return new(false, 404, SysUserGroupErr.Sys_User_NotFound, $"Không tìm thấy người dùng '{code}'.");
+            return new(false, 404, SysUserGroupErr.Sys_User_CheckDB_UserCodeNotFound, $"Không tìm thấy người dùng '{code}'.");
 
         var inGroup = await db.SysUserInGroups.AnyAsync(x => x.UserCode == code);
         var inAutoAssign = await db.SysUserAutoAssignTickets.AnyAsync(x => x.UserCode == code);
@@ -477,7 +518,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             return (false, 404, SysUserGroupErr.Sys_Group_NotFound, $"Không tìm thấy nhóm '{gCode}'.");
         var usr = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == uCode);
         if (usr == null)
-            return (false, 404, SysUserGroupErr.Sys_User_NotFound, $"Không tìm thấy người dùng '{uCode}'.");
+            return (false, 404, SysUserGroupErr.Sys_User_CheckDB_UserCodeNotFound, $"Không tìm thấy người dùng '{uCode}'.");
 
         var exists = await db.SysUserInGroups.AnyAsync(x => x.GroupCode == gCode && x.UserCode == uCode);
         if (!exists)
@@ -491,7 +532,8 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             });
             await db.SaveChangesAsync();
             grp.QtyUser = await db.SysUserInGroups.CountAsync(x => x.GroupCode == gCode);
-            usr.GroupName = string.IsNullOrWhiteSpace(usr.GroupName) ? gCode : $"{usr.GroupName}, {gCode}";
+            var groups = await db.SysUserInGroups.Where(x => x.UserCode == uCode).OrderBy(x => x.GroupCode).Select(x => x.GroupCode).ToListAsync();
+            usr.GroupName = groups.Count == 0 ? null : string.Join(", ", groups);
             await db.SaveChangesAsync();
         }
         return (true, 200, null, $"Đã gán '{uCode}' vào nhóm '{gCode}'.");
@@ -509,7 +551,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         var uCode = userCode.Trim();
         var link = await db.SysUserInGroups.FirstOrDefaultAsync(x => x.GroupCode == gCode && x.UserCode == uCode);
         if (link == null)
-            return (false, 404, SysUserGroupErr.Sys_User_NotFound, $"'{uCode}' không nằm trong nhóm '{gCode}'.");
+            return (false, 404, SysUserGroupErr.Sys_User_CheckDB_UserCodeNotFound, $"'{uCode}' không nằm trong nhóm '{gCode}'.");
 
         db.SysUserInGroups.Remove(link);
         await db.SaveChangesAsync();
@@ -520,8 +562,16 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             grp.QtyUser = await db.SysUserInGroups.CountAsync(x => x.GroupCode == gCode);
             grp.LogLUDTimeUTC = NowStr();
             grp.LogLUBy = currentUser;
-            await db.SaveChangesAsync();
         }
+        var usr = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == uCode);
+        if (usr != null)
+        {
+            var groups = await db.SysUserInGroups.Where(x => x.UserCode == uCode).OrderBy(x => x.GroupCode).Select(x => x.GroupCode).ToListAsync();
+            usr.GroupName = groups.Count == 0 ? null : string.Join(", ", groups);
+            usr.LogLUDTimeUTC = NowStr();
+            usr.LogLUBy = currentUser;
+        }
+        await db.SaveChangesAsync();
         return (true, 200, null, $"Đã gỡ '{uCode}' khỏi nhóm '{gCode}'.");
     }
 }

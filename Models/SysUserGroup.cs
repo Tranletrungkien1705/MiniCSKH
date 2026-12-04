@@ -39,8 +39,8 @@ public static class SysUserGroupErr
     public const string Sys_User_Delete_UserCode_DtimeUsedExist = "ErridnSkyCS.Sys_User_Delete_UserCode_DtimeUsedExist";
     public const string Sys_UserMapDepartment_Save_InvalidDepartmentCode = "ErridnSkyCS.Sys_UserMapDepartment_Save_InvalidDepartmentCode";
     public const string Sys_UserMapDepartment_Save_InvalidUserCode = "ErridnSkyCS.Sys_UserMapDepartment_Save_InvalidUserCode";
-    public const string Sys_User_NotFound = "ErridnSkyCS.Sys_User_NotFound";
-    public const string Sys_User_Existed = "ErridnSkyCS.Sys_User_Existed";
+    public const string Sys_User_CheckDB_UserCodeNotFound = "ErridnSkyCS.Sys_User_CheckDB_UserCodeNotFound";
+    public const string MstSv_Sys_User_CheckDB_UserExist = "ErridnSkyCS.MstSv_Sys_User_CheckDB_UserExist";
 
     // Sys_Group & Ability
     public const string Sys_GroupViewAbCategory_Save_InvalidGroupCode = "ErridnSkyCS.Sys_GroupViewAbCategory_Save_InvalidGroupCode";
@@ -82,6 +82,13 @@ public class SysUser : IOrgOwned
     public string? LogLUBy { get; set; }                       // Sys_User.cs:53
     public string? ACLanguage { get; set; } = "vi";            // Sys_User.cs:61
     public string? ACTimeZone { get; set; } = "+07:00";        // Sys_User.cs:67
+    public string? ACId { get; set; }                          // Sys_User.cs:55 — AuthCenter ID
+    public string? ACAvatar { get; set; }                      // Sys_User.cs:57
+    public string? ACEmail { get; set; }                       // Sys_User.cs:59
+    public string? ACName { get; set; }                        // Sys_User.cs:63
+    public string? ACPhone { get; set; }                       // Sys_User.cs:65
+    public string? AuthorizeDTimeStart { get; set; }           // Sys_User.cs:68
+    public string? FlagBG { get; set; }                        // TblSys_User.FlagBG — Cờ background user
     public string? DepartmentName { get; set; }                // Sys_User.cs:81
     public string? GroupName { get; set; }                     // Sys_User.cs:82
     public string FlagCreditFund { get; set; } = SysUserGroupConst.FLAG_INACTIVE; // Sys_User.cs:85
@@ -136,6 +143,7 @@ public class SysAbilityViewEticket : IOrgOwned
     public Guid OrgId { get; set; }
 
     public string GroupCode { get; set; } = "";                // Sys_AbilityViewEticket.cs:11
+    public string? NetworkID { get; set; }                     // Sys_AbilityViewEticket.cs:12
     public bool FlagViewUserAction { get; set; } = true;       // Sys_AbilityViewEticket.cs:13
     public bool FlagViewDepartment { get; set; }               // Sys_AbilityViewEticket.cs:14
     public bool FlagViewCompany { get; set; }                  // Sys_AbilityViewEticket.cs:15
@@ -153,6 +161,7 @@ public class SysAbilityViewCustomer : IOrgOwned
     public Guid OrgId { get; set; }
 
     public string GroupCode { get; set; } = "";                // Sys_AbilityViewCustomer.cs:11
+    public string? NetworkID { get; set; }                     // Sys_AbilityViewCustomer.cs:12
     public bool FlagCtmViewOwner { get; set; } = true;         // Sys_AbilityViewCustomer.cs:13
     public bool FlagCtmViewDepartment { get; set; }            // Sys_AbilityViewCustomer.cs:14
     public bool FlagCtmViewCompany { get; set; }               // Sys_AbilityViewCustomer.cs:15

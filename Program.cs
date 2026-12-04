@@ -38,6 +38,12 @@ builder.Services.AddScoped<INotificationService, NotificationService>(); // cụ
 builder.Services.AddScoped<ICpnSurveyZaloService, CpnSurveyZaloService>(); // cụm port 1:1 Wave 5: Cpn_SurveyTicket & Cpn_ZaloCampaign
 builder.Services.AddScoped<ISysUserGroupService, SysUserGroupService>(); // cụm port 1:1 Wave 5: Sys_User & Sys_Group
 builder.Services.AddScoped<IEstablishWorkflowService, EstablishWorkflowService>(); // cụm port 1:1 Wave 5: Mst_EstablishAllocateETicket & Mst_EstablishRemindETicket
+builder.Services.AddScoped<IMstSlaService, MstSlaService>(); // cụm port 1:1 Wave 6: Mst_SLA V20
+builder.Services.AddScoped<IMstTicketTypeService, MstTicketTypeService>(); // cụm port 1:1 Wave 6: Mst_TicketType & CustomType
+builder.Services.AddScoped<IMstTicketCatalogService, MstTicketCatalogService>(); // cụm port 1:1 Wave 6: Mst_TicketStatus/Priority/Source
+builder.Services.AddScoped<IMstReceptionChannelService, MstReceptionChannelService>(); // cụm port 1:1 Wave 6: Mst_ReceptionChannel
+builder.Services.AddScoped<IMstCampaignTypeService, MstCampaignTypeService>(); // cụm port 1:1 Wave 6: Mst_CampaignType
+builder.Services.AddScoped<ISysAccessService, SysAccessService>(); // cụm port 1:1 Wave 6: Sys_Access / Sys_Object / Sys_Modules
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

@@ -1,0 +1,162 @@
+@model MiniCSKH.Services.MstReceptionChannelPage
+@{
+    ViewData["Title"] = "Kênh tiếp nhận đa kênh (Mst_ReceptionChannel)";
+    var curCode = ViewBag.ReceptionChannel as string;
+    var curName = ViewBag.Name as string;
+    var curActive = ViewBag.FlagActive as string;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_ReceptionChannelController.cs — Mst_ReceptionChannel *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-broadcast me-2"></i>Kênh tiếp nhận đa kênh
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_ReceptionChannel.cshtml — Mst_ReceptionChannel)</span></h1>
+        <small class="text-muted">@Model.Total kênh · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateRc">
+        <i class="bi bi-plus-lg me-1"></i>Thêm kênh tiếp nhận
+    </button>
+</div>
+
+<form method="get" action="/MstReceptionChannel/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã kênh (=)</label>
+            <input name="receptionChannel" value="@curCode" class="form-control form-control-sm font-monospace" placeholder="VD: CALL" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Tên Agent / Khách hàng</label>
+            <input name="name" value="@curName" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(curActive == "1")">Hoạt động (1)</option>
+                <option value="0" selected="@(curActive == "0")">Ngưng hoạt động (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/MstReceptionChannel/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã kênh</th>
+                    <th>Tên hiển thị Agent</th>
+                    <th>Tên hiển thị Khách hàng</th>
+                    <th>FlagUseType</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Không có kênh tiếp nhận phù hợp.</td></tr>
+                }
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold small">@c.ReceptionChannel</td>
+                        <td>@c.AgentReceptionChannelName</td>
+                        <td>@c.CustomerReceptionChannelName</td>
+                        <td><span class="badge bg-light text-dark border font-monospace">@c.FlagUseType</span></td>
+                        <td><span class="badge @(c.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@c.ActiveText</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-rc"
+                                    data-code="@c.ReceptionChannel" data-agent="@c.AgentReceptionChannelName" data-cust="@c.CustomerReceptionChannelName"
+                                    data-use="@c.FlagUseType" data-active="@c.FlagActive" data-remark="@(c.Remark ?? "")">Sửa</button>
+                            <form method="post" action="/MstReceptionChannel/Delete" class="d-inline frm-confirm" data-confirm="Xóa kênh @c.ReceptionChannel?">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="receptionChannel" value="@c.ReceptionChannel" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/MstReceptionChannel/Index?receptionChannel=@Uri.EscapeDataString(curCode ?? "")&name=@Uri.EscapeDataString(curName ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="mdlCreateRc" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/MstReceptionChannel/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm kênh tiếp nhận</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Mã kênh *</label><input name="ReceptionChannel" class="form-control form-control-sm font-monospace" required maxlength="50" placeholder="VD: FACEBOOK" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Agent *</label><input name="AgentReceptionChannelName" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Khách hàng *</label><input name="CustomerReceptionChannelName" class="form-control form-control-sm" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small mb-0">FlagUseType</label><select name="FlagUseType" class="form-select form-select-sm"><option value="TYPE1">TYPE1</option><option value="TYPE2">TYPE2</option><option value="TYPE3">TYPE3</option></select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mdlEditRc" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/MstReceptionChannel/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="receptionChannel" id="edtRcCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật kênh <span id="edtRcTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Agent *</label><input name="AgentReceptionChannelName" id="edtRcAgent" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Khách hàng *</label><input name="CustomerReceptionChannelName" id="edtRcCust" class="form-control form-control-sm" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small mb-0">FlagUseType</label><select name="FlagUseType" id="edtRcUse" class="form-select form-select-sm"><option value="TYPE1">TYPE1</option><option value="TYPE2">TYPE2</option><option value="TYPE3">TYPE3</option></select></div>
+                    <div class="col-6"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" id="edtRcActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select></div>
+                </div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" id="edtRcRemark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Cập nhật</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-rc').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtRcCode').value = btn.dataset.code || '';
+        document.getElementById('edtRcTitle').textContent = btn.dataset.code || '';
+        document.getElementById('edtRcAgent').value = btn.dataset.agent || '';
+        document.getElementById('edtRcCust').value = btn.dataset.cust || '';
+        document.getElementById('edtRcUse').value = btn.dataset.use || 'TYPE1';
+        document.getElementById('edtRcActive').value = btn.dataset.active || '1';
+        document.getElementById('edtRcRemark').value = btn.dataset.remark || '';
+        new bootstrap.Modal(document.getElementById('mdlEditRc')).show();
+    });
+});
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) {
+        if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault();
+    });
+});
+</script>
+}

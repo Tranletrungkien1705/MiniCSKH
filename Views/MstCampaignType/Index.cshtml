@@ -1,0 +1,154 @@
+@model MiniCSKH.Services.MstCampaignTypePage
+@{
+    ViewData["Title"] = "Loại chiến dịch CSKH (Mst_CampaignType)";
+    var curCode = ViewBag.CampaignTypeCode as string;
+    var curName = ViewBag.CampaignTypeName as string;
+    var curActive = ViewBag.FlagActive as string;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_CampaignTypeController.cs — Mst_CampaignType *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-collection me-2"></i>Quản lý Loại chiến dịch CSKH
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_CampaignType.cshtml — Mst_CampaignType)</span></h1>
+        <small class="text-muted">@Model.Total loại chiến dịch · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateCt">
+        <i class="bi bi-plus-lg me-1"></i>Thêm loại chiến dịch
+    </button>
+</div>
+
+<form method="get" action="/MstCampaignType/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã loại (=)</label>
+            <input name="campaignTypeCode" value="@curCode" class="form-control form-control-sm font-monospace" placeholder="VD: ZALO_ZNS" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Tên / Mô tả</label>
+            <input name="campaignTypeName" value="@curName" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(curActive == "1")">Hoạt động (1)</option>
+                <option value="0" selected="@(curActive == "0")">Ngưng hoạt động (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/MstCampaignType/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã loại</th>
+                    <th>Tên loại chiến dịch</th>
+                    <th>Mô tả / Ghi chú</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Không có loại chiến dịch phù hợp.</td></tr>
+                }
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold small">@c.CampaignTypeCode</td>
+                        <td class="fw-semibold">@c.CampaignTypeName</td>
+                        <td class="small text-muted">@(c.CampaignTypeDesc ?? c.Remark ?? "—")</td>
+                        <td><span class="badge @(c.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@c.ActiveText</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-ct"
+                                    data-code="@c.CampaignTypeCode" data-name="@c.CampaignTypeName"
+                                    data-desc="@(c.CampaignTypeDesc ?? "")" data-remark="@(c.Remark ?? "")"
+                                    data-active="@c.FlagActive">Sửa</button>
+                            <form method="post" action="/MstCampaignType/Delete" class="d-inline frm-confirm" data-confirm="Xóa loại chiến dịch @c.CampaignTypeCode?">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="campaignTypeCode" value="@c.CampaignTypeCode" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/MstCampaignType/Index?campaignTypeCode=@Uri.EscapeDataString(curCode ?? "")&campaignTypeName=@Uri.EscapeDataString(curName ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="mdlCreateCt" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/MstCampaignType/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm loại chiến dịch</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Mã loại *</label><input name="CampaignTypeCode" class="form-control form-control-sm font-monospace" required maxlength="50" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên loại chiến dịch *</label><input name="CampaignTypeName" class="form-control form-control-sm" required maxlength="250" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Mô tả</label><input name="CampaignTypeDesc" class="form-control form-control-sm" maxlength="500" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select></div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" class="form-control form-control-sm" maxlength="500" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mdlEditCt" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/MstCampaignType/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="campaignTypeCode" id="edtCtCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật <span id="edtCtTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Tên loại chiến dịch *</label><input name="CampaignTypeName" id="edtCtName" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Mô tả</label><input name="CampaignTypeDesc" id="edtCtDesc" class="form-control form-control-sm" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" id="edtCtActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select></div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" id="edtCtRemark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Cập nhật</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-ct').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtCtCode').value = btn.dataset.code || '';
+        document.getElementById('edtCtTitle').textContent = btn.dataset.code || '';
+        document.getElementById('edtCtName').value = btn.dataset.name || '';
+        document.getElementById('edtCtDesc').value = btn.dataset.desc || '';
+        document.getElementById('edtCtRemark').value = btn.dataset.remark || '';
+        document.getElementById('edtCtActive').value = btn.dataset.active || '1';
+        new bootstrap.Modal(document.getElementById('mdlEditCt')).show();
+    });
+});
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) {
+        if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault();
+    });
+});
+</script>
+}

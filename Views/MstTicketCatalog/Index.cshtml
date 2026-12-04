@@ -1,0 +1,243 @@
+@{
+    ViewData["Title"] = "Danh mục Trạng thái / Ưu tiên / Nguồn eTicket";
+    var tab = (ViewBag.Tab as string) ?? "status";
+    var curCode = ViewBag.Code as string;
+    var curName = ViewBag.Name as string;
+    var curActive = ViewBag.FlagActive as string;
+    int page = ViewBag.Page is int pVal ? pVal : 1;
+    int pageSize = ViewBag.PageSize is int psVal ? psVal : 20;
+
+    var statuses = ViewBag.Statuses as List<MstTicketStatus> ?? [];
+    var priorities = ViewBag.Priorities as List<MstTicketPriority> ?? [];
+    var sources = ViewBag.Sources as List<MstTicketSource> ?? [];
+    int statusTotal = ViewBag.StatusTotal is int st ? st : statuses.Count;
+    int priorityTotal = ViewBag.PriorityTotal is int pt ? pt : priorities.Count;
+    int sourceTotal = ViewBag.SourceTotal is int srt ? srt : sources.Count;
+
+    int activeTotal = tab == "priority" ? priorityTotal : tab == "source" ? sourceTotal : statusTotal;
+    int totalPages = Math.Max(1, (int)Math.Ceiling(activeTotal / (double)pageSize));
+    string createAction = tab == "priority" ? "/MstTicketCatalog/CreatePriority" : tab == "source" ? "/MstTicketCatalog/CreateSource" : "/MstTicketCatalog/CreateStatus";
+    string updateAction = tab == "priority" ? "/MstTicketCatalog/UpdatePriority" : tab == "source" ? "/MstTicketCatalog/UpdateSource" : "/MstTicketCatalog/UpdateStatus";
+    string deleteAction = tab == "priority" ? "/MstTicketCatalog/DeletePriority" : tab == "source" ? "/MstTicketCatalog/DeleteSource" : "/MstTicketCatalog/DeleteStatus";
+    string codeField = tab == "priority" ? "TicketPriority" : tab == "source" ? "TicketSource" : "TicketStatus";
+    string agentField = tab == "priority" ? "AgentTicketPriorityName" : tab == "source" ? "AgentTicketSourceName" : "AgentTicketStatusName";
+    string custField = tab == "priority" ? "CustomerTicketPriorityName" : tab == "source" ? "CustomerTicketSourceName" : "CustomerTicketStatusName";
+}
+@* port 1:1 Mst_TicketStatusController.cs — Mst_TicketStatus / Mst_TicketPriority / Mst_TicketSource *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-sliders me-2"></i>Danh mục Cấu hình eTicket
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_TicketStatus.cshtml — Mst_TicketStatus / Mst_TicketPriority / Mst_TicketSource)</span></h1>
+        <small class="text-muted">@statusTotal trạng thái · @priorityTotal mức ưu tiên · @sourceTotal nguồn tiếp nhận</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateCat">
+        <i class="bi bi-plus-lg me-1"></i>Thêm mục mới
+    </button>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(tab == "status" ? "active fw-semibold" : "")" href="/MstTicketCatalog/Index?tab=status">Trạng thái (@statusTotal)</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "priority" ? "active fw-semibold" : "")" href="/MstTicketCatalog/Index?tab=priority">Mức ưu tiên (@priorityTotal)</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "source" ? "active fw-semibold" : "")" href="/MstTicketCatalog/Index?tab=source">Nguồn tiếp nhận (@sourceTotal)</a></li>
+</ul>
+
+<form method="get" action="/MstTicketCatalog/Index" class="card p-3 mb-3">
+    <input type="hidden" name="tab" value="@tab" />
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã (=)</label>
+            <input name="code" value="@curCode" class="form-control form-control-sm font-monospace" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Tên Agent / Khách hàng</label>
+            <input name="name" value="@curName" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(curActive == "1")">Hoạt động (1)</option>
+                <option value="0" selected="@(curActive == "0")">Ngưng hoạt động (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/MstTicketCatalog/Index?tab=@tab" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Tên hiển thị Agent</th>
+                    <th>Tên hiển thị Khách hàng</th>
+                    <th>FlagUseType</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (tab == "status")
+                {
+                    @foreach (var x in statuses)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-semibold small">@x.TicketStatus</td>
+                            <td>@x.AgentTicketStatusName</td>
+                            <td>@x.CustomerTicketStatusName</td>
+                            <td><span class="badge bg-light text-dark border font-monospace">@x.FlagUseType</span></td>
+                            <td><span class="badge @(x.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@x.ActiveText</span></td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-edit-cat"
+                                        data-code="@x.TicketStatus" data-agent="@x.AgentTicketStatusName" data-cust="@x.CustomerTicketStatusName"
+                                        data-use="@x.FlagUseType" data-active="@x.FlagActive" data-remark="@(x.Remark ?? "")">Sửa</button>
+                                <form method="post" action="@deleteAction" class="d-inline frm-confirm" data-confirm="Xóa @x.TicketStatus?">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="code" value="@x.TicketStatus" />
+                                    <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else if (tab == "priority")
+                {
+                    @foreach (var x in priorities)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-semibold small">@x.TicketPriority</td>
+                            <td>@x.AgentTicketPriorityName</td>
+                            <td>@x.CustomerTicketPriorityName</td>
+                            <td><span class="badge bg-light text-dark border font-monospace">@x.FlagUseType</span></td>
+                            <td><span class="badge @(x.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@x.ActiveText</span></td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-edit-cat"
+                                        data-code="@x.TicketPriority" data-agent="@x.AgentTicketPriorityName" data-cust="@x.CustomerTicketPriorityName"
+                                        data-use="@x.FlagUseType" data-active="@x.FlagActive" data-remark="@(x.Remark ?? "")">Sửa</button>
+                                <form method="post" action="@deleteAction" class="d-inline frm-confirm" data-confirm="Xóa @x.TicketPriority?">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="code" value="@x.TicketPriority" />
+                                    <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    @foreach (var x in sources)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-semibold small">@x.TicketSource</td>
+                            <td>@x.AgentTicketSourceName</td>
+                            <td>@x.CustomerTicketSourceName</td>
+                            <td><span class="badge bg-light text-dark border font-monospace">@x.FlagUseType</span></td>
+                            <td><span class="badge @(x.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@x.ActiveText</span></td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-outline-primary btn-sm btn-edit-cat"
+                                        data-code="@x.TicketSource" data-agent="@x.AgentTicketSourceName" data-cust="@x.CustomerTicketSourceName"
+                                        data-use="@x.FlagUseType" data-active="@x.FlagActive" data-remark="@(x.Remark ?? "")">Sửa</button>
+                                <form method="post" action="@deleteAction" class="d-inline frm-confirm" data-confirm="Xóa @x.TicketSource?">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="code" value="@x.TicketSource" />
+                                    <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Trang @(page)/@totalPages</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/MstTicketCatalog/Index?tab=@Uri.EscapeDataString(tab)&code=@Uri.EscapeDataString(curCode ?? "")&name=@Uri.EscapeDataString(curName ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@pageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="mdlCreateCat" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="@createAction">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm mục danh mục (@tab)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Mã (@codeField) *</label><input name="@codeField" class="form-control form-control-sm font-monospace" required maxlength="50" /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Agent *</label><input name="@agentField" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Khách hàng *</label><input name="@custField" class="form-control form-control-sm" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">FlagUseType</label>
+                        <select name="FlagUseType" class="form-select form-select-sm"><option value="TYPE1">TYPE1</option><option value="TYPE2">TYPE2</option><option value="TYPE3">TYPE3</option></select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="FlagActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select>
+                    </div>
+                </div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mdlEditCat" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="@updateAction">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="code" id="edtCatCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật <span id="edtCatTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Agent *</label><input name="AgentName" id="edtCatAgent" class="form-control form-control-sm" required /></div>
+                <div class="mb-2"><label class="form-label small mb-0">Tên hiển thị Khách hàng *</label><input name="CustomerName" id="edtCatCust" class="form-control form-control-sm" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">FlagUseType</label>
+                        <select name="FlagUseType" id="edtCatUse" class="form-select form-select-sm"><option value="TYPE1">TYPE1</option><option value="TYPE2">TYPE2</option><option value="TYPE3">TYPE3</option></select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="FlagActive" id="edtCatActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng hoạt động (0)</option></select>
+                    </div>
+                </div>
+                <div class="mb-2"><label class="form-label small mb-0">Ghi chú</label><input name="Remark" id="edtCatRemark" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Cập nhật</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-cat').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtCatCode').value = btn.dataset.code || '';
+        document.getElementById('edtCatTitle').textContent = btn.dataset.code || '';
+        document.getElementById('edtCatAgent').value = btn.dataset.agent || '';
+        document.getElementById('edtCatCust').value = btn.dataset.cust || '';
+        document.getElementById('edtCatUse').value = btn.dataset.use || 'TYPE1';
+        document.getElementById('edtCatActive').value = btn.dataset.active || '1';
+        document.getElementById('edtCatRemark').value = btn.dataset.remark || '';
+        new bootstrap.Modal(document.getElementById('mdlEditCat')).show();
+    });
+});
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) {
+        if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault();
+    });
+});
+</script>
+}
