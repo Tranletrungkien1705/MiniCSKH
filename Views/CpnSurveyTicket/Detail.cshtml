@@ -1,0 +1,101 @@
+@model MiniCSKH.Services.CpnSurveyTicketDetailView
+@{
+    var c = Model.Campaign;
+    var tickets = ViewBag.Tickets as List<EtTicket> ?? [];
+    ViewData["Title"] = $"Khảo sát eTicket — {c.CpnSvTicketCode}";
+}
+@* port 1:1 Cpn_SurveyTicketController.cs — Cpn_SurveyTicket & ET_TicketCpnSurvey *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-clipboard-check me-2"></i>@c.CpnSvTicketName
+            <span class="badge bg-light text-dark border font-monospace ms-1">@c.CpnSvTicketCode</span>
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Cpn_SurveyTicketDetail.cshtml — Cpn_SurveyTicket)</span></h1>
+        <small class="text-muted">@c.SurveyScope · @c.StatusText · Tạo bởi: @c.CreateBy</small>
+    </div>
+    <a href="/CpnSurveyTicket/Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">SL eTicket</div><div class="h4 fw-bold mb-0">@c.QtyTicket</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">SL đã gửi</div><div class="h4 fw-bold text-primary mb-0">@c.QtySent</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">SL phản hồi</div><div class="h4 fw-bold text-success mb-0">@c.QtyRespond</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tỷ lệ hài lòng</div><div class="h4 fw-bold text-warning mb-0">@c.SatisfactionRate.ToString("0.##")%</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle me-1"></i>Ghi nhận khảo sát eTicket</h6>
+            <form method="post" action="/CpnSurveyTicket/RecordResponse">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" value="@c.CpnSvTicketCode" />
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mã eTicket (TicketID) *</label>
+                    <input name="TicketID" list="dlEtTickets" class="form-control form-control-sm font-monospace" required placeholder="VD: ET2612040001" />
+                    <datalist id="dlEtTickets">
+                        @foreach (var t in tickets) { <option value="@t.TicketID">@t.TicketName</option> }
+                    </datalist>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mã trường (ColCode) *</label>
+                    <input name="ColCode" value="CSAT_SCORE" class="form-control form-control-sm font-monospace" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Giá trị / Điểm (ColValue)</label>
+                    <select name="ColValue" class="form-select form-select-sm">
+                        <option value="">-- Chưa phản hồi --</option>
+                        <option value="5">5 — Rất hài lòng</option>
+                        <option value="4">4 — Hài lòng</option>
+                        <option value="3">3 — Bình thường</option>
+                        <option value="2">2 — Không hài lòng</option>
+                        <option value="1">1 — Rất không hài lòng</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên trường (ColCaption)</label>
+                    <input name="ColCaption" value="Mức độ hài lòng (1-5)" class="form-control form-control-sm" />
+                </div>
+                <button class="btn btn-primary btn-sm w-100">Lưu kết quả khảo sát</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>TicketID</th>
+                    <th>Mã trường</th>
+                    <th>Giá trị</th>
+                    <th>Phản hồi bởi</th>
+                    <th>Thời điểm phản hồi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Responses.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có phản hồi khảo sát nào.</td></tr>
+                }
+                @foreach (var r in Model.Responses)
+                {
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@r.TicketID</td>
+                        <td class="small"><div>@r.ColCode</div><div class="text-muted">@r.ColCaption</div></td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(r.ColValue))
+                            {
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">@r.ColValue ★</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Chờ phản hồi</span>
+                            }
+                        </td>
+                        <td class="small">@(r.RespondBy ?? "—")</td>
+                        <td class="small text-muted font-monospace">@(r.RespondDTimeUTC ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table></div></div>
+    </div>
+</div>

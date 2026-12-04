@@ -1,0 +1,294 @@
+@model MiniCSKH.Services.SysUserPage
+@{
+    ViewData["Title"] = "Quản lý Người dùng (Sys_User)";
+    var curCode = ViewBag.UserCode as string;
+    var curName = ViewBag.UserName as string;
+    var curDept = ViewBag.DepartmentCode as string;
+    var curActive = ViewBag.FlagActive as string;
+    var depts = ViewBag.Departments as List<MstDepartment> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Sys_UserController.cs — Sys_User *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-badge me-2"></i>Quản lý Người dùng
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Sys_User.cshtml — Sys_User)</span></h1>
+        <small class="text-muted">@Model.Total người dùng · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateUser">
+        <i class="bi bi-plus-lg me-1"></i>Thêm người dùng
+    </button>
+</div>
+
+<form method="get" action="/SysUser/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã người dùng (=)</label>
+            <input name="userCode" value="@curCode" class="form-control form-control-sm font-monospace" placeholder="VD: ha@cskh.vn" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tên người dùng (LIKE)</label>
+            <input name="userName" value="@curName" class="form-control form-control-sm" placeholder="Nhập tên..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Phòng ban (=)</label>
+            <select name="departmentCode" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var d in depts)
+                {
+                    <option value="@d.DepartmentCode" selected="@(curDept == d.DepartmentCode)">@d.DepartmentCode — @d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(curActive == "1")">Hoạt động</option>
+                <option value="0" selected="@(curActive == "0")">Ngưng hoạt động</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/SysUser/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã người dùng</th>
+                    <th>Họ tên &amp; Chức vụ</th>
+                    <th>Email / SĐT</th>
+                    <th>Phòng ban</th>
+                    <th>CallCenter (Ext)</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Không có người dùng phù hợp.</td></tr>
+                }
+                @foreach (var u in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold small">@u.UserCode</td>
+                        <td>
+                            <div class="fw-semibold">@u.UserName
+                                @if (u.FlagSysAdmin == "1") { <span class="badge bg-danger-subtle text-danger border ms-1">SysAdmin</span> }
+                            </div>
+                            <div class="small text-muted">@(u.Position ?? "—")</div>
+                        </td>
+                        <td class="small">
+                            <div>@u.EMail</div>
+                            <div class="text-muted">@(u.PhoneNo ?? "—")</div>
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-light text-dark border font-monospace">@(u.DepartmentCode ?? "—")</span>
+                            <div class="text-muted">@(u.DepartmentName ?? "")</div>
+                        </td>
+                        <td class="small font-monospace">@(u.AgentId ?? "—") / @(u.ExtId ?? "—")</td>
+                        <td>
+                            <span class="badge @(u.FlagActive == "1" ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border")">
+                                @u.ActiveText
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-user"
+                                    data-code="@u.UserCode"
+                                    data-name="@u.UserName"
+                                    data-email="@u.EMail"
+                                    data-phone="@(u.PhoneNo ?? "")"
+                                    data-dept="@(u.DepartmentCode ?? "")"
+                                    data-pos="@(u.Position ?? "")"
+                                    data-sysadmin="@u.FlagSysAdmin"
+                                    data-active="@u.FlagActive"
+                                    data-agentid="@(u.AgentId ?? "")"
+                                    data-extid="@(u.ExtId ?? "")"
+                                    data-alias="@(u.Alias ?? "")">
+                                Sửa
+                            </button>
+                            <form method="post" action="/SysUser/Delete" class="d-inline" onsubmit="return confirm('Xóa người dùng @u.UserCode?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userCode" value="@u.UserCode" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/SysUser/Index?userCode=@Uri.EscapeDataString(curCode ?? "")&userName=@Uri.EscapeDataString(curName ?? "")&departmentCode=@Uri.EscapeDataString(curDept ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal thêm mới -->
+<div class="modal fade" id="mdlCreateUser" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/SysUser/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm người dùng (Sys_User)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Mã người dùng (UserCode) *</label>
+                        <input name="UserCode" class="form-control form-control-sm font-monospace" required maxlength="100" placeholder="agent@cskh.vn" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Email *</label>
+                        <input name="EMail" type="email" class="form-control form-control-sm" required maxlength="150" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-7">
+                        <label class="form-label small mb-0">Tên người dùng *</label>
+                        <input name="UserName" class="form-control form-control-sm" required maxlength="250" />
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small mb-0">Số điện thoại</label>
+                        <input name="PhoneNo" class="form-control form-control-sm" maxlength="50" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Phòng ban</label>
+                        <select name="DepartmentCode" class="form-select form-select-sm">
+                            <option value="">-- Không --</option>
+                            @foreach (var d in depts) { <option value="@d.DepartmentCode">@d.DepartmentCode — @d.DepartmentName</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Chức vụ</label>
+                        <input name="Position" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small mb-0">AgentId</label><input name="AgentId" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">ExtId</label><input name="ExtId" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Alias</label><input name="Alias" class="form-control form-control-sm font-monospace" /></div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">SysAdmin</label>
+                        <select name="FlagSysAdmin" class="form-select form-select-sm">
+                            <option value="0">Không</option>
+                            <option value="1">SysAdmin</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="1">Hoạt động</option>
+                            <option value="0">Ngưng hoạt động</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu người dùng</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal cập nhật -->
+<div class="modal fade" id="mdlEditUser" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/SysUser/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userCode" id="edtUsCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật người dùng <span id="edtUsTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Tên người dùng *</label>
+                        <input name="UserName" id="edtUsName" class="form-control form-control-sm" required maxlength="250" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Email *</label>
+                        <input name="EMail" id="edtUsEmail" type="email" class="form-control form-control-sm" required maxlength="150" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Số điện thoại</label>
+                        <input name="PhoneNo" id="edtUsPhone" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Chức vụ</label>
+                        <input name="Position" id="edtUsPos" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Phòng ban</label>
+                        <select name="DepartmentCode" id="edtUsDept" class="form-select form-select-sm">
+                            <option value="">-- Không --</option>
+                            @foreach (var d in depts) { <option value="@d.DepartmentCode">@d.DepartmentCode — @d.DepartmentName</option> }
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <label class="form-label small mb-0">SysAdmin</label>
+                        <select name="FlagSysAdmin" id="edtUsAdmin" class="form-select form-select-sm">
+                            <option value="0">Không</option>
+                            <option value="1">Có</option>
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="FlagActive" id="edtUsActive" class="form-select form-select-sm">
+                            <option value="1">Hoạt động</option>
+                            <option value="0">Ngưng</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small mb-0">AgentId</label><input name="AgentId" id="edtUsAgentId" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">ExtId</label><input name="ExtId" id="edtUsExtId" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Alias</label><input name="Alias" id="edtUsAlias" class="form-control form-control-sm font-monospace" /></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-user').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var d = btn.dataset;
+        document.getElementById('edtUsCode').value = d.code || '';
+        document.getElementById('edtUsTitle').textContent = d.code || '';
+        document.getElementById('edtUsName').value = d.name || '';
+        document.getElementById('edtUsEmail').value = d.email || '';
+        document.getElementById('edtUsPhone').value = d.phone || '';
+        document.getElementById('edtUsDept').value = d.dept || '';
+        document.getElementById('edtUsPos').value = d.pos || '';
+        document.getElementById('edtUsAdmin').value = d.sysadmin || '0';
+        document.getElementById('edtUsActive').value = d.active || '1';
+        document.getElementById('edtUsAgentId').value = d.agentid || '';
+        document.getElementById('edtUsExtId').value = d.extid || '';
+        document.getElementById('edtUsAlias').value = d.alias || '';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditUser')).show();
+        }
+    });
+});
+</script>
+}

@@ -1,0 +1,257 @@
+@model MiniCSKH.Services.CpnZaloCampaignPage
+@{
+    ViewData["Title"] = "Chiến dịch Zalo OA / ZNS (Cpn_ZaloCampaign)";
+    var curCode = ViewBag.ZaloCpnCode as string;
+    var curName = ViewBag.ZaloCpnName as string;
+    var curStatus = ViewBag.Status as string;
+    var curType = ViewBag.ZaloSendType as string;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Cpn_ZaloCampaignController.cs — Cpn_ZaloCampaign *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-chat-dots me-2"></i>Chiến dịch Zalo OA / ZNS
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Cpn_ZaloCampaign.cshtml — Cpn_ZaloCampaign)</span></h1>
+        <small class="text-muted">@Model.Total chiến dịch · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateZalo">
+        <i class="bi bi-plus-lg me-1"></i>Tạo chiến dịch Zalo
+    </button>
+</div>
+
+<form method="get" action="/CpnZaloCampaign/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã chiến dịch (=)</label>
+            <input name="zaloCpnCode" value="@curCode" class="form-control form-control-sm font-monospace" placeholder="VD: ZCPN26120001" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Tên chiến dịch (LIKE)</label>
+            <input name="zaloCpnName" value="@curName" class="form-control form-control-sm" placeholder="Nhập tên chiến dịch..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại gửi (=)</label>
+            <select name="zaloSendType" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var t in CpnSurveyZaloConst.ZaloSendTypes)
+                {
+                    <option value="@t.Code" selected="@(curType == t.Code)">@t.Code</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var st in CpnSurveyZaloConst.ValidStatuses)
+                {
+                    <option value="@st" selected="@(curStatus == st)">@CpnSurveyZaloConst.StatusName(st)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/CpnZaloCampaign/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã chiến dịch</th>
+                    <th>Tên chiến dịch</th>
+                    <th>Loại gửi / Mẫu ZNS</th>
+                    <th class="text-end">Tin nhắn / Thành công / Lỗi</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Không có chiến dịch Zalo phù hợp.</td></tr>
+                }
+                @foreach (var z in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold small">
+                            <a href="/CpnZaloCampaign/Detail/@z.ZaloCpnCode">@z.ZaloCpnCode</a>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@z.ZaloCpnName</div>
+                            <div class="small text-muted">Tạo: @z.CreateBy (@z.CreateDTimeUTC)</div>
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-info-subtle text-info border border-info-subtle">@z.ZaloSendType</span>
+                            <div class="text-muted font-monospace">@(z.SubFormCode ?? "—") · IDZNS: @(z.IDZNS ?? "—")</div>
+                        </td>
+                        <td class="text-end small font-monospace">@z.QtyMsg / @z.QtySuccess / @z.QtyNotSuccess</td>
+                        <td>
+                            <span class="badge @(z.ZaloCpnStatus == CpnSurveyZaloConst.STATUS_APPROVE ? "bg-success-subtle text-success border border-success-subtle" : z.ZaloCpnStatus == CpnSurveyZaloConst.STATUS_FINISH ? "bg-primary-subtle text-primary border" : "bg-secondary-subtle text-secondary border")">
+                                @z.StatusText
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="/CpnZaloCampaign/Detail/@z.ZaloCpnCode" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                            @if (z.ZaloCpnStatus is CpnSurveyZaloConst.STATUS_PENDING or CpnSurveyZaloConst.STATUS_APPROVE)
+                            {
+                                <form method="post" action="/CpnZaloCampaign/Send" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="code" value="@z.ZaloCpnCode" />
+                                    <button class="btn btn-outline-success btn-sm">Duyệt &amp; Gửi</button>
+                                </form>
+                            }
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-zalo"
+                                    data-code="@z.ZaloCpnCode"
+                                    data-name="@z.ZaloCpnName"
+                                    data-type="@z.ZaloSendType"
+                                    data-subcode="@(z.SubFormCode ?? "")"
+                                    data-subname="@(z.SubFormName ?? "")"
+                                    data-idzns="@(z.IDZNS ?? "")"
+                                    data-status="@z.ZaloCpnStatus">
+                                Sửa
+                            </button>
+                            <form method="post" action="/CpnZaloCampaign/Delete" class="d-inline" onsubmit="return confirm('Xóa chiến dịch Zalo @z.ZaloCpnCode?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="code" value="@z.ZaloCpnCode" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/CpnZaloCampaign/Index?zaloCpnCode=@Uri.EscapeDataString(curCode ?? "")&zaloCpnName=@Uri.EscapeDataString(curName ?? "")&zaloSendType=@Uri.EscapeDataString(curType ?? "")&status=@Uri.EscapeDataString(curStatus ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal tạo mới -->
+<div class="modal fade" id="mdlCreateZalo" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/CpnZaloCampaign/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Tạo chiến dịch Zalo OA/ZNS</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-5">
+                        <label class="form-label small mb-0">Mã chiến dịch *</label>
+                        <input name="ZaloCpnCode" class="form-control form-control-sm font-monospace" required maxlength="50" placeholder="VD: ZCPN26120003" />
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label small mb-0">Loại gửi *</label>
+                        <select name="ZaloSendType" class="form-select form-select-sm">
+                            @foreach (var t in CpnSurveyZaloConst.ZaloSendTypes) { <option value="@t.Code">@t.Name</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên chiến dịch *</label>
+                    <input name="ZaloCpnName" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <label class="form-label small mb-0">Mã mẫu (SubFormCode)</label>
+                        <input name="SubFormCode" class="form-control form-control-sm font-monospace" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small mb-0">IDZNS</label>
+                        <input name="IDZNS" class="form-control form-control-sm font-monospace" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="ZaloCpnStatus" class="form-select form-select-sm">
+                            @foreach (var st in CpnSurveyZaloConst.ValidStatuses) { <option value="@st">@CpnSurveyZaloConst.StatusName(st)</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên mẫu gửi (SubFormName)</label>
+                    <input name="SubFormName" class="form-control form-control-sm" />
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu chiến dịch</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal cập nhật -->
+<div class="modal fade" id="mdlEditZalo" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/CpnZaloCampaign/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="code" id="edtZlCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật chiến dịch <span id="edtZlTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên chiến dịch *</label>
+                    <input name="ZaloCpnName" id="edtZlName" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Loại gửi</label>
+                        <select name="ZaloSendType" id="edtZlType" class="form-select form-select-sm">
+                            @foreach (var t in CpnSurveyZaloConst.ZaloSendTypes) { <option value="@t.Code">@t.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="ZaloCpnStatus" id="edtZlStatus" class="form-select form-select-sm">
+                            @foreach (var st in CpnSurveyZaloConst.ValidStatuses) { <option value="@st">@CpnSurveyZaloConst.StatusName(st)</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0">SubFormCode</label>
+                        <input name="SubFormCode" id="edtZlSubCode" class="form-control form-control-sm font-monospace" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0">IDZNS</label>
+                        <input name="IDZNS" id="edtZlIdZns" class="form-control form-control-sm font-monospace" />
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">SubFormName</label>
+                    <input name="SubFormName" id="edtZlSubName" class="form-control form-control-sm" />
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-zalo').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var d = btn.dataset;
+        document.getElementById('edtZlCode').value = d.code || '';
+        document.getElementById('edtZlTitle').textContent = d.code || '';
+        document.getElementById('edtZlName').value = d.name || '';
+        document.getElementById('edtZlType').value = d.type || 'ZaloZNS';
+        document.getElementById('edtZlSubCode').value = d.subcode || '';
+        document.getElementById('edtZlSubName').value = d.subname || '';
+        document.getElementById('edtZlIdZns').value = d.idzns || '';
+        document.getElementById('edtZlStatus').value = d.status || 'PENDING';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditZalo')).show();
+        }
+    });
+});
+</script>
+}

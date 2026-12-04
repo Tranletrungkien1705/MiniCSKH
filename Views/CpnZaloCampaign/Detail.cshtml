@@ -1,0 +1,99 @@
+@model MiniCSKH.Services.CpnZaloCampaignDetailView
+@{
+    var z = Model.Campaign;
+    ViewData["Title"] = $"Chiến dịch Zalo — {z.ZaloCpnCode}";
+}
+@* port 1:1 Cpn_ZaloCampaignController.cs — Cpn_ZaloCampaign & Cpn_ZaloCampaignDtl *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-chat-dots me-2"></i>@z.ZaloCpnName
+            <span class="badge bg-light text-dark border font-monospace ms-1">@z.ZaloCpnCode</span>
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Cpn_ZaloCampaignDetail.cshtml — Cpn_ZaloCampaignDtl)</span></h1>
+        <small class="text-muted">@z.ZaloSendType · IDZNS: @(z.IDZNS ?? "—") · @z.StatusText</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="post" action="/CpnZaloCampaign/Send" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="code" value="@z.ZaloCpnCode" />
+            <input type="hidden" name="returnUrl" value="/CpnZaloCampaign/Detail/@z.ZaloCpnCode" />
+            <button class="btn btn-success btn-sm"><i class="bi bi-send me-1"></i>Gửi tin chưa gửi (@z.QtyNotSent)</button>
+        </form>
+        <a href="/CpnZaloCampaign/Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách</a>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Tổng khách hàng</div><div class="h4 fw-bold mb-0">@z.QtyMsg</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Đã gửi / Chưa gửi</div><div class="h4 fw-bold text-primary mb-0">@z.QtySent / @z.QtyNotSent</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Thành công</div><div class="h4 fw-bold text-success mb-0">@z.QtySuccess</div></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Không thành công</div><div class="h4 fw-bold text-danger mb-0">@z.QtyNotSuccess</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-person-plus me-1"></i>Thêm khách hàng nhận ZNS</h6>
+            <form method="post" action="/CpnZaloCampaign/AddRecipient">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" value="@z.ZaloCpnCode" />
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Số điện thoại (CustomerPhone) *</label>
+                    <input name="CustomerPhone" class="form-control form-control-sm font-monospace" required placeholder="0901234567" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên khách hàng</label>
+                    <input name="CustomerName" class="form-control form-control-sm" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mã khách hàng (CustomerCode)</label>
+                    <input name="CustomerCode" class="form-control form-control-sm font-monospace" />
+                </div>
+                <button class="btn btn-primary btn-sm w-100">Thêm vào chiến dịch</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Khách hàng</th>
+                    <th>SĐT</th>
+                    <th>Trạng thái gửi</th>
+                    <th>Tracking / Thời gian</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Details.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Chưa có khách hàng trong chiến dịch Zalo.</td></tr>
+                }
+                @foreach (var d in Model.Details)
+                {
+                    <tr>
+                        <td class="small text-muted">@d.Idx</td>
+                        <td>
+                            <div class="fw-semibold small">@(d.CustomerName ?? "—")</div>
+                            <div class="small text-muted font-monospace">@(d.CustomerCode ?? "—")</div>
+                        </td>
+                        <td class="font-monospace small">@d.CustomerPhone</td>
+                        <td>
+                            <span class="badge @(d.FlagSentSuccess ? "bg-success-subtle text-success border border-success-subtle" : d.FlagSentZalo ? "bg-danger-subtle text-danger border" : "bg-secondary-subtle text-secondary border")">
+                                @d.ZaloCpnDtlStatus
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(d.SendError))
+                            {
+                                <div class="small text-danger">@d.SendError</div>
+                            }
+                        </td>
+                        <td class="small font-monospace text-muted">
+                            <div>@(d.TrackingId ?? "—")</div>
+                            <div>@(d.SentDTimeUTC ?? "—")</div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table></div></div>
+    </div>
+</div>

@@ -1,0 +1,287 @@
+@model MiniCSKH.Services.EstablishRemindPage
+@{
+    ViewData["Title"] = "Thiết lập Nhắc việc eTicket (Mst_EstablishRemindETicket)";
+    var curId = ViewBag.EstablishID as string;
+    var curRemark = ViewBag.Remark as string;
+    bool? curActive = ViewBag.FlagActive as bool?;
+    var users = ViewBag.Users as List<SysUser> ?? [];
+    var receivers = ViewBag.Receivers as List<MstEstablishReceiveNotifyETicket> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_EstablishRemindETicketController.cs — Mst_EstablishRemindETicket *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-alarm me-2"></i>Thiết lập Nhắc việc &amp; Thông báo eTicket
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_EstablishRemindETicket.cshtml — Mst_EstablishRemindETicket)</span></h1>
+        <small class="text-muted">@Model.Total thiết lập · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateRemind">
+        <i class="bi bi-plus-lg me-1"></i>Thêm thiết lập nhắc việc
+    </button>
+</div>
+
+<form method="get" action="/EstablishRemind/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã thiết lập (=)</label>
+            <input name="establishId" value="@curId" class="form-control form-control-sm font-monospace" placeholder="VD: REMIND_SLA_WARN" />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Ghi chú (LIKE)</label>
+            <input name="remark" value="@curRemark" class="form-control form-control-sm" placeholder="Nhập mô tả / ghi chú..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="true" selected="@(curActive == true)">Đang bật</option>
+                <option value="false" selected="@(curActive == false)">Đang tắt</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/EstablishRemind/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>EstablishID</th>
+                            <th>Kênh thông báo</th>
+                            <th>Mẫu gửi (Email / SMS / Zalo)</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-4">Không có thiết lập nhắc việc phù hợp.</td></tr>
+                        }
+                        @foreach (var r in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="font-monospace fw-semibold small">@r.EstablishID</div>
+                                    <div class="small text-muted">@(r.Remark ?? "—")</div>
+                                </td>
+                                <td class="small">
+                                    @if (r.FlagNotifySystem) { <span class="badge bg-primary-subtle text-primary border">Hệ thống</span> }
+                                    @if (r.FlagNotifyEmail) { <span class="badge bg-info-subtle text-info border">Email</span> }
+                                    @if (r.FlagNotifySMS) { <span class="badge bg-warning-subtle text-warning border">SMS</span> }
+                                    @if (r.FlagNotifyZalo) { <span class="badge bg-success-subtle text-success border">Zalo</span> }
+                                </td>
+                                <td class="small font-monospace text-muted">
+                                    <div>E: @(r.SubFormCodeEmail ?? "—") · S: @(r.SubFormCodeSMS ?? "—")</div>
+                                    <div>Z: @(r.SubFormCodeZalo ?? "—")</div>
+                                </td>
+                                <td>
+                                    <span class="badge @(r.FlagActive ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border")">
+                                        @(r.FlagActive ? "Đang bật" : "Đang tắt")
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-edit-remind"
+                                            data-id="@r.EstablishID"
+                                            data-nsys="@(r.FlagNotifySystem ? "true" : "false")"
+                                            data-nemail="@(r.FlagNotifyEmail ? "true" : "false")"
+                                            data-nsms="@(r.FlagNotifySMS ? "true" : "false")"
+                                            data-nzalo="@(r.FlagNotifyZalo ? "true" : "false")"
+                                            data-femail="@(r.SubFormCodeEmail ?? "")"
+                                            data-fsms="@(r.SubFormCodeSMS ?? "")"
+                                            data-fzalo="@(r.SubFormCodeZalo ?? "")"
+                                            data-active="@(r.FlagActive ? "true" : "false")"
+                                            data-remark="@(r.Remark ?? "")">
+                                        Sửa
+                                    </button>
+                                    <form method="post" action="/EstablishRemind/Delete" class="d-inline" onsubmit="return confirm('Xóa thiết lập @r.EstablishID?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="establishId" value="@r.EstablishID" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                               href="/EstablishRemind/Index?establishId=@Uri.EscapeDataString(curId ?? "")&remark=@Uri.EscapeDataString(curRemark ?? "")&flagActive=@curActive&page=@p&pageSize=@Model.PageSize">@p</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-bell-fill me-1"></i>Người nhận thông báo (Mst_EstablishReceiveNotifyETicket)</h6>
+            <form method="post" action="/EstablishRemind/AddReceiver" class="mb-2">
+                @Html.AntiForgeryToken()
+                <select name="agentCode" class="form-select form-select-sm mb-2" required>
+                    <option value="">-- Chọn Agent --</option>
+                    @foreach (var u in users) { <option value="@u.UserCode">@u.UserName (@u.UserCode)</option> }
+                </select>
+                <input name="remark" class="form-control form-control-sm mb-2" placeholder="Ghi chú vai trò..." />
+                <button class="btn btn-outline-primary btn-sm w-100">Thêm người nhận thông báo</button>
+            </form>
+            <div class="list-group list-group-flush">
+                @foreach (var rc in receivers)
+                {
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+                        <div>
+                            <div class="fw-semibold">@(rc.su_UserName ?? rc.AgentCode)</div>
+                            <div class="text-muted">@(rc.Remark ?? rc.AgentCode)</div>
+                        </div>
+                        <form method="post" action="/EstablishRemind/RemoveReceiver" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@rc.Id" />
+                            <button class="btn btn-link text-danger btn-sm p-0">Gỡ</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal tạo mới -->
+<div class="modal fade" id="mdlCreateRemind" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/EstablishRemind/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm thiết lập nhắc việc</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mã thiết lập (EstablishID) *</label>
+                    <input name="EstablishID" class="form-control form-control-sm font-monospace" required maxlength="50" placeholder="VD: REMIND_VIP_15M" />
+                </div>
+                <div class="mb-2 small">
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifySystem" value="true" checked class="form-check-input" id="crtRmSys" />
+                        <input type="hidden" name="FlagNotifySystem" value="false" />
+                        <label class="form-check-label" for="crtRmSys">Hệ thống</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifyEmail" value="true" class="form-check-input" id="crtRmEmail" />
+                        <input type="hidden" name="FlagNotifyEmail" value="false" />
+                        <label class="form-check-label" for="crtRmEmail">Email</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifySMS" value="true" class="form-check-input" id="crtRmSms" />
+                        <input type="hidden" name="FlagNotifySMS" value="false" />
+                        <label class="form-check-label" for="crtRmSms">SMS</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifyZalo" value="true" class="form-check-input" id="crtRmZalo" />
+                        <input type="hidden" name="FlagNotifyZalo" value="false" />
+                        <label class="form-check-label" for="crtRmZalo">Zalo</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagActive" value="true" checked class="form-check-input" id="crtRmActive" />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label" for="crtRmActive">Kích hoạt</label>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu Email</label><input name="SubFormCodeEmail" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu SMS</label><input name="SubFormCodeSMS" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu Zalo</label><input name="SubFormCodeZalo" class="form-control form-control-sm font-monospace" /></div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Ghi chú</label>
+                    <input name="Remark" class="form-control form-control-sm" maxlength="500" />
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thiết lập</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal cập nhật -->
+<div class="modal fade" id="mdlEditRemind" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/EstablishRemind/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="establishId" id="edtRmId" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật thiết lập <span id="edtRmTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2 small">
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifySystem" value="true" class="form-check-input" id="edtRmSys" />
+                        <input type="hidden" name="FlagNotifySystem" value="false" />
+                        <label class="form-check-label" for="edtRmSys">Hệ thống</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifyEmail" value="true" class="form-check-input" id="edtRmEmail" />
+                        <input type="hidden" name="FlagNotifyEmail" value="false" />
+                        <label class="form-check-label" for="edtRmEmail">Email</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifySMS" value="true" class="form-check-input" id="edtRmSms" />
+                        <input type="hidden" name="FlagNotifySMS" value="false" />
+                        <label class="form-check-label" for="edtRmSms">SMS</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagNotifyZalo" value="true" class="form-check-input" id="edtRmZalo" />
+                        <input type="hidden" name="FlagNotifyZalo" value="false" />
+                        <label class="form-check-label" for="edtRmZalo">Zalo</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" name="FlagActive" value="true" class="form-check-input" id="edtRmActive" />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label" for="edtRmActive">Kích hoạt</label>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu Email</label><input name="SubFormCodeEmail" id="edtRmFEmail" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu SMS</label><input name="SubFormCodeSMS" id="edtRmFSms" class="form-control form-control-sm font-monospace" /></div>
+                    <div class="col-4"><label class="form-label small mb-0">Mẫu Zalo</label><input name="SubFormCodeZalo" id="edtRmFZalo" class="form-control form-control-sm font-monospace" /></div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Ghi chú</label>
+                    <input name="Remark" id="edtRmRemark" class="form-control form-control-sm" maxlength="500" />
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-remind').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var d = btn.dataset;
+        document.getElementById('edtRmId').value = d.id || '';
+        document.getElementById('edtRmTitle').textContent = d.id || '';
+        document.getElementById('edtRmSys').checked = d.nsys === 'true';
+        document.getElementById('edtRmEmail').checked = d.nemail === 'true';
+        document.getElementById('edtRmSms').checked = d.nsms === 'true';
+        document.getElementById('edtRmZalo').checked = d.nzalo === 'true';
+        document.getElementById('edtRmFEmail').value = d.femail || '';
+        document.getElementById('edtRmFSms').value = d.fsms || '';
+        document.getElementById('edtRmFZalo').value = d.fzalo || '';
+        document.getElementById('edtRmActive').checked = d.active === 'true';
+        document.getElementById('edtRmRemark').value = d.remark || '';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditRemind')).show();
+        }
+    });
+});
+</script>
+}

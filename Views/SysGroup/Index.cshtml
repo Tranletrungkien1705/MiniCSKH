@@ -1,0 +1,193 @@
+@model MiniCSKH.Services.SysGroupPage
+@{
+    ViewData["Title"] = "Nhóm người dùng & Phân quyền (Sys_Group)";
+    var curCode = ViewBag.GroupCode as string;
+    var curName = ViewBag.GroupName as string;
+    var curActive = ViewBag.FlagActive as string;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Sys_GroupController.cs — Sys_Group *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-shield-lock me-2"></i>Nhóm người dùng &amp; Phân quyền
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Sys_Group.cshtml — Sys_Group)</span></h1>
+        <small class="text-muted">@Model.Total nhóm · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateGroup">
+        <i class="bi bi-plus-lg me-1"></i>Tạo nhóm mới
+    </button>
+</div>
+
+<form method="get" action="/SysGroup/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Mã nhóm (=)</label>
+            <input name="groupCode" value="@curCode" class="form-control form-control-sm font-monospace" placeholder="VD: GRP_ADMIN" />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Tên nhóm (LIKE)</label>
+            <input name="groupName" value="@curName" class="form-control form-control-sm" placeholder="Nhập tên nhóm..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(curActive == "1")">Hoạt động</option>
+                <option value="0" selected="@(curActive == "0")">Ngưng hoạt động</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button>
+            <a href="/SysGroup/Index" class="btn btn-outline-secondary btn-sm">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã nhóm</th>
+                    <th>Tên nhóm &amp; Mô tả</th>
+                    <th class="text-end">Số thành viên</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Không có nhóm người dùng phù hợp.</td></tr>
+                }
+                @foreach (var g in Model.Items)
+                {
+                    <tr>
+                        <td class="font-monospace fw-semibold small">
+                            <a href="/SysGroup/Detail/@g.GroupCode">@g.GroupCode</a>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@g.GroupName</div>
+                            <div class="small text-muted">@(g.GroupDesc ?? "—")</div>
+                        </td>
+                        <td class="text-end font-monospace small">@g.QtyUser</td>
+                        <td>
+                            <span class="badge @(g.FlagActive == "1" ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border")">
+                                @g.ActiveText
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="/SysGroup/Detail/@g.GroupCode" class="btn btn-outline-secondary btn-sm">Phân quyền &amp; Thành viên</a>
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-group"
+                                    data-code="@g.GroupCode"
+                                    data-name="@g.GroupName"
+                                    data-desc="@(g.GroupDesc ?? "")"
+                                    data-active="@g.FlagActive">
+                                Sửa
+                            </button>
+                            <form method="post" action="/SysGroup/Delete" class="d-inline" onsubmit="return confirm('Xóa nhóm @g.GroupCode?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="groupCode" value="@g.GroupCode" />
+                                <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+            <small class="text-muted">Hiển thị @Model.Items.Count / @Model.Total bản ghi</small>
+            <div class="btn-group btn-group-sm">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       href="/SysGroup/Index?groupCode=@Uri.EscapeDataString(curCode ?? "")&groupName=@Uri.EscapeDataString(curName ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modal tạo mới -->
+<div class="modal fade" id="mdlCreateGroup" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/SysGroup/Create">
+            @Html.AntiForgeryToken()
+            <div class="modal-header"><h6 class="modal-title fw-bold">Tạo nhóm người dùng</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-2 mb-2">
+                    <div class="col-5">
+                        <label class="form-label small mb-0">Mã nhóm *</label>
+                        <input name="GroupCode" class="form-control form-control-sm font-monospace" required maxlength="50" placeholder="VD: GRP_SUP" />
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label small mb-0">Trạng thái</label>
+                        <select name="FlagActive" class="form-select form-select-sm">
+                            <option value="1">Hoạt động</option>
+                            <option value="0">Ngưng hoạt động</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên nhóm *</label>
+                    <input name="GroupName" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mô tả</label>
+                    <input name="GroupDesc" class="form-control form-control-sm" maxlength="500" />
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu nhóm</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Modal cập nhật -->
+<div class="modal fade" id="mdlEditGroup" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <form method="post" action="/SysGroup/Update">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="groupCode" id="edtGrpCode" />
+            <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật nhóm <span id="edtGrpTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Tên nhóm *</label>
+                    <input name="GroupName" id="edtGrpName" class="form-control form-control-sm" required maxlength="250" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Mô tả</label>
+                    <input name="GroupDesc" id="edtGrpDesc" class="form-control form-control-sm" maxlength="500" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-0">Trạng thái</label>
+                    <select name="FlagActive" id="edtGrpActive" class="form-select form-select-sm">
+                        <option value="1">Hoạt động</option>
+                        <option value="0">Ngưng hoạt động</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu thay đổi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-group').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var d = btn.dataset;
+        document.getElementById('edtGrpCode').value = d.code || '';
+        document.getElementById('edtGrpTitle').textContent = d.code || '';
+        document.getElementById('edtGrpName').value = d.name || '';
+        document.getElementById('edtGrpDesc').value = d.desc || '';
+        document.getElementById('edtGrpActive').value = d.active || '1';
+        if (window.bootstrap) {
+            new bootstrap.Modal(document.getElementById('mdlEditGroup')).show();
+        }
+    });
+});
+</script>
+}

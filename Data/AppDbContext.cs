@@ -59,6 +59,21 @@ public class AppDbContext : DbContext
     public DbSet<MstDepartment> MstDepartments => Set<MstDepartment>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    // ── cụm port 1:1 Wave 5 (Cpn_SurveyTicket/ZaloCampaign, Sys_User/Group, Mst_Establish*) ─
+    public DbSet<CpnSurveyTicket> CpnSurveyTickets => Set<CpnSurveyTicket>();
+    public DbSet<EtTicketCpnSurvey> EtTicketCpnSurveys => Set<EtTicketCpnSurvey>();
+    public DbSet<CpnZaloCampaign> CpnZaloCampaigns => Set<CpnZaloCampaign>();
+    public DbSet<CpnZaloCampaignDtl> CpnZaloCampaignDtls => Set<CpnZaloCampaignDtl>();
+    public DbSet<SysUser> SysUsers => Set<SysUser>();
+    public DbSet<SysGroup> SysGroups => Set<SysGroup>();
+    public DbSet<SysUserInGroup> SysUserInGroups => Set<SysUserInGroup>();
+    public DbSet<SysAbilityViewEticket> SysAbilityViewEtickets => Set<SysAbilityViewEticket>();
+    public DbSet<SysAbilityViewCustomer> SysAbilityViewCustomers => Set<SysAbilityViewCustomer>();
+    public DbSet<MstEstablishAllocateETicket> MstEstablishAllocateETickets => Set<MstEstablishAllocateETicket>();
+    public DbSet<SysUserAutoAssignTicket> SysUserAutoAssignTickets => Set<SysUserAutoAssignTicket>();
+    public DbSet<MstEstablishRemindETicket> MstEstablishRemindETickets => Set<MstEstablishRemindETicket>();
+    public DbSet<MstEstablishReceiveNotifyETicket> MstEstablishReceiveNotifyETickets => Set<MstEstablishReceiveNotifyETicket>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -306,6 +321,134 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.OrgId, x.NotifyID });
             e.HasIndex(x => x.ReceiverCode);
             e.HasIndex(x => x.SendDate);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // ── Wave 5: Cpn_SurveyTicket / Cpn_ZaloCampaign / Sys_User / Sys_Group / Mst_Establish* ──
+        b.Entity<CpnSurveyTicket>(e =>
+        {
+            e.Property(x => x.CpnSvTicketCode).HasMaxLength(50);
+            e.Property(x => x.CpnSvTicketName).HasMaxLength(250);
+            e.Property(x => x.SurveyScope).HasMaxLength(50);
+            e.Property(x => x.CpnSvTKStatus).HasMaxLength(30);
+            e.Property(x => x.TicketType).HasMaxLength(50);
+            e.Property(x => x.OrgIDCreate).HasMaxLength(50);
+            e.Property(x => x.DeploySuccessRate).HasPrecision(5, 2);
+            e.Property(x => x.SatisfactionRate).HasPrecision(5, 2);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.CpnSvTicketCode });
+            e.HasIndex(x => x.CpnSvTKStatus);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketCpnSurvey>(e =>
+        {
+            e.Property(x => x.TicketID).HasMaxLength(50);
+            e.Property(x => x.ColCode).HasMaxLength(50);
+            e.Property(x => x.CpnSvTicketCode).HasMaxLength(50);
+            e.Property(x => x.ColValue).HasMaxLength(1000);
+            e.HasIndex(x => new { x.OrgId, x.CpnSvTicketCode, x.TicketID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnZaloCampaign>(e =>
+        {
+            e.Property(x => x.ZaloCpnCode).HasMaxLength(50);
+            e.Property(x => x.ZaloCpnName).HasMaxLength(250);
+            e.Property(x => x.CampaignTypeCode).HasMaxLength(50);
+            e.Property(x => x.ZaloSendType).HasMaxLength(30);
+            e.Property(x => x.SubFormCode).HasMaxLength(50);
+            e.Property(x => x.SubFormName).HasMaxLength(250);
+            e.Property(x => x.ZaloCpnStatus).HasMaxLength(30);
+            e.Property(x => x.IDZNS).HasMaxLength(50);
+            e.Ignore(x => x.StatusText);
+            e.HasIndex(x => new { x.OrgId, x.ZaloCpnCode });
+            e.HasIndex(x => x.ZaloCpnStatus);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnZaloCampaignDtl>(e =>
+        {
+            e.Property(x => x.ZaloCpnCode).HasMaxLength(50);
+            e.Property(x => x.CustomerCodeSys).HasMaxLength(50);
+            e.Property(x => x.CustomerCode).HasMaxLength(50);
+            e.Property(x => x.CustomerName).HasMaxLength(250);
+            e.Property(x => x.CustomerPhone).HasMaxLength(50);
+            e.Property(x => x.ZaloCpnDtlStatus).HasMaxLength(30);
+            e.HasIndex(x => new { x.OrgId, x.ZaloCpnCode, x.CustomerPhone });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUser>(e =>
+        {
+            e.Property(x => x.UserCode).HasMaxLength(100);
+            e.Property(x => x.UserName).HasMaxLength(250);
+            e.Property(x => x.EMail).HasMaxLength(150);
+            e.Property(x => x.PhoneNo).HasMaxLength(50);
+            e.Property(x => x.DepartmentCode).HasMaxLength(50);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.UserCode });
+            e.HasIndex(x => x.DepartmentCode);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysGroup>(e =>
+        {
+            e.Property(x => x.GroupCode).HasMaxLength(50);
+            e.Property(x => x.GroupName).HasMaxLength(250);
+            e.Property(x => x.GroupDesc).HasMaxLength(500);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.GroupCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUserInGroup>(e =>
+        {
+            e.Property(x => x.GroupCode).HasMaxLength(50);
+            e.Property(x => x.UserCode).HasMaxLength(100);
+            e.HasIndex(x => new { x.OrgId, x.GroupCode, x.UserCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysAbilityViewEticket>(e =>
+        {
+            e.Property(x => x.GroupCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.GroupCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysAbilityViewCustomer>(e =>
+        {
+            e.Property(x => x.GroupCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.GroupCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstEstablishAllocateETicket>(e =>
+        {
+            e.Property(x => x.AllocateETCode).HasMaxLength(50);
+            e.Property(x => x.DepartmentCode).HasMaxLength(50);
+            e.Property(x => x.AgentCode).HasMaxLength(100);
+            e.Property(x => x.Remark).HasMaxLength(500);
+            e.HasIndex(x => new { x.OrgId, x.AllocateETCode });
+            e.HasIndex(x => x.DepartmentCode);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SysUserAutoAssignTicket>(e =>
+        {
+            e.Property(x => x.DepartmentCode).HasMaxLength(50);
+            e.Property(x => x.UserCode).HasMaxLength(100);
+            e.HasIndex(x => new { x.OrgId, x.DepartmentCode, x.UserCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstEstablishRemindETicket>(e =>
+        {
+            e.Property(x => x.EstablishID).HasMaxLength(50);
+            e.Property(x => x.SubFormCodeEmail).HasMaxLength(50);
+            e.Property(x => x.SubFormCodeSMS).HasMaxLength(50);
+            e.Property(x => x.SubFormCodeZalo).HasMaxLength(50);
+            e.Property(x => x.Remark).HasMaxLength(500);
+            e.HasIndex(x => new { x.OrgId, x.EstablishID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstEstablishReceiveNotifyETicket>(e =>
+        {
+            e.Property(x => x.AgentCode).HasMaxLength(100);
+            e.Property(x => x.Remark).HasMaxLength(500);
+            e.HasIndex(x => new { x.OrgId, x.AgentCode });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

@@ -313,6 +313,9 @@ public static class Seeder
         await SeedMstDepartmentsAsync(db);
         await SeedMstTagsAsync(db);
         await SeedNotificationsAsync(db);
+
+        // Dữ liệu mồi Wave 5 (Cpn_SurveyTicket / Cpn_ZaloCampaign / Sys_User / Sys_Group / Mst_Establish*)
+        await SeedWave5Async(db);
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -613,6 +616,389 @@ public static class Seeder
                 NNTCode = "NNT_001"
             });
         await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedWave5Async(AppDbContext db)
+    {
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+        var todayStr = DateTime.Today.AddDays(14).ToString("yyyy-MM-dd");
+
+        if (!await db.CpnSurveyTickets.AnyAsync())
+        {
+            db.CpnSurveyTickets.AddRange(
+                new CpnSurveyTicket
+                {
+                    CpnSvTicketCode = "SVT26120001",
+                    CpnSvTicketName = "Khảo sát hài lòng xử lý eTicket Q4/2026",
+                    SurveyScope = CpnSurveyZaloConst.SCOPE_SOLVED,
+                    CompleteDate = todayStr,
+                    QtyTicket = 2,
+                    QtySent = 2,
+                    QtyRespond = 1,
+                    DeploySuccessRate = 100m,
+                    SatisfactionRate = 90m,
+                    TicketType = "INCIDENT",
+                    OrgIDCreate = "ORG_DEFAULT",
+                    OrgNameCreate = "Trung tâm Chăm sóc Khách hàng",
+                    AgentTicketTypeName = "Sự cố kỹ thuật",
+                    CustomerTicketTypeName = "Báo lỗi kỹ thuật",
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "ha@cskh.vn",
+                    CreateByName = "Nguyễn Thu Hà",
+                    ApproveDTimeUTC = nowStr,
+                    ApproveBy = "ha@cskh.vn",
+                    ApproveByName = "Nguyễn Thu Hà",
+                    CpnSvTKStatus = CpnSurveyZaloConst.STATUS_APPROVE,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "ha@cskh.vn"
+                },
+                new CpnSurveyTicket
+                {
+                    CpnSvTicketCode = "SVT26120002",
+                    CpnSvTicketName = "Khảo sát chất lượng tổng đài CSKH",
+                    SurveyScope = CpnSurveyZaloConst.SCOPE_DEPARTMENT,
+                    CompleteDate = todayStr,
+                    QtyTicket = 1,
+                    QtySent = 0,
+                    QtyRespond = 0,
+                    DeploySuccessRate = 0m,
+                    SatisfactionRate = 0m,
+                    TicketType = "SUPPORT",
+                    OrgIDCreate = "ORG_DEFAULT",
+                    OrgNameCreate = "Trung tâm Chăm sóc Khách hàng",
+                    AgentTicketTypeName = "Yêu cầu hỗ trợ",
+                    CustomerTicketTypeName = "Hỗ trợ khách hàng",
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "lan@cskh.vn",
+                    CreateByName = "Lê Thị Lan",
+                    CpnSvTKStatus = CpnSurveyZaloConst.STATUS_PENDING,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "lan@cskh.vn"
+                });
+
+            db.EtTicketCpnSurveys.AddRange(
+                new EtTicketCpnSurvey
+                {
+                    TicketID = $"ET{DateTime.Now:yyMMdd}0003",
+                    ColCode = "CSAT_SCORE",
+                    CpnSvTicketCode = "SVT26120001",
+                    ColValue = "5",
+                    ColCaption = "Mức độ hài lòng (1-5)",
+                    ColDataType = "NUMBER",
+                    OrderIdx = 1,
+                    FlagIsColDynamic = false,
+                    FlagIsNotNull = true,
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "ha@cskh.vn",
+                    RespondDTimeUTC = nowStr,
+                    RespondBy = "KH0003",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "KH0003"
+                },
+                new EtTicketCpnSurvey
+                {
+                    TicketID = $"ET{DateTime.Now:yyMMdd}0001",
+                    ColCode = "CSAT_SCORE",
+                    CpnSvTicketCode = "SVT26120001",
+                    ColValue = null,
+                    ColCaption = "Mức độ hài lòng (1-5)",
+                    ColDataType = "NUMBER",
+                    OrderIdx = 1,
+                    FlagIsColDynamic = false,
+                    FlagIsNotNull = true,
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "ha@cskh.vn",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "ha@cskh.vn"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CpnZaloCampaigns.AnyAsync())
+        {
+            db.CpnZaloCampaigns.AddRange(
+                new CpnZaloCampaign
+                {
+                    ZaloCpnCode = "ZCPN26120001",
+                    ZaloCpnName = "Thông báo gia hạn dịch vụ CSKH qua ZNS",
+                    CampaignTypeCode = "ZALO",
+                    ZaloSendType = CpnSurveyZaloConst.ZALO_SEND_ZNS,
+                    SubFormCode = "ZNS_RENEW_01",
+                    SubFormName = "Mẫu ZNS Gia hạn gói tổng đài",
+                    IDZNS = "284910",
+                    ZaloCpnStatus = CpnSurveyZaloConst.STATUS_APPROVE,
+                    QtyMsg = 2,
+                    QtySent = 1,
+                    QtyNotSent = 1,
+                    QtySuccess = 1,
+                    QtyNotSuccess = 0,
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "ha@cskh.vn",
+                    ApproveDTimeUTC = nowStr,
+                    AprroveBy = "ha@cskh.vn",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "ha@cskh.vn"
+                },
+                new CpnZaloCampaign
+                {
+                    ZaloCpnCode = "ZCPN26120002",
+                    ZaloCpnName = "Chăm sóc khách hàng VIP cuối năm",
+                    CampaignTypeCode = "PROMO",
+                    ZaloSendType = CpnSurveyZaloConst.ZALO_SEND_ZNS,
+                    SubFormCode = "ZNS_VIP_02",
+                    SubFormName = "Mẫu ZNS Tri ân khách hàng VIP",
+                    IDZNS = "284925",
+                    ZaloCpnStatus = CpnSurveyZaloConst.STATUS_PENDING,
+                    QtyMsg = 1,
+                    QtySent = 0,
+                    QtyNotSent = 1,
+                    QtySuccess = 0,
+                    QtyNotSuccess = 0,
+                    CreateDTimeUTC = nowStr,
+                    CreateBy = "lan@cskh.vn",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "lan@cskh.vn"
+                });
+
+            db.CpnZaloCampaignDtls.AddRange(
+                new CpnZaloCampaignDtl
+                {
+                    ZaloCpnCode = "ZCPN26120001",
+                    Idx = 1,
+                    CustomerCodeSys = "CUS_SYS_0001",
+                    CustomerCode = "KH0001",
+                    CustomerName = "Cửa hàng Minh Anh",
+                    CustomerPhone = "0901234567",
+                    ZaloUserID = "ZUID_0001",
+                    FlagSentZalo = true,
+                    FlagSentSuccess = true,
+                    SentDTimeUTC = nowStr,
+                    SentBy = "ha@cskh.vn",
+                    ZaloCpnDtlStatus = "SENT_OK",
+                    TrackingId = "TRK_26120001_1",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "ha@cskh.vn"
+                },
+                new CpnZaloCampaignDtl
+                {
+                    ZaloCpnCode = "ZCPN26120001",
+                    Idx = 2,
+                    CustomerCodeSys = "CUS_SYS_0002",
+                    CustomerCode = "KH0002",
+                    CustomerName = "Công ty ABC",
+                    CustomerPhone = "0912345678",
+                    FlagSentZalo = false,
+                    FlagSentSuccess = false,
+                    ZaloCpnDtlStatus = "PENDING",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "ha@cskh.vn"
+                },
+                new CpnZaloCampaignDtl
+                {
+                    ZaloCpnCode = "ZCPN26120002",
+                    Idx = 1,
+                    CustomerCodeSys = "CUS_SYS_0003",
+                    CustomerCode = "KH0003",
+                    CustomerName = "Đại lý Phương Nam",
+                    CustomerPhone = "0934567890",
+                    FlagSentZalo = false,
+                    FlagSentSuccess = false,
+                    ZaloCpnDtlStatus = "PENDING",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "lan@cskh.vn"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysUsers.AnyAsync())
+        {
+            db.SysUsers.AddRange(
+                new SysUser
+                {
+                    UserCode = "ha@cskh.vn",
+                    UserName = "Nguyễn Thu Hà",
+                    EMail = "ha@cskh.vn",
+                    PhoneNo = "0901112233",
+                    OrganCode = "ORG_DEFAULT",
+                    DepartmentCode = "CSKH",
+                    DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                    Position = "Trưởng nhóm CSKH",
+                    FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                    FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    GroupName = "GRP_ADMIN",
+                    AgentId = "AG_101",
+                    ExtId = "101",
+                    Alias = "101",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new SysUser
+                {
+                    UserCode = "minh@cskh.vn",
+                    UserName = "Trần Văn Minh",
+                    EMail = "minh@cskh.vn",
+                    PhoneNo = "0902223344",
+                    OrganCode = "ORG_DEFAULT",
+                    DepartmentCode = "TECH",
+                    DepartmentName = "Phòng Hỗ trợ Kỹ thuật",
+                    Position = "Kỹ sư hỗ trợ",
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    GroupName = "GRP_TECH",
+                    AgentId = "AG_102",
+                    ExtId = "102",
+                    Alias = "102",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new SysUser
+                {
+                    UserCode = "lan@cskh.vn",
+                    UserName = "Lê Thị Lan",
+                    EMail = "lan@cskh.vn",
+                    PhoneNo = "0903334455",
+                    OrganCode = "ORG_DEFAULT",
+                    DepartmentCode = "CSKH",
+                    DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                    Position = "Chuyên viên CSKH",
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    GroupName = "GRP_AGENT",
+                    AgentId = "AG_103",
+                    ExtId = "103",
+                    Alias = "103",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.SysGroups.AnyAsync())
+        {
+            db.SysGroups.AddRange(
+                new SysGroup
+                {
+                    GroupCode = "GRP_ADMIN",
+                    GroupName = "Quản trị hệ thống CSKH",
+                    GroupDesc = "Toàn quyền quản trị cấu hình, người dùng và dữ liệu eTicket",
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    QtyUser = 1,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new SysGroup
+                {
+                    GroupCode = "GRP_AGENT",
+                    GroupName = "Chuyên viên CSKH Tổng đài",
+                    GroupDesc = "Xem và xử lý eTicket, khách hàng theo phòng ban",
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    QtyUser = 1,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new SysGroup
+                {
+                    GroupCode = "GRP_TECH",
+                    GroupName = "Kỹ thuật xử lý sự cố",
+                    GroupDesc = "Tiếp nhận eTicket chuyển cấp kỹ thuật",
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    QtyUser = 1,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+
+            db.SysUserInGroups.AddRange(
+                new SysUserInGroup { GroupCode = "GRP_ADMIN", UserCode = "ha@cskh.vn", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysUserInGroup { GroupCode = "GRP_AGENT", UserCode = "lan@cskh.vn", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysUserInGroup { GroupCode = "GRP_TECH", UserCode = "minh@cskh.vn", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.SysAbilityViewEtickets.AddRange(
+                new SysAbilityViewEticket { GroupCode = "GRP_ADMIN", FlagViewUserAction = true, FlagViewDepartment = true, FlagViewCompany = true, FlagViewAll = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAbilityViewEticket { GroupCode = "GRP_AGENT", FlagViewUserAction = true, FlagViewDepartment = true, FlagViewCompany = false, FlagViewAll = false, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAbilityViewEticket { GroupCode = "GRP_TECH", FlagViewUserAction = true, FlagViewDepartment = true, FlagViewCompany = false, FlagViewAll = false, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            db.SysAbilityViewCustomers.AddRange(
+                new SysAbilityViewCustomer { GroupCode = "GRP_ADMIN", FlagCtmViewOwner = true, FlagCtmViewDepartment = true, FlagCtmViewCompany = true, FlagCtmViewAll = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAbilityViewCustomer { GroupCode = "GRP_AGENT", FlagCtmViewOwner = true, FlagCtmViewDepartment = true, FlagCtmViewCompany = false, FlagCtmViewAll = false, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysAbilityViewCustomer { GroupCode = "GRP_TECH", FlagCtmViewOwner = true, FlagCtmViewDepartment = false, FlagCtmViewCompany = false, FlagCtmViewAll = false, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstEstablishAllocateETickets.AnyAsync())
+        {
+            db.MstEstablishAllocateETickets.AddRange(
+                new MstEstablishAllocateETicket
+                {
+                    AllocateETCode = "ALLOC_CSKH",
+                    DepartmentCode = "CSKH",
+                    FlagAllocateEven = true,
+                    FlagAssignAgent = false,
+                    FlagAllMissedCall = true,
+                    FlagActive = true,
+                    Remark = "Phân bổ đều eTicket và cuộc gọi nhỡ cho phòng CSKH",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new MstEstablishAllocateETicket
+                {
+                    AllocateETCode = "ALLOC_TECH",
+                    DepartmentCode = "TECH",
+                    FlagAllocateEven = false,
+                    FlagAssignAgent = true,
+                    FlagAllMissedCall = false,
+                    FlagActive = true,
+                    AgentCode = "minh@cskh.vn",
+                    Remark = "Chỉ định kỹ sư trực chính tiếp nhận sự cố kỹ thuật",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+
+            db.SysUserAutoAssignTickets.AddRange(
+                new SysUserAutoAssignTicket { DepartmentCode = "CSKH", UserCode = "ha@cskh.vn", su_UserName = "Nguyễn Thu Hà", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysUserAutoAssignTicket { DepartmentCode = "CSKH", UserCode = "lan@cskh.vn", su_UserName = "Lê Thị Lan", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new SysUserAutoAssignTicket { DepartmentCode = "TECH", UserCode = "minh@cskh.vn", su_UserName = "Trần Văn Minh", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstEstablishRemindETickets.AnyAsync())
+        {
+            db.MstEstablishRemindETickets.AddRange(
+                new MstEstablishRemindETicket
+                {
+                    EstablishID = "REMIND_SLA_WARN",
+                    FlagNotifySystem = true,
+                    FlagNotifyEmail = true,
+                    FlagNotifySMS = false,
+                    FlagNotifyZalo = true,
+                    SubFormCodeEmail = "MAIL_SLA_WARN",
+                    SubFormCodeZalo = "ZNS_SLA_WARN",
+                    FlagActive = true,
+                    Remark = "Nhắc việc eTicket sắp quá hạn SLA qua Hệ thống, Email và Zalo",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                },
+                new MstEstablishRemindETicket
+                {
+                    EstablishID = "REMIND_OVERDUE",
+                    FlagNotifySystem = true,
+                    FlagNotifyEmail = true,
+                    FlagNotifySMS = true,
+                    FlagNotifyZalo = false,
+                    SubFormCodeEmail = "MAIL_SLA_OVERDUE",
+                    SubFormCodeSMS = "SMS_SLA_OVERDUE",
+                    FlagActive = true,
+                    Remark = "Cảnh báo khẩn khi eTicket quá hạn xử lý",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+
+            db.MstEstablishReceiveNotifyETickets.AddRange(
+                new MstEstablishReceiveNotifyETicket { AgentCode = "ha@cskh.vn", su_UserName = "Nguyễn Thu Hà", Remark = "Giám sát SLA tổng đài", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstEstablishReceiveNotifyETicket { AgentCode = "minh@cskh.vn", su_UserName = "Trần Văn Minh", Remark = "Nhận cảnh báo sự cố kỹ thuật", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedSystemSettingsAsync(AppDbContext db)
@@ -1000,6 +1386,20 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstTags\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TagCode\" varchar(50) NOT NULL DEFAULT '', \"TagName\" varchar(250) NOT NULL DEFAULT '', \"TagType\" varchar(50) NOT NULL DEFAULT 'GENERAL', \"Color\" varchar(50) NOT NULL DEFAULT '#6d28d9', \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstDepartments\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"OrgCode\" varchar(50) NOT NULL DEFAULT 'ORG_DEFAULT', \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"DepartmentName\" varchar(250) NOT NULL DEFAULT '', \"ParentCode\" varchar(50), \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
             "CREATE TABLE IF NOT EXISTS minicskh.\"Notifications\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"NotifyID\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Content\" text NOT NULL DEFAULT '', \"SendDate\" timestamp NOT NULL DEFAULT now(), \"SenderCode\" varchar(100) NOT NULL DEFAULT 'system', \"ReceiverCode\" varchar(100) NOT NULL DEFAULT 'ALL', \"IsRead\" boolean NOT NULL DEFAULT false, \"Status\" integer NOT NULL DEFAULT 1, \"NNTCode\" varchar(50))",
+            // ── Wave 5: Cpn_SurveyTicket / Cpn_ZaloCampaign / Sys_User / Sys_Group / Mst_Establish* ──
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnSurveyTickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CpnSvTicketCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"CpnSvTicketName\" varchar(250) NOT NULL DEFAULT '', \"SurveyScope\" varchar(50) NOT NULL DEFAULT 'ALL', \"CompleteDate\" text, \"QtyTicket\" integer NOT NULL DEFAULT 0, \"QtySent\" integer NOT NULL DEFAULT 0, \"QtyRespond\" integer NOT NULL DEFAULT 0, \"DeploySuccessRate\" numeric(5,2) NOT NULL DEFAULT 0, \"SatisfactionRate\" numeric(5,2) NOT NULL DEFAULT 0, \"TicketType\" varchar(50), \"OrgIDCreate\" varchar(50), \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"ApproveDTimeUTC\" text, \"ApproveBy\" text, \"CpnSvTKStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"CreateByName\" text, \"ApproveByName\" text, \"OrgNameCreate\" text, \"AgentTicketTypeName\" text, \"CustomerTicketTypeName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketCpnSurveys\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" varchar(50) NOT NULL DEFAULT '', \"ColCode\" varchar(50) NOT NULL DEFAULT 'SATISFACTION', \"NetworkID\" text, \"CpnSvTicketCode\" varchar(50) NOT NULL DEFAULT '', \"ColValue\" varchar(1000), \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"RespondDTimeUTC\" text, \"RespondBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ColCaption\" text, \"ColDataType\" text, \"OrderIdx\" integer NOT NULL DEFAULT 0, \"FlagIsColDynamic\" boolean NOT NULL DEFAULT false, \"FlagIsNotNull\" boolean NOT NULL DEFAULT false, \"JsonListOption\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnZaloCampaigns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ZaloCpnCode\" varchar(50) NOT NULL DEFAULT '', \"ZaloCpnName\" varchar(250) NOT NULL DEFAULT '', \"CampaignTypeCode\" varchar(50), \"ZaloSendType\" varchar(30) NOT NULL DEFAULT 'ZaloZNS', \"SubFormCode\" varchar(50), \"SubFormName\" varchar(250), \"CreateDTimeUTC\" text NOT NULL DEFAULT '', \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"ApproveDTimeUTC\" text, \"AprroveBy\" text, \"ZaloCpnStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"IDZNS\" varchar(50), \"QtyMsg\" integer NOT NULL DEFAULT 0, \"QtySent\" integer NOT NULL DEFAULT 0, \"QtyNotSent\" integer NOT NULL DEFAULT 0, \"QtySuccess\" integer NOT NULL DEFAULT 0, \"QtyNotSuccess\" integer NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnZaloCampaignDtls\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ZaloCpnCode\" varchar(50) NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 0, \"CustomerCodeSys\" varchar(50), \"CustomerCode\" varchar(50), \"CustomerName\" varchar(250), \"CustomerPhone\" varchar(50) NOT NULL DEFAULT '', \"ZaloUserID\" text, \"SendError\" text, \"SendJson\" text, \"FlagSentZalo\" boolean NOT NULL DEFAULT false, \"FlagSentSuccess\" boolean NOT NULL DEFAULT false, \"SentDTimeUTC\" text, \"SentBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ZaloCpnDtlStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"TrackingId\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"NetworkID\" text, \"UserName\" varchar(250) NOT NULL DEFAULT '', \"PhoneNo\" varchar(50), \"EMail\" varchar(150) NOT NULL DEFAULT '', \"MST\" text, \"OrganCode\" text, \"DepartmentCode\" varchar(50), \"Position\" text, \"Avatar\" text, \"UUID\" text, \"FlagDLAdmin\" text NOT NULL DEFAULT '0', \"FlagSysAdmin\" text NOT NULL DEFAULT '0', \"FlagNNTAdmin\" text NOT NULL DEFAULT '0', \"CustomerCodeSys\" text, \"CustomerCode\" text, \"CustomerName\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ACLanguage\" text, \"ACTimeZone\" text, \"DepartmentName\" text, \"GroupName\" text, \"FlagCreditFund\" text NOT NULL DEFAULT '0', \"FlagBranch\" text NOT NULL DEFAULT '0', \"AgentId\" text, \"ExtId\" text, \"Alias\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"GroupName\" varchar(250) NOT NULL DEFAULT '', \"GroupDesc\" varchar(500), \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"QtyUser\" integer NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUserInGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewEtickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"FlagViewUserAction\" boolean NOT NULL DEFAULT true, \"FlagViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagViewCompany\" boolean NOT NULL DEFAULT false, \"FlagViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysAbilityViewCustomers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"FlagCtmViewOwner\" boolean NOT NULL DEFAULT true, \"FlagCtmViewDepartment\" boolean NOT NULL DEFAULT false, \"FlagCtmViewCompany\" boolean NOT NULL DEFAULT false, \"FlagCtmViewAll\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishAllocateETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AllocateETCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"FlagAllocateEven\" boolean NOT NULL DEFAULT false, \"FlagAssignAgent\" boolean NOT NULL DEFAULT false, \"FlagAllMissedCall\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"AgentCode\" varchar(100))",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUserAutoAssignTickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"UserCode\" varchar(100) NOT NULL DEFAULT '', \"NetworkID\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"su_UserName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishRemindETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"EstablishID\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagNotifySystem\" boolean NOT NULL DEFAULT true, \"FlagNotifyEmail\" boolean NOT NULL DEFAULT false, \"FlagNotifySMS\" boolean NOT NULL DEFAULT false, \"FlagNotifyZalo\" boolean NOT NULL DEFAULT false, \"SubFormCodeEmail\" varchar(50), \"SubFormCodeSMS\" varchar(50), \"SubFormCodeZalo\" varchar(50), \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishReceiveNotifyETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AgentCode\" varchar(100) NOT NULL DEFAULT '', \"su_UserName\" text, \"NetworkID\" text, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

@@ -1,0 +1,129 @@
+@model MiniCSKH.Services.SysGroupDetailView
+@{
+    var g = Model.Group;
+    var et = Model.AbilityEticket;
+    var cus = Model.AbilityCustomer;
+    var allUsers = ViewBag.AllUsers as List<SysUser> ?? [];
+    ViewData["Title"] = $"Phân quyền Nhóm — {g.GroupCode}";
+}
+@* port 1:1 Sys_GroupController.cs — Sys_Group & Sys_AbilityViewEticket & Sys_AbilityViewCustomer *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-shield-lock me-2"></i>@g.GroupName
+            <span class="badge bg-light text-dark border font-monospace ms-1">@g.GroupCode</span>
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Sys_GroupDetail.cshtml — Sys_Group)</span></h1>
+        <small class="text-muted">@(g.GroupDesc ?? "—") · @g.QtyUser thành viên</small>
+    </div>
+    <a href="/SysGroup/Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách nhóm</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-sliders me-1"></i>Phạm vi dữ liệu (Sys_AbilityView*)</h6>
+            <form method="post" action="/SysGroup/SavePermissions">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="groupCode" value="@g.GroupCode" />
+
+                <div class="mb-3">
+                    <div class="small fw-semibold text-muted mb-1">Phạm vi xem eTicket (Sys_AbilityViewEticket)</div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagViewUserAction" value="true" checked="@et.FlagViewUserAction" class="form-check-input" id="abEtOwner" />
+                        <input type="hidden" name="FlagViewUserAction" value="false" />
+                        <label class="form-check-label small" for="abEtOwner">eTicket mình tạo / phụ trách / follow</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagViewDepartment" value="true" checked="@et.FlagViewDepartment" class="form-check-input" id="abEtDept" />
+                        <input type="hidden" name="FlagViewDepartment" value="false" />
+                        <label class="form-check-label small" for="abEtDept">eTicket của Phòng ban</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagViewCompany" value="true" checked="@et.FlagViewCompany" class="form-check-input" id="abEtComp" />
+                        <input type="hidden" name="FlagViewCompany" value="false" />
+                        <label class="form-check-label small" for="abEtComp">eTicket của Công ty</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagViewAll" value="true" checked="@et.FlagViewAll" class="form-check-input" id="abEtAll" />
+                        <input type="hidden" name="FlagViewAll" value="false" />
+                        <label class="form-check-label small" for="abEtAll">Toàn bộ đơn vị liên quan</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="small fw-semibold text-muted mb-1">Phạm vi xem Khách hàng (Sys_AbilityViewCustomer)</div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagCtmViewOwner" value="true" checked="@cus.FlagCtmViewOwner" class="form-check-input" id="abCusOwner" />
+                        <input type="hidden" name="FlagCtmViewOwner" value="false" />
+                        <label class="form-check-label small" for="abCusOwner">Khách hàng mình sở hữu</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagCtmViewDepartment" value="true" checked="@cus.FlagCtmViewDepartment" class="form-check-input" id="abCusDept" />
+                        <input type="hidden" name="FlagCtmViewDepartment" value="false" />
+                        <label class="form-check-label small" for="abCusDept">Khách hàng của Phòng ban</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagCtmViewCompany" value="true" checked="@cus.FlagCtmViewCompany" class="form-check-input" id="abCusComp" />
+                        <input type="hidden" name="FlagCtmViewCompany" value="false" />
+                        <label class="form-check-label small" for="abCusComp">Khách hàng của Công ty</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="FlagCtmViewAll" value="true" checked="@cus.FlagCtmViewAll" class="form-check-input" id="abCusAll" />
+                        <input type="hidden" name="FlagCtmViewAll" value="false" />
+                        <label class="form-check-label small" for="abCusAll">Toàn mạng lưới</label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-sm">Lưu cấu hình phân quyền</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-person-plus me-1"></i>Thêm thành viên vào nhóm (Sys_UserInGroup)</h6>
+            <form method="post" action="/SysGroup/AddMember" class="d-flex gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="groupCode" value="@g.GroupCode" />
+                <select name="userCode" class="form-select form-select-sm" required>
+                    <option value="">-- Chọn người dùng --</option>
+                    @foreach (var u in allUsers)
+                    {
+                        <option value="@u.UserCode">@u.UserName (@u.UserCode)</option>
+                    }
+                </select>
+                <button class="btn btn-primary btn-sm text-nowrap">Thêm vào nhóm</button>
+            </form>
+        </div>
+
+        <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã người dùng</th>
+                    <th>Ngày cập nhật</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Members.Any())
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-3">Chưa có thành viên trong nhóm.</td></tr>
+                }
+                @foreach (var m in Model.Members)
+                {
+                    <tr>
+                        <td class="font-monospace small fw-semibold">@m.UserCode</td>
+                        <td class="small text-muted font-monospace">@(m.LogLUDTimeUTC ?? "—")</td>
+                        <td class="text-end">
+                            <form method="post" action="/SysGroup/RemoveMember" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="groupCode" value="@g.GroupCode" />
+                                <input type="hidden" name="userCode" value="@m.UserCode" />
+                                <button class="btn btn-outline-danger btn-sm">Gỡ</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table></div></div>
+    </div>
+</div>
