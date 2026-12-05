@@ -80,7 +80,13 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
             RecFilePath = model.RecFilePath?.Trim(),
             TicketID = model.TicketID?.Trim(),
             CustomerName = model.CustomerName?.Trim(),
+            FromAgentId = model.FromAgentId?.Trim(),
+            ToAgentId = model.ToAgentId?.Trim(),
+            acf_OrgID = model.acf_OrgID?.Trim(),
+            acf_Alias = model.acf_Alias?.Trim(),
             acf_Name = model.acf_Name?.Trim(),
+            act_OrgId = model.act_OrgId?.Trim(),
+            act_Alias = model.act_Alias?.Trim(),
             act_Name = model.act_Name?.Trim()
         };
         db.RptCallHistories.Add(row);
@@ -138,6 +144,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.PeriodLabel))
             return (false, 400, CallCampaignReportErr.Rpt_CallSummary, "PeriodLabel không được trống.", null);
+        model.Id = 0;
         model.PeriodLabel = model.PeriodLabel.Trim();
         db.RptCallSummaries.Add(model);
         await db.SaveChangesAsync();
@@ -155,6 +162,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CallId))
             return (false, 400, CallCampaignReportErr.Rpt_CallHistory, "CallId không được trống.", null);
+        model.Id = 0;
         model.CallId = model.CallId.Trim();
         model.LogLUDTimeUTC = NowStr();
         model.LogLUBy = user;
@@ -174,6 +182,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.RptCallAnalysisCodeSys))
             return (false, 400, CallCampaignReportErr.Rpt_CallHistory, "RptCallAnalysisCodeSys không được trống.", null);
+        model.Id = 0;
         model.RptCallAnalysisCodeSys = model.RptCallAnalysisCodeSys.Trim();
         model.LogLUDTimeUTC = NowStr();
         model.LogLUBy = user;
@@ -193,6 +202,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CampaignCode))
             return (false, 400, CallCampaignReportErr.Cpn_Campaign_CheckDB_CampaignCodeNotFound, "CampaignCode không được trống.", null);
+        model.Id = 0;
         model.CampaignCode = model.CampaignCode.Trim();
         db.RptCampaignAgents.Add(model);
         await db.SaveChangesAsync();
@@ -210,6 +220,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CampaignCode))
             return (false, 400, CallCampaignReportErr.Cpn_Campaign_CheckDB_CampaignCodeNotFound, "CampaignCode không được trống.", null);
+        model.Id = 0;
         model.CampaignCode = model.CampaignCode.Trim();
         db.RptCpnCampaignResultCalls.Add(model);
         await db.SaveChangesAsync();
@@ -227,6 +238,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CampaignCode))
             return (false, 400, CallCampaignReportErr.Cpn_Campaign_CheckDB_CampaignCodeNotFound, "CampaignCode không được trống.", null);
+        model.Id = 0;
         model.CampaignCode = model.CampaignCode.Trim();
         db.RptCpnCampaignStatisticCalls.Add(model);
         await db.SaveChangesAsync();

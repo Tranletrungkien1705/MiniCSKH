@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Cấu hình cột, Cảnh báo & Đánh giá eTicket";
+    var curTicket = ViewBag.TicketId as string;
+    var curKw = ViewBag.Keyword as string;
+    var cols = ViewBag.ViewColumns as List<ConfigViewETColumn> ?? [];
+    var emailNotis = ViewBag.EmailNotis as List<ConfigEmailNotiCallNoRecord> ?? [];
+    var rated = ViewBag.RatedItems as List<EtTicketRated> ?? [];
+    int total = ViewBag.RatedTotal is int t ? t : rated.Count;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int ps ? ps : 10;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+    var reminds = ViewBag.RemindWorks as List<EtTicketRemindWork> ?? [];
+    var gens = ViewBag.SurveyGens as List<CpnSurveyTicketGen> ?? [];
+}
+@* port 1:1 ETTicketRated.cshtml — Config_ViewETColumn / Config_EmailNotiCallNoRecord / ET_TicketRated / ET_TicketRemindWork / Cpn_SurveyTicketGen *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-sliders2-vertical me-2"></i>Cấu hình cột, Cảnh báo &amp; Đánh giá eTicket
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ETTicketRated.cshtml — Config_ViewETColumn / Config_EmailNotiCallNoRecord / ET_TicketRated / ET_TicketRemindWork / Cpn_SurveyTicketGen)</span></h1>
+        <small class="text-muted">@cols.Count cột hiển thị · @emailNotis.Count cấu hình cảnh báo · @total đánh giá · @reminds.Count nhắc việc · @gens.Count ticket khảo sát</small>
+    </div>
+</div>
+
+<form method="get" action="/EtTicketConfigRated/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">TicketID (=)</label><input name="ticketId" value="@curTicket" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Từ khóa (Cột / Đánh giá)</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/EtTicketConfigRated/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Cấu hình cột hiển thị eTicket (Config_ViewETColumn)</h6>
+            <form method="post" action="/EtTicketConfigRated/UpsertColumn" class="row g-2 mb-2 align-items-center">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="ColCodeSys" class="form-control form-control-sm font-monospace" placeholder="ColCodeSys *" required /></div>
+                <div class="col-4"><input name="ColCaption" class="form-control form-control-sm" placeholder="Nhãn hiển thị" /></div>
+                <div class="col-2"><div class="form-check"><input type="checkbox" name="FlagIsShow" value="true" class="form-check-input" id="chkShowCol" checked /><input type="hidden" name="FlagIsShow" value="false" /><label class="form-check-label small" for="chkShowCol">Hiện</label></div></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var c in cols) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@c.ColCodeSys</span> — @c.ColCaption (Thứ tự: @c.OrderIdx · @(c.FlagIsShow ? "Hiển thị" : "Ẩn"))</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Cảnh báo Email thiếu ghi âm (Config_EmailNotiCallNoRecord)</h6>
+            @foreach (var e in emailNotis) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@e.SrcOrgID</span>: @e.EmailList (@e.ActiveText)</div> }
+            <h6 class="fw-bold small mt-3 mb-2">Sinh eTicket khảo sát (Cpn_SurveyTicketGen)</h6>
+            @foreach (var g in gens) { <div class="small py-1 border-top font-monospace">@g.CpnSvTicketCode → @g.TicketID (@g.su_UserName)</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Đánh giá eTicket (ET_TicketRated)</h6>
+            <form method="post" action="/EtTicketConfigRated/SaveRated" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="TicketID" class="form-control form-control-sm font-monospace" placeholder="TicketID *" required /></div>
+                <div class="col-6"><input name="RatedJsonInfo" class="form-control form-control-sm font-monospace" placeholder='{"RATERESULT":"Đạt"}' /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var r in rated) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@r.TicketID</span> (Hst #@r.HstIdx) — <span class="font-monospace">@r.RatedJsonInfo</span></div> }
+            @if (totalPages > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total bản ghi)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { ticketId = curTicket, keyword = curKw, page = page - 1 })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { ticketId = curTicket, keyword = curKw, page = page + 1 })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Nhắc việc eTicket (ET_TicketRemindWork)</h6>
+            <form method="post" action="/EtTicketConfigRated/AddRemind" class="row g-2 mb-2 align-items-center">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="TicketID" class="form-control form-control-sm font-monospace" placeholder="TicketID *" required /></div>
+                <div class="col-3"><input name="AgentCode" class="form-control form-control-sm" placeholder="Agent *" required /></div>
+                <div class="col-4"><input name="RemindWork" class="form-control form-control-sm" placeholder="Nội dung" /></div>
+                <div class="col-2"><div class="form-check"><input type="checkbox" name="FlagNotify" value="true" class="form-check-input" id="chkRemindNoti" checked /><input type="hidden" name="FlagNotify" value="false" /><button class="btn btn-outline-primary btn-sm ms-1">+</button></div></div>
+            </form>
+            @foreach (var w in reminds) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@w.TicketID</span> (@w.AgentCode) — @w.RemindWork</div> }
+        </div>
+    </div>
+</div>

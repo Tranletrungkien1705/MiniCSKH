@@ -41,7 +41,8 @@ public class PrdProductId : IOrgOwned
     public string? ProductionDate { get; set; }               // Prd_ProductID.cs:15
     public string? LOTNo { get; set; }                        // Prd_ProductID.cs:16
     public string? BuyDate { get; set; }                      // Prd_ProductID.cs:17
-    public string? SecretNo { get; set; }                     // Prd_ProductID.cs:18
+    [JsonIgnore]
+    public string? SecretNo { get; set; }                     // Prd_ProductID.cs:18 — ẩn khỏi JSON GET
     public string? WarrantyStartDate { get; set; }            // Prd_ProductID.cs:19
     public string? WarrantyExpiredDate { get; set; }          // Prd_ProductID.cs:20
     public int WarrantyDuration { get; set; }                 // Prd_ProductID.cs:21 (tháng)

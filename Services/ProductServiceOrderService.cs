@@ -5,17 +5,42 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record PrdProductIdUpdateReq(
+    string? SrcOrgID = null,
     string? SpecCode = null,
     string? PrdCustomFieldCode = null,
+    string? ProductionDate = null,
     string? LOTNo = null,
+    string? BuyDate = null,
     string? SecretNo = null,
     string? WarrantyStartDate = null,
     string? WarrantyExpiredDate = null,
     int? WarrantyDuration = null,
+    string? RefNo1 = null,
+    string? RefBiz1 = null,
+    string? RefNo2 = null,
+    string? RefBiz2 = null,
+    string? RefNo3 = null,
+    string? RefBiz3 = null,
     string? Buyer = null,
+    string? NetworkProductIDCode = null,
     string? ProductIDStatus = null,
     string? CustomField1 = null,
-    string? CustomField2 = null);
+    string? CustomField2 = null,
+    string? CustomField3 = null,
+    string? CustomField4 = null,
+    string? CustomField5 = null,
+    string? FlagExist = null,
+    string? ms_SpecCode = null,
+    string? ms_SpecName = null,
+    string? ms_SpecDesc = null,
+    string? ppidc_PrdCustomFieldCode = null,
+    string? ppidc_PrdCustomFieldName = null,
+    string? mm_ModelCode = null,
+    string? mb_BrandCode = null,
+    string? mb_BrandName = null,
+    string? msp_UnitCode = null,
+    string? msp_UnitName = null,
+    string? ms_CustomField1 = null);
 
 public record PrdBomUpdateReq(
     decimal? Qty = null,
@@ -112,14 +137,30 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
             WarrantyDuration = Math.Max(0, model.WarrantyDuration),
             RefNo1 = model.RefNo1?.Trim(),
             RefBiz1 = model.RefBiz1?.Trim(),
+            RefNo2 = model.RefNo2?.Trim(),
+            RefBiz2 = model.RefBiz2?.Trim(),
+            RefNo3 = model.RefNo3?.Trim(),
+            RefBiz3 = model.RefBiz3?.Trim(),
             Buyer = model.Buyer?.Trim(),
             NetworkProductIDCode = model.NetworkProductIDCode?.Trim(),
             ProductIDStatus = string.IsNullOrWhiteSpace(model.ProductIDStatus) ? "ACTIVE" : model.ProductIDStatus.Trim(),
             CustomField1 = model.CustomField1?.Trim(),
             CustomField2 = model.CustomField2?.Trim(),
+            CustomField3 = model.CustomField3?.Trim(),
+            CustomField4 = model.CustomField4?.Trim(),
+            CustomField5 = model.CustomField5?.Trim(),
+            FlagExist = model.FlagExist?.Trim(),
+            ms_SpecCode = model.ms_SpecCode?.Trim(),
             ms_SpecName = model.ms_SpecName?.Trim(),
+            ms_SpecDesc = model.ms_SpecDesc?.Trim(),
+            ppidc_PrdCustomFieldCode = model.ppidc_PrdCustomFieldCode?.Trim(),
+            ppidc_PrdCustomFieldName = model.ppidc_PrdCustomFieldName?.Trim(),
+            mm_ModelCode = model.mm_ModelCode?.Trim(),
             mb_BrandCode = model.mb_BrandCode?.Trim(),
             mb_BrandName = model.mb_BrandName?.Trim(),
+            msp_UnitCode = model.msp_UnitCode?.Trim(),
+            msp_UnitName = model.msp_UnitName?.Trim(),
+            ms_CustomField1 = model.ms_CustomField1?.Trim(),
             LogLUDTimeUTC = NowStr(),
             LogLUBy = user
         };
@@ -134,17 +175,42 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
         var item = await db.PrdProductIds.FirstOrDefaultAsync(x => x.ProductID == id);
         if (item == null) return (false, 404, ProductServiceOrderErr.OS_PrdCenter_Prd_ProductID_Get, $"Không tìm thấy ProductID '{id}'.", null);
 
+        if (req.SrcOrgID != null) item.SrcOrgID = req.SrcOrgID.Trim();
         if (req.SpecCode != null) item.SpecCode = req.SpecCode.Trim();
         if (req.PrdCustomFieldCode != null) item.PrdCustomFieldCode = req.PrdCustomFieldCode.Trim();
+        if (req.ProductionDate != null) item.ProductionDate = req.ProductionDate.Trim();
         if (req.LOTNo != null) item.LOTNo = req.LOTNo.Trim();
+        if (req.BuyDate != null) item.BuyDate = req.BuyDate.Trim();
         if (req.SecretNo != null) item.SecretNo = req.SecretNo.Trim();
         if (req.WarrantyStartDate != null) item.WarrantyStartDate = req.WarrantyStartDate.Trim();
         if (req.WarrantyExpiredDate != null) item.WarrantyExpiredDate = req.WarrantyExpiredDate.Trim();
         if (req.WarrantyDuration.HasValue) item.WarrantyDuration = Math.Max(0, req.WarrantyDuration.Value);
+        if (req.RefNo1 != null) item.RefNo1 = req.RefNo1.Trim();
+        if (req.RefBiz1 != null) item.RefBiz1 = req.RefBiz1.Trim();
+        if (req.RefNo2 != null) item.RefNo2 = req.RefNo2.Trim();
+        if (req.RefBiz2 != null) item.RefBiz2 = req.RefBiz2.Trim();
+        if (req.RefNo3 != null) item.RefNo3 = req.RefNo3.Trim();
+        if (req.RefBiz3 != null) item.RefBiz3 = req.RefBiz3.Trim();
         if (req.Buyer != null) item.Buyer = req.Buyer.Trim();
+        if (req.NetworkProductIDCode != null) item.NetworkProductIDCode = req.NetworkProductIDCode.Trim();
         if (req.ProductIDStatus != null) item.ProductIDStatus = req.ProductIDStatus.Trim();
         if (req.CustomField1 != null) item.CustomField1 = req.CustomField1.Trim();
         if (req.CustomField2 != null) item.CustomField2 = req.CustomField2.Trim();
+        if (req.CustomField3 != null) item.CustomField3 = req.CustomField3.Trim();
+        if (req.CustomField4 != null) item.CustomField4 = req.CustomField4.Trim();
+        if (req.CustomField5 != null) item.CustomField5 = req.CustomField5.Trim();
+        if (req.FlagExist != null) item.FlagExist = req.FlagExist.Trim();
+        if (req.ms_SpecCode != null) item.ms_SpecCode = req.ms_SpecCode.Trim();
+        if (req.ms_SpecName != null) item.ms_SpecName = req.ms_SpecName.Trim();
+        if (req.ms_SpecDesc != null) item.ms_SpecDesc = req.ms_SpecDesc.Trim();
+        if (req.ppidc_PrdCustomFieldCode != null) item.ppidc_PrdCustomFieldCode = req.ppidc_PrdCustomFieldCode.Trim();
+        if (req.ppidc_PrdCustomFieldName != null) item.ppidc_PrdCustomFieldName = req.ppidc_PrdCustomFieldName.Trim();
+        if (req.mm_ModelCode != null) item.mm_ModelCode = req.mm_ModelCode.Trim();
+        if (req.mb_BrandCode != null) item.mb_BrandCode = req.mb_BrandCode.Trim();
+        if (req.mb_BrandName != null) item.mb_BrandName = req.mb_BrandName.Trim();
+        if (req.msp_UnitCode != null) item.msp_UnitCode = req.msp_UnitCode.Trim();
+        if (req.msp_UnitName != null) item.msp_UnitName = req.msp_UnitName.Trim();
+        if (req.ms_CustomField1 != null) item.ms_CustomField1 = req.ms_CustomField1.Trim();
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
         await db.SaveChangesAsync();
@@ -348,6 +414,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
             ObjectType = model.ObjectType?.Trim() ?? "KHACHHANG",
             Qty = model.Qty > 0 ? model.Qty : 1m,
             Remark = model.Remark?.Trim(),
+            motp_ObjectTypeName = model.motp_ObjectTypeName?.Trim(),
             sro_RONo = model.sro_RONo?.Trim(),
             GroupRepairType = model.GroupRepairType?.Trim(),
             GroupRepairTypeName = model.GroupRepairTypeName?.Trim(),
@@ -392,6 +459,8 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
             ObjectType = model.ObjectType?.Trim() ?? "KHACHHANG",
             Qty = model.Qty > 0 ? model.Qty : 1m,
             Remark = model.Remark?.Trim(),
+            motp_ObjectTypeName = model.motp_ObjectTypeName?.Trim(),
+            sropst_GroupRepairType = model.sropst_GroupRepairType?.Trim(),
             GroupRepairType = model.GroupRepairType?.Trim(),
             GroupRepairTypeName = model.GroupRepairTypeName?.Trim()
         };

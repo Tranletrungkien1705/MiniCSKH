@@ -27,9 +27,25 @@ public class ApiProductServiceOrderController(IProductServiceOrderService svc) :
     }
 
     [HttpPost("api/v1/prd-product-id")]
-    public async Task<IActionResult> CreateProductId([FromBody] PrdProductId? r)
+    public async Task<IActionResult> CreateProductId([FromBody] PrdProductIdCreateDto? r)
     {
-        var res = await svc.CreateProductIdAsync(r ?? new PrdProductId(), CurrentUser());
+        var model = r == null ? new PrdProductId() : new PrdProductId
+        {
+            SrcOrgID = r.SrcOrgID, ProductID = r.ProductID ?? "", SpecCode = r.SpecCode ?? "",
+            PrdCustomFieldCode = r.PrdCustomFieldCode, ProductionDate = r.ProductionDate, LOTNo = r.LOTNo,
+            BuyDate = r.BuyDate, SecretNo = r.SecretNo, WarrantyStartDate = r.WarrantyStartDate,
+            WarrantyExpiredDate = r.WarrantyExpiredDate, WarrantyDuration = r.WarrantyDuration,
+            RefNo1 = r.RefNo1, RefBiz1 = r.RefBiz1, RefNo2 = r.RefNo2, RefBiz2 = r.RefBiz2,
+            RefNo3 = r.RefNo3, RefBiz3 = r.RefBiz3, Buyer = r.Buyer, NetworkProductIDCode = r.NetworkProductIDCode,
+            ProductIDStatus = r.ProductIDStatus ?? "ACTIVE",
+            CustomField1 = r.CustomField1, CustomField2 = r.CustomField2, CustomField3 = r.CustomField3,
+            CustomField4 = r.CustomField4, CustomField5 = r.CustomField5, FlagExist = r.FlagExist,
+            ms_SpecCode = r.ms_SpecCode, ms_SpecName = r.ms_SpecName, ms_SpecDesc = r.ms_SpecDesc,
+            ppidc_PrdCustomFieldCode = r.ppidc_PrdCustomFieldCode, ppidc_PrdCustomFieldName = r.ppidc_PrdCustomFieldName,
+            mm_ModelCode = r.mm_ModelCode, mb_BrandCode = r.mb_BrandCode, mb_BrandName = r.mb_BrandName,
+            msp_UnitCode = r.msp_UnitCode, msp_UnitName = r.msp_UnitName, ms_CustomField1 = r.ms_CustomField1
+        };
+        var res = await svc.CreateProductIdAsync(model, CurrentUser());
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -150,4 +166,45 @@ public class ApiProductServiceOrderController(IProductServiceOrderService svc) :
         var res = await svc.DeleteRoServiceAsync(id);
         return res.Ok ? Ok(new { ok = true, message = res.Message }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
+}
+
+public class PrdProductIdCreateDto
+{
+    public string? SrcOrgID { get; set; }
+    public string? ProductID { get; set; }
+    public string? SpecCode { get; set; }
+    public string? PrdCustomFieldCode { get; set; }
+    public string? ProductionDate { get; set; }
+    public string? LOTNo { get; set; }
+    public string? BuyDate { get; set; }
+    public string? SecretNo { get; set; }
+    public string? WarrantyStartDate { get; set; }
+    public string? WarrantyExpiredDate { get; set; }
+    public int WarrantyDuration { get; set; }
+    public string? RefNo1 { get; set; }
+    public string? RefBiz1 { get; set; }
+    public string? RefNo2 { get; set; }
+    public string? RefBiz2 { get; set; }
+    public string? RefNo3 { get; set; }
+    public string? RefBiz3 { get; set; }
+    public string? Buyer { get; set; }
+    public string? NetworkProductIDCode { get; set; }
+    public string? ProductIDStatus { get; set; }
+    public string? CustomField1 { get; set; }
+    public string? CustomField2 { get; set; }
+    public string? CustomField3 { get; set; }
+    public string? CustomField4 { get; set; }
+    public string? CustomField5 { get; set; }
+    public string? FlagExist { get; set; }
+    public string? ms_SpecCode { get; set; }
+    public string? ms_SpecName { get; set; }
+    public string? ms_SpecDesc { get; set; }
+    public string? ppidc_PrdCustomFieldCode { get; set; }
+    public string? ppidc_PrdCustomFieldName { get; set; }
+    public string? mm_ModelCode { get; set; }
+    public string? mb_BrandCode { get; set; }
+    public string? mb_BrandName { get; set; }
+    public string? msp_UnitCode { get; set; }
+    public string? msp_UnitName { get; set; }
+    public string? ms_CustomField1 { get; set; }
 }

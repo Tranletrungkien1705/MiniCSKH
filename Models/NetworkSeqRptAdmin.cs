@@ -144,7 +144,7 @@ public class OsInosOrder : IOrgOwned
     public string? DetailListJson { get; set; }               // OS_Inos_Order.cs:22 (DetailList JSON)
 }
 
-/// <summary>Hóa đơn điện tử liên thông (InvoiceTemp). Port 1:1 <c>OS_Invoice_InvoiceTemp.cs</c>.</summary>
+/// <summary>Hóa đơn điện tử liên thông (InvoiceTemp). Port 1:1 <c>OS_Invoice_InvoiceTemp.cs</c> (93/93 cột).</summary>
 public class OsInvoiceInvoiceTemp : IOrgOwned
 {
     public int Id { get; set; }
@@ -166,11 +166,15 @@ public class OsInvoiceInvoiceTemp : IOrgOwned
     public string? CustomerNNTName { get; set; }              // OS_Invoice_InvoiceTemp.cs:23
     public string? CustomerNNTAddress { get; set; }           // OS_Invoice_InvoiceTemp.cs:24
     public string? CustomerNNTPhone { get; set; }             // OS_Invoice_InvoiceTemp.cs:25
+    public string? CustomerNNTBankName { get; set; }          // OS_Invoice_InvoiceTemp.cs:26
     public string? CustomerNNTEmail { get; set; }             // OS_Invoice_InvoiceTemp.cs:27
+    public string? CustomerNNTAccNo { get; set; }             // OS_Invoice_InvoiceTemp.cs:28
+    public string? CustomerNNTBuyerName { get; set; }         // OS_Invoice_InvoiceTemp.cs:29
     public string? CustomerMST { get; set; }                  // OS_Invoice_InvoiceTemp.cs:30
     public string? TInvoiceCode { get; set; }                 // OS_Invoice_InvoiceTemp.cs:31
     public string? InvoiceNo { get; set; }                    // OS_Invoice_InvoiceTemp.cs:32
     public string? EmailSend { get; set; }                    // OS_Invoice_InvoiceTemp.cs:33
+    public string? InvoiceFileSpec { get; set; }              // OS_Invoice_InvoiceTemp.cs:34
     public string? InvoiceFilePath { get; set; }              // OS_Invoice_InvoiceTemp.cs:35
     public string? InvoicePDFFilePath { get; set; }           // OS_Invoice_InvoiceTemp.cs:36
     public decimal TotalValInvoice { get; set; }              // OS_Invoice_InvoiceTemp.cs:37
@@ -178,9 +182,66 @@ public class OsInvoiceInvoiceTemp : IOrgOwned
     public decimal TotalValPmt { get; set; }                  // OS_Invoice_InvoiceTemp.cs:39
     public string? CreateDTimeUTC { get; set; }               // OS_Invoice_InvoiceTemp.cs:40
     public string? CreateBy { get; set; }                     // OS_Invoice_InvoiceTemp.cs:41
-    public string InvoiceStatus { get; set; } = "PENDING";    // OS_Invoice_InvoiceTemp.cs:71
-    public string? SignStatus { get; set; }                   // OS_Invoice_InvoiceTemp.cs:79
-    public string? Remark { get; set; }                       // OS_Invoice_InvoiceTemp.cs:60
-    public string? LogLUDTimeUTC { get; set; }                // OS_Invoice_InvoiceTemp.cs:75
-    public string? LogLUBy { get; set; }                      // OS_Invoice_InvoiceTemp.cs:76
+    public string? InvoiceNoDTimeUTC { get; set; }            // OS_Invoice_InvoiceTemp.cs:42
+    public string? InvoiceNoBy { get; set; }                  // OS_Invoice_InvoiceTemp.cs:43
+    public string? SignDTimeUTC { get; set; }                 // OS_Invoice_InvoiceTemp.cs:44
+    public string? SignBy { get; set; }                       // OS_Invoice_InvoiceTemp.cs:45
+    public string? ApprDTimeUTC { get; set; }                 // OS_Invoice_InvoiceTemp.cs:46
+    public string? ApprBy { get; set; }                       // OS_Invoice_InvoiceTemp.cs:47
+    public string? CancelDTimeUTC { get; set; }               // OS_Invoice_InvoiceTemp.cs:48
+    public string? CancelBy { get; set; }                     // OS_Invoice_InvoiceTemp.cs:49
+    public string? SendEmailDTimeUTC { get; set; }            // OS_Invoice_InvoiceTemp.cs:50
+    public string? SendEmailBy { get; set; }                  // OS_Invoice_InvoiceTemp.cs:51
+    public string? IssuedDTimeUTC { get; set; }               // OS_Invoice_InvoiceTemp.cs:52
+    public string? IssuedBy { get; set; }                     // OS_Invoice_InvoiceTemp.cs:53
+    public string? AttachedDelFilePath { get; set; }          // OS_Invoice_InvoiceTemp.cs:54
+    public string? DeleteReason { get; set; }                 // OS_Invoice_InvoiceTemp.cs:55
+    public string? DeleteDTimeUTC { get; set; }               // OS_Invoice_InvoiceTemp.cs:56
+    public string? DeleteBy { get; set; }                     // OS_Invoice_InvoiceTemp.cs:57
+    public string? ChangeDTimeUTC { get; set; }               // OS_Invoice_InvoiceTemp.cs:58
+    public string? ChangeBy { get; set; }                     // OS_Invoice_InvoiceTemp.cs:59
+    public string? InvoiceVerifyCQTCode { get; set; }         // OS_Invoice_InvoiceTemp.cs:60
+    public string? CurrencyCode { get; set; }                 // OS_Invoice_InvoiceTemp.cs:61
+    public decimal CurrencyRate { get; set; } = 1m;           // OS_Invoice_InvoiceTemp.cs:62
+    public decimal ValGoodsNotTaxable { get; set; }           // OS_Invoice_InvoiceTemp.cs:63
+    public decimal ValGoodsNotChargeTax { get; set; }         // OS_Invoice_InvoiceTemp.cs:64
+    public decimal ValGoodsVAT5 { get; set; }                 // OS_Invoice_InvoiceTemp.cs:65
+    public decimal ValVAT5 { get; set; }                      // OS_Invoice_InvoiceTemp.cs:66
+    public decimal ValGoodsVAT10 { get; set; }                // OS_Invoice_InvoiceTemp.cs:67
+    public decimal ValVAT10 { get; set; }                     // OS_Invoice_InvoiceTemp.cs:68
+    public string? NNTFullName { get; set; }                  // OS_Invoice_InvoiceTemp.cs:69
+    public string? NNTFullAdress { get; set; }                // OS_Invoice_InvoiceTemp.cs:70
+    public string? NNTPhone { get; set; }                     // OS_Invoice_InvoiceTemp.cs:71
+    public string? NNTFax { get; set; }                       // OS_Invoice_InvoiceTemp.cs:72
+    public string? NNTEmail { get; set; }                     // OS_Invoice_InvoiceTemp.cs:73
+    public string? NNTWebsite { get; set; }                   // OS_Invoice_InvoiceTemp.cs:74
+    public string? NNTAccNo { get; set; }                     // OS_Invoice_InvoiceTemp.cs:75
+    public string? NNTBankName { get; set; }                  // OS_Invoice_InvoiceTemp.cs:76
+    public string? LUDTimeUTC { get; set; }                   // OS_Invoice_InvoiceTemp.cs:77
+    public string? LUBy { get; set; }                         // OS_Invoice_InvoiceTemp.cs:78
+    public string? Remark { get; set; }                       // OS_Invoice_InvoiceTemp.cs:79
+    public string? InvoiceCF1 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:80
+    public string? InvoiceCF2 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:81
+    public string? InvoiceCF3 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:82
+    public string? InvoiceCF4 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:83
+    public string? InvoiceCF5 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:84
+    public string? InvoiceCF6 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:85
+    public string? InvoiceCF7 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:86
+    public string? InvoiceCF8 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:87
+    public string? InvoiceCF9 { get; set; }                   // OS_Invoice_InvoiceTemp.cs:88
+    public string? InvoiceCF10 { get; set; }                  // OS_Invoice_InvoiceTemp.cs:89
+    public string InvoiceStatus { get; set; } = "PENDING";    // OS_Invoice_InvoiceTemp.cs:90
+    public string? FlagChange { get; set; }                   // OS_Invoice_InvoiceTemp.cs:91
+    public string? FlagPushOutSite { get; set; }              // OS_Invoice_InvoiceTemp.cs:92
+    public string? FlagDeleteOutSite { get; set; }            // OS_Invoice_InvoiceTemp.cs:93
+    public string? LogLUDTimeUTC { get; set; }                // OS_Invoice_InvoiceTemp.cs:94
+    public string? LogLUBy { get; set; }                      // OS_Invoice_InvoiceTemp.cs:95
+    public string? OS_DMS_RefNo { get; set; }                 // OS_Invoice_InvoiceTemp.cs:96
+    public string? OS_DMS_RefID { get; set; }                 // OS_Invoice_InvoiceTemp.cs:97
+    public string? SignStatus { get; set; }                   // OS_Invoice_InvoiceTemp.cs:98
+    public string? mpm_PaymentMethodCode { get; set; }        // OS_Invoice_InvoiceTemp.cs:101
+    public string? mpm_PaymentMethodName { get; set; }        // OS_Invoice_InvoiceTemp.cs:102
+    public string? NNTContactName { get; set; }               // OS_Invoice_InvoiceTemp.cs:104
+    public string? NNTProvinceCode { get; set; }              // OS_Invoice_InvoiceTemp.cs:105
+    public string? NNTProvinceName { get; set; }              // OS_Invoice_InvoiceTemp.cs:106
 }

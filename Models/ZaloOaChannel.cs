@@ -78,7 +78,8 @@ public class ZaloOaConfig : IOrgOwned
     public long SrcZaloOaId { get; set; }                     // ZaloOA.cs:11 (Id -> SrcZaloOaId)
     public long SrcOrgID { get; set; }                        // ZaloOA.cs:13 (OrgId -> SrcOrgID)
     public string ZaloId { get; set; } = "";                  // ZaloOA.cs:15 — Zalo OA ID
-    public string? AccessToken { get; set; }                  // ZaloOA.cs:17
+    [JsonIgnore]
+    public string? AccessToken { get; set; }                  // ZaloOA.cs:17 — ẩn khỏi JSON GET
     public string Name { get; set; } = "";                    // ZaloOA.cs:19 — Tên OA
     public string? Image { get; set; }                        // ZaloOA.cs:21
     public string? Detail { get; set; }                       // ZaloOA.cs:23

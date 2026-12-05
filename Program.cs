@@ -76,6 +76,14 @@ builder.Services.AddScoped<IProductServiceOrderService, ProductServiceOrderServi
 builder.Services.AddScoped<ICallCampaignReportService, CallCampaignReportService>(); // cụm port 1:1 Wave 10: Rpt_Call*/Rpt_Campaign*/Rpt_Cpn_*
 builder.Services.AddScoped<IEticketSlaReportService, EticketSlaReportService>(); // cụm port 1:1 Wave 10: Rpt_ET_*/Rpt_Criteria*/Rpt_TicketReceptionStatus
 builder.Services.AddScoped<INetworkSeqRptAdminService, NetworkSeqRptAdminService>(); // cụm port 1:1 Wave 10: MstSv_OrgInNetwork/Sys_User/Seq_Common/RptSv_*/Mst_Country/OS_*
+builder.Services.AddScoped<IEtTicketConfigRatedService, EtTicketConfigRatedService>(); // cụm port 1:1 Wave 11: Config_ViewETColumn/Config_EmailNotiCallNoRecord/ET_TicketRated/ET_TicketRemindWork/Cpn_SurveyTicketGen
+builder.Services.AddScoped<IOmniChannelBizService, OmniChannelBizService>(); // cụm port 1:1 Wave 11: Mst_BizType/BizColumn/ChannelEmailConfig/ChannelSMS/SourceData/ParamSubmissForm*
+builder.Services.AddScoped<IColumnConfigCatalogService, ColumnConfigCatalogService>(); // cụm port 1:1 Wave 11: Mst_CampaignColumnConfig/TicketColumnConfig/ColumnConfigGroup/ContactChannel/SatisfactionRating
+builder.Services.AddScoped<ICustomerContactExtService, CustomerContactExtService>(); // cụm port 1:1 Wave 11: Mst_CustomerPhone/Email/GovID/GroupImages/NNT/DynamicField/Sales/MD_MetaColumn
+builder.Services.AddScoped<IProductCatalogExtService, ProductCatalogExtService>(); // cụm port 1:1 Wave 11: Mst_Model/ProductType/Unit/Spec/SpecPrice/Prd_PrdIDCustomField
+builder.Services.AddScoped<ISysSolutionInosOsService, SysSolutionInosOsService>(); // cụm port 1:1 Wave 11: Sys_Solution/ObjectInModules/UserLicense/AbilityViewCall/OS_Inos_*
+builder.Services.AddScoped<ICcqAgentZaloWebhookService, CcqAgentZaloWebhookService>(); // cụm port 1:1 Wave 11: CCQAgent/Member/Number/Zalo_User/ChatMessage/ZaloWH_Event/Ser_RO/Seq_MsgID
+builder.Services.AddScoped<IExtendedAnalyticsRptService, ExtendedAnalyticsRptService>(); // cụm port 1:1 Wave 11: Rpt_ET_Ticket_Detail/SendOrg/RiskCoordinateOrg/CallWithoutRecordFile/Cpn_*
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

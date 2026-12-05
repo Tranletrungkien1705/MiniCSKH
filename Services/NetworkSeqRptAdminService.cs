@@ -20,17 +20,97 @@ public record OsInosOrderUpdateReq(
     string? PaymentCode = null,
     string? PaymentStatusDesc = null,
     int? Status = null,
+    string? ApproveDTime = null,
     string? Remark = null,
     string? DetailListJson = null);
 
 public record OsInvoiceTempUpdateReq(
+    string? MST = null,
+    string? NetworkID = null,
+    string? RefNo = null,
+    string? FormNo = null,
+    string? Sign = null,
+    string? SourceInvoiceCode = null,
+    string? InvoiceAdjType = null,
+    string? PaymentMethodCode = null,
+    string? InvoiceType2 = null,
+    string? InvoiceDateUTC = null,
+    string? CustomerNNTCode = null,
+    string? CustomerNNTName = null,
+    string? CustomerNNTAddress = null,
+    string? CustomerNNTPhone = null,
+    string? CustomerNNTBankName = null,
+    string? CustomerNNTEmail = null,
+    string? CustomerNNTAccNo = null,
+    string? CustomerNNTBuyerName = null,
+    string? CustomerMST = null,
+    string? TInvoiceCode = null,
     string? InvoiceNo = null,
-    string? InvoiceStatus = null,
-    string? SignStatus = null,
+    string? EmailSend = null,
+    string? InvoiceFileSpec = null,
+    string? InvoiceFilePath = null,
+    string? InvoicePDFFilePath = null,
     decimal? TotalValInvoice = null,
     decimal? TotalValVAT = null,
     decimal? TotalValPmt = null,
-    string? Remark = null);
+    string? InvoiceNoDTimeUTC = null,
+    string? InvoiceNoBy = null,
+    string? SignDTimeUTC = null,
+    string? SignBy = null,
+    string? ApprDTimeUTC = null,
+    string? ApprBy = null,
+    string? CancelDTimeUTC = null,
+    string? CancelBy = null,
+    string? SendEmailDTimeUTC = null,
+    string? SendEmailBy = null,
+    string? IssuedDTimeUTC = null,
+    string? IssuedBy = null,
+    string? AttachedDelFilePath = null,
+    string? DeleteReason = null,
+    string? DeleteDTimeUTC = null,
+    string? DeleteBy = null,
+    string? ChangeDTimeUTC = null,
+    string? ChangeBy = null,
+    string? InvoiceVerifyCQTCode = null,
+    string? CurrencyCode = null,
+    decimal? CurrencyRate = null,
+    decimal? ValGoodsNotTaxable = null,
+    decimal? ValGoodsNotChargeTax = null,
+    decimal? ValGoodsVAT5 = null,
+    decimal? ValVAT5 = null,
+    decimal? ValGoodsVAT10 = null,
+    decimal? ValVAT10 = null,
+    string? NNTFullName = null,
+    string? NNTFullAdress = null,
+    string? NNTPhone = null,
+    string? NNTFax = null,
+    string? NNTEmail = null,
+    string? NNTWebsite = null,
+    string? NNTAccNo = null,
+    string? NNTBankName = null,
+    string? Remark = null,
+    string? InvoiceCF1 = null,
+    string? InvoiceCF2 = null,
+    string? InvoiceCF3 = null,
+    string? InvoiceCF4 = null,
+    string? InvoiceCF5 = null,
+    string? InvoiceCF6 = null,
+    string? InvoiceCF7 = null,
+    string? InvoiceCF8 = null,
+    string? InvoiceCF9 = null,
+    string? InvoiceCF10 = null,
+    string? InvoiceStatus = null,
+    string? FlagChange = null,
+    string? FlagPushOutSite = null,
+    string? FlagDeleteOutSite = null,
+    string? OS_DMS_RefNo = null,
+    string? OS_DMS_RefID = null,
+    string? SignStatus = null,
+    string? mpm_PaymentMethodCode = null,
+    string? mpm_PaymentMethodName = null,
+    string? NNTContactName = null,
+    string? NNTProvinceCode = null,
+    string? NNTProvinceName = null);
 
 public interface INetworkSeqRptAdminService
 {
@@ -352,7 +432,8 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
             PaymentCode = model.PaymentCode.Trim(),
             PaymentStatusDesc = model.PaymentStatusDesc?.Trim() ?? "Chờ thanh toán",
             Status = model.Status,
-            CreateDTime = NowStr(),
+            CreateDTime = model.CreateDTime?.Trim() ?? NowStr(),
+            ApproveDTime = model.ApproveDTime?.Trim(),
             CreateUserId = user,
             Remark = model.Remark?.Trim(),
             DetailListJson = model.DetailListJson
@@ -372,6 +453,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
         if (req.PaymentCode != null) item.PaymentCode = req.PaymentCode.Trim();
         if (req.PaymentStatusDesc != null) item.PaymentStatusDesc = req.PaymentStatusDesc.Trim();
         if (req.Status.HasValue) item.Status = req.Status.Value;
+        if (req.ApproveDTime != null) item.ApproveDTime = req.ApproveDTime.Trim();
         if (req.Remark != null) item.Remark = req.Remark.Trim();
         if (req.DetailListJson != null) item.DetailListJson = req.DetailListJson; // Anti-wipe
         await db.SaveChangesAsync();
@@ -403,21 +485,93 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
             RefNo = model.RefNo?.Trim(),
             FormNo = model.FormNo?.Trim() ?? "1/001",
             Sign = model.Sign?.Trim() ?? "C26TAA",
+            SourceInvoiceCode = model.SourceInvoiceCode?.Trim(),
+            InvoiceAdjType = model.InvoiceAdjType?.Trim(),
+            PaymentMethodCode = model.PaymentMethodCode?.Trim(),
+            InvoiceType2 = model.InvoiceType2?.Trim(),
             InvoiceDateUTC = model.InvoiceDateUTC?.Trim() ?? now,
+            CustomerNNTCode = model.CustomerNNTCode?.Trim(),
             CustomerNNTName = model.CustomerNNTName?.Trim(),
+            CustomerNNTAddress = model.CustomerNNTAddress?.Trim(),
+            CustomerNNTPhone = model.CustomerNNTPhone?.Trim(),
+            CustomerNNTBankName = model.CustomerNNTBankName?.Trim(),
+            CustomerNNTEmail = model.CustomerNNTEmail?.Trim(),
+            CustomerNNTAccNo = model.CustomerNNTAccNo?.Trim(),
+            CustomerNNTBuyerName = model.CustomerNNTBuyerName?.Trim(),
             CustomerMST = model.CustomerMST?.Trim(),
+            TInvoiceCode = model.TInvoiceCode?.Trim(),
             InvoiceNo = model.InvoiceNo?.Trim(),
             EmailSend = model.EmailSend?.Trim(),
+            InvoiceFileSpec = model.InvoiceFileSpec?.Trim(),
+            InvoiceFilePath = model.InvoiceFilePath?.Trim(),
+            InvoicePDFFilePath = model.InvoicePDFFilePath?.Trim(),
             TotalValInvoice = Math.Max(0, model.TotalValInvoice),
             TotalValVAT = Math.Max(0, model.TotalValVAT),
             TotalValPmt = Math.Max(0, model.TotalValPmt),
             CreateDTimeUTC = now,
             CreateBy = user,
-            InvoiceStatus = string.IsNullOrWhiteSpace(model.InvoiceStatus) ? "PENDING" : model.InvoiceStatus.Trim(),
-            SignStatus = model.SignStatus?.Trim() ?? "UNSIGNED",
+            InvoiceNoDTimeUTC = model.InvoiceNoDTimeUTC?.Trim(),
+            InvoiceNoBy = model.InvoiceNoBy?.Trim(),
+            SignDTimeUTC = model.SignDTimeUTC?.Trim(),
+            SignBy = model.SignBy?.Trim(),
+            ApprDTimeUTC = model.ApprDTimeUTC?.Trim(),
+            ApprBy = model.ApprBy?.Trim(),
+            CancelDTimeUTC = model.CancelDTimeUTC?.Trim(),
+            CancelBy = model.CancelBy?.Trim(),
+            SendEmailDTimeUTC = model.SendEmailDTimeUTC?.Trim(),
+            SendEmailBy = model.SendEmailBy?.Trim(),
+            IssuedDTimeUTC = model.IssuedDTimeUTC?.Trim(),
+            IssuedBy = model.IssuedBy?.Trim(),
+            AttachedDelFilePath = model.AttachedDelFilePath?.Trim(),
+            DeleteReason = model.DeleteReason?.Trim(),
+            DeleteDTimeUTC = model.DeleteDTimeUTC?.Trim(),
+            DeleteBy = model.DeleteBy?.Trim(),
+            ChangeDTimeUTC = model.ChangeDTimeUTC?.Trim(),
+            ChangeBy = model.ChangeBy?.Trim(),
+            InvoiceVerifyCQTCode = model.InvoiceVerifyCQTCode?.Trim(),
+            CurrencyCode = model.CurrencyCode?.Trim() ?? "VND",
+            CurrencyRate = model.CurrencyRate > 0 ? model.CurrencyRate : 1m,
+            ValGoodsNotTaxable = model.ValGoodsNotTaxable,
+            ValGoodsNotChargeTax = model.ValGoodsNotChargeTax,
+            ValGoodsVAT5 = model.ValGoodsVAT5,
+            ValVAT5 = model.ValVAT5,
+            ValGoodsVAT10 = model.ValGoodsVAT10,
+            ValVAT10 = model.ValVAT10,
+            NNTFullName = model.NNTFullName?.Trim(),
+            NNTFullAdress = model.NNTFullAdress?.Trim(),
+            NNTPhone = model.NNTPhone?.Trim(),
+            NNTFax = model.NNTFax?.Trim(),
+            NNTEmail = model.NNTEmail?.Trim(),
+            NNTWebsite = model.NNTWebsite?.Trim(),
+            NNTAccNo = model.NNTAccNo?.Trim(),
+            NNTBankName = model.NNTBankName?.Trim(),
+            LUDTimeUTC = now,
+            LUBy = user,
             Remark = model.Remark?.Trim(),
+            InvoiceCF1 = model.InvoiceCF1?.Trim(),
+            InvoiceCF2 = model.InvoiceCF2?.Trim(),
+            InvoiceCF3 = model.InvoiceCF3?.Trim(),
+            InvoiceCF4 = model.InvoiceCF4?.Trim(),
+            InvoiceCF5 = model.InvoiceCF5?.Trim(),
+            InvoiceCF6 = model.InvoiceCF6?.Trim(),
+            InvoiceCF7 = model.InvoiceCF7?.Trim(),
+            InvoiceCF8 = model.InvoiceCF8?.Trim(),
+            InvoiceCF9 = model.InvoiceCF9?.Trim(),
+            InvoiceCF10 = model.InvoiceCF10?.Trim(),
+            InvoiceStatus = string.IsNullOrWhiteSpace(model.InvoiceStatus) ? "PENDING" : model.InvoiceStatus.Trim(),
+            FlagChange = model.FlagChange?.Trim(),
+            FlagPushOutSite = model.FlagPushOutSite?.Trim(),
+            FlagDeleteOutSite = model.FlagDeleteOutSite?.Trim(),
             LogLUDTimeUTC = now,
-            LogLUBy = user
+            LogLUBy = user,
+            OS_DMS_RefNo = model.OS_DMS_RefNo?.Trim(),
+            OS_DMS_RefID = model.OS_DMS_RefID?.Trim(),
+            SignStatus = model.SignStatus?.Trim() ?? "UNSIGNED",
+            mpm_PaymentMethodCode = model.mpm_PaymentMethodCode?.Trim(),
+            mpm_PaymentMethodName = model.mpm_PaymentMethodName?.Trim(),
+            NNTContactName = model.NNTContactName?.Trim(),
+            NNTProvinceCode = model.NNTProvinceCode?.Trim(),
+            NNTProvinceName = model.NNTProvinceName?.Trim()
         };
         db.OsInvoiceInvoiceTemps.Add(row);
         await db.SaveChangesAsync();
@@ -430,14 +584,95 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
         var item = await db.OsInvoiceInvoiceTemps.FirstOrDefaultAsync(x => x.InvoiceCode == code);
         if (item == null) return (false, 404, NetworkSeqRptAdminErr.Inos_OrderService_CreateOrder, $"Không tìm thấy hóa đơn '{code}'.", null);
 
+        if (req.MST != null) item.MST = req.MST.Trim();
+        if (req.NetworkID != null) item.NetworkID = req.NetworkID.Trim();
+        if (req.RefNo != null) item.RefNo = req.RefNo.Trim();
+        if (req.FormNo != null) item.FormNo = req.FormNo.Trim();
+        if (req.Sign != null) item.Sign = req.Sign.Trim();
+        if (req.SourceInvoiceCode != null) item.SourceInvoiceCode = req.SourceInvoiceCode.Trim();
+        if (req.InvoiceAdjType != null) item.InvoiceAdjType = req.InvoiceAdjType.Trim();
+        if (req.PaymentMethodCode != null) item.PaymentMethodCode = req.PaymentMethodCode.Trim();
+        if (req.InvoiceType2 != null) item.InvoiceType2 = req.InvoiceType2.Trim();
+        if (req.InvoiceDateUTC != null) item.InvoiceDateUTC = req.InvoiceDateUTC.Trim();
+        if (req.CustomerNNTCode != null) item.CustomerNNTCode = req.CustomerNNTCode.Trim();
+        if (req.CustomerNNTName != null) item.CustomerNNTName = req.CustomerNNTName.Trim();
+        if (req.CustomerNNTAddress != null) item.CustomerNNTAddress = req.CustomerNNTAddress.Trim();
+        if (req.CustomerNNTPhone != null) item.CustomerNNTPhone = req.CustomerNNTPhone.Trim();
+        if (req.CustomerNNTBankName != null) item.CustomerNNTBankName = req.CustomerNNTBankName.Trim();
+        if (req.CustomerNNTEmail != null) item.CustomerNNTEmail = req.CustomerNNTEmail.Trim();
+        if (req.CustomerNNTAccNo != null) item.CustomerNNTAccNo = req.CustomerNNTAccNo.Trim();
+        if (req.CustomerNNTBuyerName != null) item.CustomerNNTBuyerName = req.CustomerNNTBuyerName.Trim();
+        if (req.CustomerMST != null) item.CustomerMST = req.CustomerMST.Trim();
+        if (req.TInvoiceCode != null) item.TInvoiceCode = req.TInvoiceCode.Trim();
         if (req.InvoiceNo != null) item.InvoiceNo = req.InvoiceNo.Trim();
-        if (req.InvoiceStatus != null) item.InvoiceStatus = req.InvoiceStatus.Trim();
-        if (req.SignStatus != null) item.SignStatus = req.SignStatus.Trim();
+        if (req.EmailSend != null) item.EmailSend = req.EmailSend.Trim();
+        if (req.InvoiceFileSpec != null) item.InvoiceFileSpec = req.InvoiceFileSpec.Trim();
+        if (req.InvoiceFilePath != null) item.InvoiceFilePath = req.InvoiceFilePath.Trim();
+        if (req.InvoicePDFFilePath != null) item.InvoicePDFFilePath = req.InvoicePDFFilePath.Trim();
         if (req.TotalValInvoice.HasValue) item.TotalValInvoice = Math.Max(0, req.TotalValInvoice.Value);
         if (req.TotalValVAT.HasValue) item.TotalValVAT = Math.Max(0, req.TotalValVAT.Value);
         if (req.TotalValPmt.HasValue) item.TotalValPmt = Math.Max(0, req.TotalValPmt.Value);
+        if (req.InvoiceNoDTimeUTC != null) item.InvoiceNoDTimeUTC = req.InvoiceNoDTimeUTC.Trim();
+        if (req.InvoiceNoBy != null) item.InvoiceNoBy = req.InvoiceNoBy.Trim();
+        if (req.SignDTimeUTC != null) item.SignDTimeUTC = req.SignDTimeUTC.Trim();
+        if (req.SignBy != null) item.SignBy = req.SignBy.Trim();
+        if (req.ApprDTimeUTC != null) item.ApprDTimeUTC = req.ApprDTimeUTC.Trim();
+        if (req.ApprBy != null) item.ApprBy = req.ApprBy.Trim();
+        if (req.CancelDTimeUTC != null) item.CancelDTimeUTC = req.CancelDTimeUTC.Trim();
+        if (req.CancelBy != null) item.CancelBy = req.CancelBy.Trim();
+        if (req.SendEmailDTimeUTC != null) item.SendEmailDTimeUTC = req.SendEmailDTimeUTC.Trim();
+        if (req.SendEmailBy != null) item.SendEmailBy = req.SendEmailBy.Trim();
+        if (req.IssuedDTimeUTC != null) item.IssuedDTimeUTC = req.IssuedDTimeUTC.Trim();
+        if (req.IssuedBy != null) item.IssuedBy = req.IssuedBy.Trim();
+        if (req.AttachedDelFilePath != null) item.AttachedDelFilePath = req.AttachedDelFilePath.Trim();
+        if (req.DeleteReason != null) item.DeleteReason = req.DeleteReason.Trim();
+        if (req.DeleteDTimeUTC != null) item.DeleteDTimeUTC = req.DeleteDTimeUTC.Trim();
+        if (req.DeleteBy != null) item.DeleteBy = req.DeleteBy.Trim();
+        if (req.ChangeDTimeUTC != null) item.ChangeDTimeUTC = req.ChangeDTimeUTC.Trim();
+        if (req.ChangeBy != null) item.ChangeBy = req.ChangeBy.Trim();
+        if (req.InvoiceVerifyCQTCode != null) item.InvoiceVerifyCQTCode = req.InvoiceVerifyCQTCode.Trim();
+        if (req.CurrencyCode != null) item.CurrencyCode = req.CurrencyCode.Trim();
+        if (req.CurrencyRate.HasValue) item.CurrencyRate = req.CurrencyRate.Value;
+        if (req.ValGoodsNotTaxable.HasValue) item.ValGoodsNotTaxable = req.ValGoodsNotTaxable.Value;
+        if (req.ValGoodsNotChargeTax.HasValue) item.ValGoodsNotChargeTax = req.ValGoodsNotChargeTax.Value;
+        if (req.ValGoodsVAT5.HasValue) item.ValGoodsVAT5 = req.ValGoodsVAT5.Value;
+        if (req.ValVAT5.HasValue) item.ValVAT5 = req.ValVAT5.Value;
+        if (req.ValGoodsVAT10.HasValue) item.ValGoodsVAT10 = req.ValGoodsVAT10.Value;
+        if (req.ValVAT10.HasValue) item.ValVAT10 = req.ValVAT10.Value;
+        if (req.NNTFullName != null) item.NNTFullName = req.NNTFullName.Trim();
+        if (req.NNTFullAdress != null) item.NNTFullAdress = req.NNTFullAdress.Trim();
+        if (req.NNTPhone != null) item.NNTPhone = req.NNTPhone.Trim();
+        if (req.NNTFax != null) item.NNTFax = req.NNTFax.Trim();
+        if (req.NNTEmail != null) item.NNTEmail = req.NNTEmail.Trim();
+        if (req.NNTWebsite != null) item.NNTWebsite = req.NNTWebsite.Trim();
+        if (req.NNTAccNo != null) item.NNTAccNo = req.NNTAccNo.Trim();
+        if (req.NNTBankName != null) item.NNTBankName = req.NNTBankName.Trim();
         if (req.Remark != null) item.Remark = req.Remark.Trim();
-        item.LogLUDTimeUTC = NowStr();
+        if (req.InvoiceCF1 != null) item.InvoiceCF1 = req.InvoiceCF1.Trim();
+        if (req.InvoiceCF2 != null) item.InvoiceCF2 = req.InvoiceCF2.Trim();
+        if (req.InvoiceCF3 != null) item.InvoiceCF3 = req.InvoiceCF3.Trim();
+        if (req.InvoiceCF4 != null) item.InvoiceCF4 = req.InvoiceCF4.Trim();
+        if (req.InvoiceCF5 != null) item.InvoiceCF5 = req.InvoiceCF5.Trim();
+        if (req.InvoiceCF6 != null) item.InvoiceCF6 = req.InvoiceCF6.Trim();
+        if (req.InvoiceCF7 != null) item.InvoiceCF7 = req.InvoiceCF7.Trim();
+        if (req.InvoiceCF8 != null) item.InvoiceCF8 = req.InvoiceCF8.Trim();
+        if (req.InvoiceCF9 != null) item.InvoiceCF9 = req.InvoiceCF9.Trim();
+        if (req.InvoiceCF10 != null) item.InvoiceCF10 = req.InvoiceCF10.Trim();
+        if (req.InvoiceStatus != null) item.InvoiceStatus = req.InvoiceStatus.Trim();
+        if (req.FlagChange != null) item.FlagChange = req.FlagChange.Trim();
+        if (req.FlagPushOutSite != null) item.FlagPushOutSite = req.FlagPushOutSite.Trim();
+        if (req.FlagDeleteOutSite != null) item.FlagDeleteOutSite = req.FlagDeleteOutSite.Trim();
+        if (req.OS_DMS_RefNo != null) item.OS_DMS_RefNo = req.OS_DMS_RefNo.Trim();
+        if (req.OS_DMS_RefID != null) item.OS_DMS_RefID = req.OS_DMS_RefID.Trim();
+        if (req.SignStatus != null) item.SignStatus = req.SignStatus.Trim();
+        if (req.mpm_PaymentMethodCode != null) item.mpm_PaymentMethodCode = req.mpm_PaymentMethodCode.Trim();
+        if (req.mpm_PaymentMethodName != null) item.mpm_PaymentMethodName = req.mpm_PaymentMethodName.Trim();
+        if (req.NNTContactName != null) item.NNTContactName = req.NNTContactName.Trim();
+        if (req.NNTProvinceCode != null) item.NNTProvinceCode = req.NNTProvinceCode.Trim();
+        if (req.NNTProvinceName != null) item.NNTProvinceName = req.NNTProvinceName.Trim();
+        item.LUDTimeUTC = NowStr();
+        item.LUBy = user;
+        item.LogLUDTimeUTC = item.LUDTimeUTC;
         item.LogLUBy = user;
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật hóa đơn '{code}'.", item);

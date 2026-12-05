@@ -60,9 +60,20 @@ public class ApiZaloOaChannelController(IZaloOaChannelService svc) : ControllerB
         Ok(new { items = await svc.ListZaloOaConfigsAsync(zaloId) });
 
     [HttpPost("api/v1/zalo-oa")]
-    public async Task<IActionResult> CreateZaloOaConfig([FromBody] ZaloOaConfig? r)
+    public async Task<IActionResult> CreateZaloOaConfig([FromBody] ZaloOaConfigCreateDto? r)
     {
-        var res = await svc.CreateZaloOaConfigAsync(r ?? new ZaloOaConfig());
+        var model = r == null ? new ZaloOaConfig() : new ZaloOaConfig
+        {
+            SrcZaloOaId = r.SrcZaloOaId,
+            SrcOrgID = r.SrcOrgID,
+            ZaloId = r.ZaloId ?? "",
+            AccessToken = r.AccessToken,
+            Name = r.Name ?? "",
+            Image = r.Image,
+            Detail = r.Detail,
+            IsActive = r.IsActive
+        };
+        var res = await svc.CreateZaloOaConfigAsync(model);
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -115,4 +126,16 @@ public class ApiZaloOaChannelController(IZaloOaChannelService svc) : ControllerB
         var res = await svc.UpsertImageConfigAsync(r ?? new MstImagePrivateConfig());
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
+}
+
+public class ZaloOaConfigCreateDto
+{
+    public long SrcZaloOaId { get; set; }
+    public long SrcOrgID { get; set; }
+    public string? ZaloId { get; set; }
+    public string? AccessToken { get; set; }
+    public string? Name { get; set; }
+    public string? Image { get; set; }
+    public string? Detail { get; set; }
+    public bool IsActive { get; set; } = true;
 }

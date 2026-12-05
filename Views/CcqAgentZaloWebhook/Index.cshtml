@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Agent Tổng đài, Zalo Chat/Webhook & Ser_RO";
+    var curEvt = ViewBag.EventName as string;
+    var curKw = ViewBag.Keyword as string;
+    var agents = ViewBag.CcqAgents as List<CcqAgent> ?? [];
+    var members = ViewBag.CcqMembers as List<CcqMember> ?? [];
+    var numbers = ViewBag.CcqNumbers as List<CcqNumber> ?? [];
+    var zUsers = ViewBag.ZaloUsers as List<ZaloUser> ?? [];
+    var msgs = ViewBag.ZaloMessages as List<ZaloChatMessage> ?? [];
+    int total = ViewBag.MsgTotal is int t ? t : msgs.Count;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int ps ? ps : 10;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+    var whEvents = ViewBag.WhEvents as List<ZaloWhEvent> ?? [];
+    var ros = ViewBag.SerRos as List<SerRo> ?? [];
+    var seqMsgs = ViewBag.SeqMsgIds as List<SeqMsgId> ?? [];
+}
+@* port 1:1 CCQueue.cshtml — CCQAgent / CCQMember / CCQNumber / Zalo_User / Zalo_ChatMessage / ZaloWH_Event / Ser_RO / Seq_MsgID *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-broadcast-pin me-2"></i>Agent Tổng đài, Zalo Chat/Webhook &amp; Ser_RO
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 CCQueue.cshtml — CCQAgent / CCQMember / CCQNumber / Zalo_User / Zalo_ChatMessage / ZaloWH_Event / Ser_RO / Seq_MsgID)</span></h1>
+        <small class="text-muted">@agents.Count agent · @members.Count member · @numbers.Count đầu số · @zUsers.Count Zalo user · @total tin nhắn · @whEvents.Count webhook · @ros.Count RO</small>
+    </div>
+</div>
+
+<form method="get" action="/CcqAgentZaloWebhook/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Webhook event_name (=)</label><input name="eventName" value="@curEvt" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-6"><label class="form-label small mb-1">Từ khóa (Agent / Zalo)</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CcqAgentZaloWebhook/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Agent Tổng đài iGoss (CCQAgent)</h6>
+            <form method="post" action="/CcqAgentZaloWebhook/CreateAgent" class="row g-2 mb-2 align-items-center">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="Name" class="form-control form-control-sm" placeholder="Tên Agent *" required /></div>
+                <div class="col-3"><input name="PhoneNumber" class="form-control form-control-sm" placeholder="SĐT" /></div>
+                <div class="col-3"><div class="form-check"><input type="checkbox" name="AllowCallout" value="true" class="form-check-input" id="chkCallout" checked /><input type="hidden" name="AllowCallout" value="false" /><label class="form-check-label small" for="chkCallout">Callout</label></div></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var a in agents) { <div class="small py-1 border-top"><span class="fw-semibold">@a.Name</span> (Ext: @a.ExtId · SĐT: @a.PhoneNumber)</div> }
+            @foreach (var n in numbers) { <div class="small py-1 border-top text-muted font-monospace">[Đầu số] @n.NumberId — @n.Description</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Seq_MsgID &amp; Lệnh sửa chữa (Ser_RO)</h6>
+            <form method="post" action="/CcqAgentZaloWebhook/NextMsgId" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-8"><input name="msgPrefix" class="form-control form-control-sm font-monospace" placeholder="MsgPrefix (MSG) *" required /></div>
+                <div class="col-4"><button class="btn btn-outline-primary btn-sm w-100">Sinh MsgID</button></div>
+            </form>
+            @foreach (var sm in seqMsgs) { <div class="small py-1 border-top font-monospace">@sm.MsgPrefix: @sm.LastMsgId</div> }
+            @foreach (var ro in ros) { <div class="small py-1 border-top text-muted">[RO] @ro.RONoSys (@ro.PlateNoSys) — @ro.ROStatus</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Hội thoại Zalo (Zalo_ChatMessage)</h6>
+            @foreach (var m in msgs) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@m.message_id</span> (@m.from_display_name): @m.message</div> }
+            @if (totalPages > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total tin nhắn)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { eventName = curEvt, keyword = curKw, page = page - 1 })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { eventName = curEvt, keyword = curKw, page = page + 1 })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Sự kiện Webhook (ZaloWH_Event) &amp; Zalo User</h6>
+            @foreach (var e in whEvents) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@e.event_name</span> (OA: @e.oa_id) — @e.message_text</div> }
+            @foreach (var u in zUsers) { <div class="small py-1 border-top text-muted">[User] @u.user_id — @u.display_name</div> }
+        </div>
+    </div>
+</div>
