@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "MD Screen, ET MetaColumn & View Group";
+    var curDt = ViewBag.ColDataType as string;
+    var curTpl = ViewBag.ScrTplCodeSys as string;
+    var curKw = ViewBag.Keyword as string;
+    var tpls = ViewBag.ScreenTemplates as List<MdMetaScreenTemplate> ?? [];
+    var grps = ViewBag.ColGroups as List<MdMetaColGroup> ?? [];
+    var cols = ViewBag.EtMetaColumns as List<EtMetaColumn> ?? [];
+    var maps = ViewBag.CtmMaps as List<CtmMapMetaColumnCtmColumn> ?? [];
+    var gvs = ViewBag.GroupViews as List<ViewGroupView> ?? [];
+    var cvs = ViewBag.ColumnViews as List<ViewColumnView> ?? [];
+    var cig = ViewBag.ColumnInGroups as List<ViewColumnInGroup> ?? [];
+    int total = ViewBag.ColTotal is int t ? t : cols.Count;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int ps ? ps : 10;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+}
+@* port 1:1 MD_MetaScreenTemplate.cshtml — MD_MetaScreenTemplate / MD_MetaColGroup / ET_MetaColumn / CtmMap_MetaColumnCtmColumn / View_GroupView / View_ColumnView / View_ColumnInGroup *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-window-plus me-2"></i>MD Screen, ET MetaColumn &amp; View Group
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 MD_MetaScreenTemplate.cshtml — MD_MetaScreenTemplate / MD_MetaColGroup / ET_MetaColumn / CtmMap_MetaColumnCtmColumn / View_GroupView / View_ColumnView / View_ColumnInGroup)</span></h1>
+        <small class="text-muted">@tpls.Count MD templates · @grps.Count nhóm cột · @total ET columns · @maps.Count mappings · @gvs.Count group views</small>
+    </div>
+</div>
+
+<form method="get" action="/MdScreenMetaExt/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">ColDataType (=)</label><input name="colDataType" value="@curDt" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">ScrTplCodeSys (=)</label><input name="scrTplCodeSys" value="@curTpl" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/MdScreenMetaExt/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">MD Screen Template &amp; Nhóm cột (MD_MetaScreenTemplate / MD_MetaColGroup)</h6>
+            <form method="post" action="/MdScreenMetaExt/CreateScreenTemplate" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="ScrTplCodeSys" class="form-control form-control-sm font-monospace" placeholder="ScrTplCodeSys *" required /></div>
+                <div class="col-6"><input name="ScrTplName" class="form-control form-control-sm" placeholder="Tên template *" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var s in tpls) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@s.ScrTplCodeSys</span> — @s.ScrTplName (@s.SolutionCode)</div> }
+            @foreach (var g in grps) { <div class="small py-1 border-top text-muted">[@g.ScrTplCodeSys] <span class="font-monospace">@g.ColGrpCodeSys</span> — @g.ColGrpName</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Nhóm hiển thị (View_GroupView / ColumnView / ColumnInGroup)</h6>
+            @foreach (var gv in gvs) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@gv.GroupViewCode</span> — @gv.GroupViewName</div> }
+            @foreach (var cv in cvs) { <div class="small py-1 border-top text-muted"><span class="font-monospace">@cv.ColumnViewCode</span> — @cv.ColumnViewName</div> }
+            @foreach (var cg in cig) { <div class="small py-1 border-top text-muted font-monospace">@cg.GroupViewCode -> @cg.ColumnViewCode</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Cấu hình cột động eTicket (ET_MetaColumn)</h6>
+            <form method="post" action="/MdScreenMetaExt/CreateEtMetaColumn" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="TicketColCfgCodeSys" class="form-control form-control-sm font-monospace" placeholder="TicketColCfgCodeSys *" required /></div>
+                <div class="col-3"><input name="ColDataType" class="form-control form-control-sm font-monospace" placeholder="TEXT" value="TEXT" /></div>
+                <div class="col-3"><input name="ColCaption" class="form-control form-control-sm" placeholder="Nhãn cột *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var c in cols) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@c.TicketColCfgCodeSys</span> (@c.ColDataType) — @c.ColCaption</div> }
+            @if (totalPages > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total cột)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { colDataType = curDt, scrTplCodeSys = curTpl, keyword = curKw, page = page - 1 })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { colDataType = curDt, scrTplCodeSys = curTpl, keyword = curKw, page = page + 1 })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Ánh xạ cột KH (CtmMap_MetaColumnCtmColumn)</h6>
+            @foreach (var m in maps) { <div class="small py-1 border-top font-monospace">@m.ColCodeSys -> @m.CtmCol</div> }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Webhook Supplier, ElasticSearch & OmniSend";
+    var curCat = ViewBag.CategoryCode as string;
+    var curSend = ViewBag.SendType as string;
+    var curKw = ViewBag.Keyword as string;
+    var whCalls = ViewBag.WhCalls as List<WhCallSupplierLog> ?? [];
+    var whMails = ViewBag.WhMails as List<WhMailSupplierLog> ?? [];
+    var elts = ViewBag.EltsPosts as List<EltsKbPostIndex> ?? [];
+    var sends = ViewBag.OmniSends as List<OmniSendLog> ?? [];
+    int total = ViewBag.EltsTotal is int t ? t : elts.Count;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int ps ? ps : 10;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+}
+@* port 1:1 WHCallSupplier.cshtml — WHCallSupplier / WHMailSupplier / ELTS_KB_Post / ETTicketSend *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-cloud-arrow-up me-2"></i>Webhook Supplier, ElasticSearch &amp; OmniSend
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 WHCallSupplier.cshtml — WHCallSupplier / WHMailSupplier / ELTS_KB_Post / ETTicketSend)</span></h1>
+        <small class="text-muted">@whCalls.Count WH Call · @whMails.Count WH Mail · @total chỉ mục ELTS KB · @sends.Count log gửi Omni</small>
+    </div>
+</div>
+
+<form method="get" action="/WebhookOmniSendExt/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">CategoryCode (=)</label><input name="categoryCode" value="@curCat" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">SendType (=)</label><input name="sendType" value="@curSend" class="form-control form-control-sm font-monospace" placeholder="EMAIL / ZNS" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/WebhookOmniSendExt/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Chỉ mục ElasticSearch KB (QueSyncKBPost / ElasticSearch)</h6>
+            <form method="post" action="/WebhookOmniSendExt/SyncEltsKbPost" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="PostCode" class="form-control form-control-sm font-monospace" placeholder="PostCode *" required /></div>
+                <div class="col-6"><input name="Title" class="form-control form-control-sm" placeholder="Tiêu đề bài viết *" required /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Sync</button></div>
+            </form>
+            @foreach (var e in elts) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@e.PostCode</span> — @e.Title [@e.SyncStatus]</div> }
+            @if (totalPages > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total chỉ mục)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { categoryCode = curCat, sendType = curSend, keyword = curKw, page = page - 1 })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { categoryCode = curCat, sendType = curSend, keyword = curKw, page = page + 1 })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Gửi tin đa kênh eTicket (ETTicketSend)</h6>
+            <form method="post" action="/WebhookOmniSendExt/SendOmni" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="SendType" class="form-control form-control-sm font-monospace" value="EMAIL" /></div>
+                <div class="col-3"><input name="TicketID" class="form-control form-control-sm font-monospace" placeholder="TicketID *" required /></div>
+                <div class="col-4"><input name="Recipient" class="form-control form-control-sm" placeholder="Người nhận *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">Gửi</button></div>
+            </form>
+            @foreach (var s in sends) { <div class="small py-1 border-top">[@s.SendType] <span class="font-monospace fw-semibold">@s.TicketID</span> -> @s.Recipient (@s.Status)</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Webhook Tổng đài (WHCallSupplier)</h6>
+            @foreach (var c in whCalls) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@c.CallId</span> (@c.SupplierCode / @c.EventType) — @c.FromNumber -> @c.ToNumber [@c.Status]</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Webhook Email (WHMailSupplier)</h6>
+            @foreach (var m in whMails) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@m.TicketID</span> — @m.FromEmail: @m.Subject [@m.Status]</div> }
+        </div>
+    </div>
+</div>

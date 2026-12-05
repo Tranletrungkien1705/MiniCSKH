@@ -84,6 +84,14 @@ builder.Services.AddScoped<IProductCatalogExtService, ProductCatalogExtService>(
 builder.Services.AddScoped<ISysSolutionInosOsService, SysSolutionInosOsService>(); // cụm port 1:1 Wave 11: Sys_Solution/ObjectInModules/UserLicense/AbilityViewCall/OS_Inos_*
 builder.Services.AddScoped<ICcqAgentZaloWebhookService, CcqAgentZaloWebhookService>(); // cụm port 1:1 Wave 11: CCQAgent/Member/Number/Zalo_User/ChatMessage/ZaloWH_Event/Ser_RO/Seq_MsgID
 builder.Services.AddScoped<IExtendedAnalyticsRptService, ExtendedAnalyticsRptService>(); // cụm port 1:1 Wave 11: Rpt_ET_Ticket_Detail/SendOrg/RiskCoordinateOrg/CallWithoutRecordFile/Cpn_*
+builder.Services.AddScoped<IOsMstSvUserBrandService, OsMstSvUserBrandService>(); // cụm port 1:1 Wave 12: OS_MstSvPrdCenter/TVAN SysUser & OS_PrdCenter_Mst_Brand
+builder.Services.AddScoped<IPrdSpecMediaCatalogService, PrdSpecMediaCatalogService>(); // cụm port 1:1 Wave 12: Mst_SpecType1/2, SpecImage/Files, ProductGroup, Attribute
+builder.Services.AddScoped<IMdScreenMetaExtService, MdScreenMetaExtService>(); // cụm port 1:1 Wave 12: MD_MetaScreenTemplate/ColGroup, ET_MetaColumn, CtmMap, View_*
+builder.Services.AddScoped<IRptSvUserCksAgentService, RptSvUserCksAgentService>(); // cụm port 1:1 Wave 12: RptSv_Sys_User/Access, Sys_UserCKS, Mst_Agent, Mst_CustomerNNTType
+builder.Services.AddScoped<IInvoiceTempPaymentExtService, InvoiceTempPaymentExtService>(); // cụm port 1:1 Wave 12: OS_Invoice_InvoiceTempDtl, TempGroup, CustomField, Mst_Template, Payment*
+builder.Services.AddScoped<ICampaignCreditRptExtService, CampaignCreditRptExtService>(); // cụm port 1:1 Wave 12: Rpt_Cpn_CampaignSummaryCampaignStatus, CriteriaCreditFund*, RptMissedCalls, RptTicketTypeSynthesis
+builder.Services.AddScoped<ISoundImprvCatalogCallService, SoundImprvCatalogCallService>(); // cụm port 1:1 Wave 12: Mst_SLAWorkDay, Mst_SvImprvItem*, iGoss/OrgCall
+builder.Services.AddScoped<IWebhookOmniSendExtService, WebhookOmniSendExtService>(); // cụm port 1:1 Wave 12: WHCallSupplier, WHMailSupplier, ELTS KB_Post, OmniSendLog
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

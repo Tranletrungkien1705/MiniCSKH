@@ -334,6 +334,9 @@ public static class Seeder
 
         // Dữ liệu mồi Wave 11 (8 cụm mở rộng 57 bảng)
         await SeedWave11Async(db);
+
+        // Dữ liệu mồi Wave 12 (8 cụm chốt 100% 2023.8A.SkyCS — 43 bảng)
+        await SeedWave12Async(db);
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -2568,6 +2571,119 @@ public static class Seeder
         await db.SaveChangesAsync();
     }
 
+    private static async Task SeedWave12Async(AppDbContext db)
+    {
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+
+        // Cụm 1: OsMstSvUserBrand
+        if (!await db.OsMstSvPrdCenterUsers.AnyAsync())
+            db.OsMstSvPrdCenterUsers.Add(new OsMstSvPrdCenterUser { UserCode = "prd_admin@cskh.vn", UserName = "Quản trị PrdCenter", UserEmail = "prd_admin@cskh.vn", CreateDTimeUTC = nowStr, EffDTimeUTC = nowStr, FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.OsMstSvTvanUsers.AnyAsync())
+            db.OsMstSvTvanUsers.Add(new OsMstSvTvanUser { UserCode = "tvan_admin@cskh.vn", UserName = "Quản trị TVAN", NetworkID = "NW_DEFAULT", UserEmail = "tvan_admin@cskh.vn", CreateDTimeUTC = nowStr, EffDTimeUTC = nowStr, FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.OsPrdCenterMstBrands.AnyAsync())
+            db.OsPrdCenterMstBrands.Add(new OsPrdCenterMstBrand { SrcOrgID = "ORG_DEFAULT", BrandCode = "OS_IDOCNET", NetworkID = "NW_DEFAULT", BrandName = "idocNet Solution", NetworkBrandCode = "IDOCNET", Remark = "Thương hiệu chuẩn ProductCenter", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+        // Cụm 2: PrdSpecMediaCatalog
+        if (!await db.MstSpecType1s.AnyAsync())
+            db.MstSpecType1s.Add(new MstSpecType1 { SrcOrgID = "ORG_DEFAULT", SpecType1 = "SAAS", NetworkID = "NW_DEFAULT", SpecType1Name = "Phần mềm SaaS", Remark = "Phân loại cấp 1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstSpecType2s.AnyAsync())
+            db.MstSpecType2s.Add(new MstSpecType2 { SrcOrgID = "ORG_DEFAULT", SpecType2 = "CSKH", NetworkID = "NW_DEFAULT", SpecType2Name = "Giải pháp CSKH", Remark = "Phân loại cấp 2", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstSpecImages.AnyAsync())
+            db.MstSpecImages.Add(new MstSpecImage { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecImagePath = "/assets/spec-pro.png", SpecImageName = "spec-pro.png", SpecImageDesc = "Ảnh gói SkyCS Pro", FlagPrimaryImage = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstSpecFiles.AnyAsync())
+            db.MstSpecFiles.Add(new MstSpecFile { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecFilePath = "/assets/spec-pro-guide.pdf", SpecFileName = "spec-pro-guide.pdf", SpecFileDesc = "Tài liệu hướng dẫn", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstProductGroups.AnyAsync())
+            db.MstProductGroups.Add(new MstProductGroup { SrcOrgID = "ORG_DEFAULT", ProductGrpCode = "GRP_CLOUD", NetworkID = "NW_DEFAULT", ProductGrpBUCode = "BU01", ProductGrpBUPattern = "BU01.", ProductGrpName = "Nhóm sản phẩm Cloud", ProductGrpLevel = 1, FlagActive = "1" });
+        if (!await db.MstAttributes.AnyAsync())
+            db.MstAttributes.Add(new MstAttribute { NetworkID = "NW_DEFAULT", AttributeCode = "ATTR_CHANNEL", AttributeName = "Số kênh tích hợp", FlagActive = "1" });
+        if (!await db.PrdAttributes.AnyAsync())
+            db.PrdAttributes.Add(new PrdAttribute { ProductCode = "SPEC_SKYCS_PRO", AttributeCode = "ATTR_CHANNEL", AttributeValue = "Voice,Zalo,Email,Facebook" });
+
+        // Cụm 3: MdScreenMetaExt
+        if (!await db.MdMetaScreenTemplates.AnyAsync())
+            db.MdMetaScreenTemplates.Add(new MdMetaScreenTemplate { SrcOrgID = "ORG_DEFAULT", ScrTplCodeSys = "MD_SCR_CTM", SolutionCode = "SKYCS", NetworkID = "NW_DEFAULT", ScrTplCode = "CTM_DEFAULT", ScrTplName = "Màn hình Khách hàng MD", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MdMetaColGroups.AnyAsync())
+            db.MdMetaColGroups.Add(new MdMetaColGroup { SrcOrgID = "ORG_DEFAULT", ColGrpCodeSys = "MD_GRP_BASIC", NetworkID = "NW_DEFAULT", ScrTplCodeSys = "MD_SCR_CTM", ColGrpCode = "BASIC", ColGrpName = "Thông tin chung", OrderIdx = 1, FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.EtMetaColumns.AnyAsync())
+            db.EtMetaColumns.Add(new EtMetaColumn { SrcOrgID = "ORG_DEFAULT", TicketColCfgCodeSys = "ET_COL_CHANNEL", NetworkID = "NW_DEFAULT", ColCode = "ChannelCode", ColDataType = "TEXT", ColCaption = "Kênh tiếp nhận", DTimeUsed = nowStr, FlagIsColDynamic = "1", FlagExportExcel = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.CtmMapMetaColumnCtmColumns.AnyAsync())
+            db.CtmMapMetaColumnCtmColumns.Add(new CtmMapMetaColumnCtmColumn { SrcOrgID = "ORG_DEFAULT", ColCodeSys = "ET_COL_CHANNEL", CtmCol = "CustomerSourceCode", NetworkID = "NW_DEFAULT", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.ViewGroupViews.AnyAsync())
+            db.ViewGroupViews.Add(new ViewGroupView { GroupViewCode = "GV_TICKET_MAIN", NetworkID = "NW_DEFAULT", GroupViewName = "Nhóm cột eTicket chính", Remark = "Hiển thị mặc định", FlagActive = "1" });
+        if (!await db.ViewColumnViews.AnyAsync())
+            db.ViewColumnViews.Add(new ViewColumnView { ColumnViewCode = "CV_TICKET_ID", NetworkID = "NW_DEFAULT", ColumnViewName = "Mã phiếu", Remark = "Cột khóa", FlagActive = "1" });
+        if (!await db.ViewColumnInGroups.AnyAsync())
+            db.ViewColumnInGroups.Add(new ViewColumnInGroup { GroupViewCode = "GV_TICKET_MAIN", NetworkID = "NW_DEFAULT", ColumnViewCode = "CV_TICKET_ID", Remark = "Thứ tự 1", FlagActive = "1" });
+
+        // Cụm 4: RptSvUserCksAgent
+        if (!await db.RptSvSysUsers.AnyAsync())
+            db.RptSvSysUsers.Add(new RptSvSysUser { UserCode = "rpt_admin@cskh.vn", NetworkID = "NW_DEFAULT", DLCode = "DL_HN01", UserName = "Quản trị Báo cáo", PhoneNo = "0901000222", UserID = "U_RPT_01", FlagSysAdmin = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.RptSvSysAccesses.AnyAsync())
+            db.RptSvSysAccesses.Add(new RptSvSysAccess { GroupCode = "GRP_ADMIN", ObjectCode = "RPT_ET_DETAIL" });
+        if (!await db.SysUserCkses.AnyAsync())
+            db.SysUserCkses.Add(new SysUserCks { UserCode = "admin@cskh.vn", CANumber = "CA-5402-998811", CAOrg = "Viettel-CA", CAEffDTimeUTCStart = "2026-01-01 00:00:00", CAEffDTimeUTCEnd = "2028-01-01 00:00:00", FlagActive = "1" });
+        if (!await db.MstAgents.AnyAsync())
+            db.MstAgents.Add(new MstAgent { AgentCode = "AG_HN01", NetworkID = "NW_DEFAULT", ProvinceCode = "01", DistrictCode = "001", AgentName = "Đại lý CSKH Hoàn Kiếm", AgentAddress = "25 Lý Thường Kiệt, Hà Nội", FlagActive = "1" });
+        if (!await db.MstCustomerNntTypes.AnyAsync())
+            db.MstCustomerNntTypes.Add(new MstCustomerNntType { CustomerNNTType = "DN_SME", NetworkID = "NW_DEFAULT", CustomerNNTTypeName = "Doanh nghiệp vừa & nhỏ", Remark = "Phân loại NNT", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+
+        // Cụm 5: InvoiceTempPaymentExt
+        if (!await db.OsInvoiceInvoiceTempDtls.AnyAsync())
+            db.OsInvoiceInvoiceTempDtls.Add(new OsInvoiceInvoiceTempDtl { InvoiceCode = "INV_DEMO_01", Idx = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecName = "Gói SkyCS Pro 12 tháng", ProductID = "PRD_01", ProductName = "SkyCS Pro", VATRateCode = "VAT10", VATRate = 10m, UnitCode = "GOI", UnitName = "Gói", UnitPrice = 5000000m, Qty = 1m, ValInvoice = 5000000m, ValTax = 500000m, DiscountRate = 0m, ValDiscount = 0m, InvoiceDtlStatus = "ACTIVE", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.InvoiceTempGroups.AnyAsync())
+            db.InvoiceTempGroups.Add(new InvoiceTempGroup { InvoiceTGroupCode = "TGRP_GTGT", NetworkID = "NW_DEFAULT", MST = "0101234567", VATType = "GTGT", InvoiceTGroupName = "Nhóm mẫu HĐ GTGT", Spec_Prd_Type = "SAAS", FlagActive = "1" });
+        if (!await db.InvoiceCustomFields.AnyAsync())
+            db.InvoiceCustomFields.Add(new InvoiceCustomField { InvoiceCustomFieldCode = "ICF_HOPDONG", SrcOrgID = "ORG_DEFAULT", NetworkID = "NW_DEFAULT", InvoiceCustomFieldName = "Số hợp đồng", DBPhysicalType = "nvarchar", FlagActive = "1" });
+        if (!await db.InvoiceDtlCustomFields.AnyAsync())
+            db.InvoiceDtlCustomFields.Add(new InvoiceDtlCustomField { InvoiceDtlCustomFieldCode = "IDCF_SERIAL", SrcOrgID = "ORG_DEFAULT", NetworkID = "NW_DEFAULT", InvoiceDtlCustomFieldName = "Số serial", DBPhysicalType = "nvarchar", FlagActive = "1" });
+        if (!await db.MstTemplates.AnyAsync())
+            db.MstTemplates.Add(new MstTemplate { TplCodeSys = "TPL_CONTRACT_01", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CatTplType = "CONTRACT", TplCode = "HD_CSKH", TplName = "Mẫu hợp đồng CSKH chuẩn", TplDesc = "Hỗ trợ ký số eSign", FlagESign = "1", FlagAttachFile = "1", FlagSignFlowIdx = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstPaymentMethods.AnyAsync())
+            db.MstPaymentMethods.Add(new MstPaymentMethod { PaymentMethodCode = "BANK_TRANSFER", NetworkID = "NW_DEFAULT", PaymentMethodName = "Chuyển khoản ngân hàng", Remark = "VietQR / IBFT", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+        if (!await db.MstPmtMethodTypes.AnyAsync())
+            db.MstPmtMethodTypes.Add(new MstPmtMethodType { PmtMethodType = "ONLINE_VNPAY", PmtMethodTypeName = "Thanh toán trực tuyến VNPAY", FlagActive = "1" });
+        if (!await db.PmtPaymentOrders.AnyAsync())
+            db.PmtPaymentOrders.Add(new PmtPaymentOrder { PmtOrdNoSys = "PMT26120001", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CustomerCodeSysUser = "KH0001", CustomerCodeUser = "KH0001", CustomerNameUser = "Cửa hàng Minh Anh", PmtOrdType = "ORDER", PmtMethodType = "ONLINE_VNPAY", OrderNoSys = "ORD26120001", OrderSysType = "SAAS", UserCodeOwner = "admin@cskh.vn", PmtVal = 5500000m, CurrencyCode = "VND", ExchangeRate = 1m, CreateDTimeUTC = nowStr, CreateBy = "system", PmtStatus = "APPROVED", ApprDTimeUTC = nowStr, ApprBy = "system", ct_CustomerCode = "KH0001", ct_CustomerName = "Cửa hàng Minh Anh" });
+
+        // Cụm 6: CampaignCreditRptExt
+        if (!await db.RptCpnCampaignSummaryCampaignStatuses.AnyAsync())
+            db.RptCpnCampaignSummaryCampaignStatuses.AddRange(
+                new RptCpnCampaignSummaryCampaignStatus { CampaignCode = "CPN2612001", SrcOrgID = "ORG_DEFAULT", CampaignCustomerStatus = "DONE", QtyCCStatus = 42, ValRateCCStatus = 84.0m },
+                new RptCpnCampaignSummaryCampaignStatus { CampaignCode = "CPN2612001", SrcOrgID = "ORG_DEFAULT", CampaignCustomerStatus = "PENDING", QtyCCStatus = 8, ValRateCCStatus = 16.0m });
+        if (!await db.RptCriteriaCreditFundTickets.AnyAsync())
+            db.RptCriteriaCreditFundTickets.Add(new RptCriteriaCreditFundTicket { UserName = "QTDND Đông Anh", Qty = 34 });
+        if (!await db.RptCriteriaCreditFundUsers.AnyAsync())
+            db.RptCriteriaCreditFundUsers.Add(new RptCriteriaCreditFundUser { UserName = "QTDND Đông Anh", AuthorizeDTimeStart = nowStr });
+        if (!await db.RptMissedCalls.AnyAsync())
+            db.RptMissedCalls.Add(new RptMissedCall { CallId = "MISS_2612_01", SrcOrgID = "ORG_DEFAULT", RemoteNumber = "0988112233", AgentCode = "ha@cskh.vn", AgentName = "Nguyễn Thu Hà", CallType = "INBOUND", StartDTime = nowStr, WaitTime = 28, EndReason = "MISSED" });
+        if (!await db.RptTicketTypeSyntheses.AnyAsync())
+            db.RptTicketTypeSyntheses.Add(new RptTicketTypeSynthesis { TicketType = "SUPPORT", TicketTypeName = "Hỗ trợ kỹ thuật", QtyTotal = 120, QtyOpen = 15, QtyProcessing = 25, QtyClosed = 80, QtyOverdue = 4 });
+
+        // Cụm 7: SoundImprvCatalogCall
+        if (!await db.MstSlaWorkDays.AnyAsync())
+            db.MstSlaWorkDays.AddRange(
+                new MstSlaWorkDay { WeekDay = 1, TotalWorkHours = 8, WorkHoursMorning = 4, WorkHoursAfternoon = 4, MorningStart = 8, MorningEnd = 12, AfternoonStart = 13, AfternoonEnd = 17 },
+                new MstSlaWorkDay { WeekDay = 2, TotalWorkHours = 8, WorkHoursMorning = 4, WorkHoursAfternoon = 4, MorningStart = 8, MorningEnd = 12, AfternoonStart = 13, AfternoonEnd = 17 });
+        if (!await db.MstSvImprvItemTypes.AnyAsync())
+            db.MstSvImprvItemTypes.Add(new MstSvImprvItemType { SvImprvItemTypeCode = "GREETING", SvImprvItemTypeName = "Chào hỏi & Xưng danh", NetworkID = "NW_DEFAULT", FlagActive = "1" });
+        if (!await db.MstSvImprvItems.AnyAsync())
+            db.MstSvImprvItems.Add(new MstSvImprvItem { SvImprvItemCode = "IMP_HELLO", SvImprvItemTypeCode = "GREETING", SvImprvItemName = "Chào khách theo đúng kịch bản chuẩn", NetworkID = "NW_DEFAULT", Score = 10m, FlagActive = "1" });
+        if (!await db.IGossOrgCalls.AnyAsync())
+            db.IGossOrgCalls.Add(new IGossOrgCall { SrcOrgCallId = 1001, Name = "Tổng đài CSKH Hà Nội", IsNetwork = false });
+
+        // Cụm 8: WebhookOmniSendExt
+        if (!await db.WhCallSupplierLogs.AnyAsync())
+            db.WhCallSupplierLogs.Add(new WhCallSupplierLog { CallId = "WH_CALL_001", SupplierCode = "IGOSS", EventType = "CALL_ENDED", Direction = "INBOUND", FromNumber = "0901234567", ToNumber = "19001234", Status = "SYNCED", PayloadJson = "{\"duration\":65}", SyncDTimeUTC = nowStr });
+        if (!await db.WhMailSupplierLogs.AnyAsync())
+            db.WhMailSupplierLogs.Add(new WhMailSupplierLog { MessageId = "<msg-261201@cskh.vn>", SupplierCode = "IMAP_SYNC", FromEmail = "minhanh@shop.vn", ToEmail = "support@cskh.vn", Subject = "Yêu cầu xuất hóa đơn VAT", TicketID = "ET26120001", Status = "SYNCED", SyncDTimeUTC = nowStr });
+        if (!await db.EltsKbPostIndices.AnyAsync())
+            db.EltsKbPostIndices.Add(new EltsKbPostIndex { PostCode = "KB_001", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", Title = "Hướng dẫn tích hợp Tổng đài & Zalo OA", CategoryCode = "HUONG_DAN", TagList = "tong-dai,zalo,sla", FlagActive = "1", SyncStatus = "INDEXED", LastSyncDTimeUTC = nowStr });
+        if (!await db.OmniSendLogs.AnyAsync())
+            db.OmniSendLogs.Add(new OmniSendLog { SendType = "ZNS", TicketID = "ET26120001", Recipient = "0901234567", SubFormCode = "SF_ZNS_01", TemplateId = "245678", Status = "SENT", ResultJson = "{\"error\":0}", SendDTimeUTC = nowStr });
+
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>DB Postgres cloud cũ: tạo Orgs + thêm cột OrgId nếu thiếu, backfill về org mặc định. Idempotent.</summary>
     private static async Task MigratePostgresAsync(AppDbContext db)
     {
@@ -2925,6 +3041,50 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"RptCpnCampaignSummaryResults\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(60) NOT NULL DEFAULT '', \"SrcOrgID\" varchar(50), \"CampaignTypeCode\" text, \"CusFBCode\" text NOT NULL DEFAULT '', \"CusFBName\" text NOT NULL DEFAULT '', \"QtyFeedback\" integer NOT NULL DEFAULT 0, \"ValCusFeedback\" numeric(18,4) NOT NULL DEFAULT 0)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"RptCpnSurveyTicketResults\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CpnSvTicketCode\" varchar(60) NOT NULL DEFAULT '', \"AgentCode\" text NOT NULL DEFAULT '', \"AgentName\" text NOT NULL DEFAULT '', \"RespondDTime\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"RptCriteriaEtickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"Idx\" integer NOT NULL DEFAULT 1, \"CriteriaName\" text NOT NULL DEFAULT '', \"QtyCurrent\" integer NOT NULL DEFAULT 0, \"RateCurrent\" numeric(18,4) NOT NULL DEFAULT 0, \"RateVsPrevPeriod\" numeric(18,4) NOT NULL DEFAULT 0)",
+            // ── Wave 12: 43 bảng (8 cụm chốt 100% 2023.8A.SkyCS) ────────────────────────
+            "CREATE TABLE IF NOT EXISTS minicskh.\"OsMstSvPrdCenterUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(80) NOT NULL DEFAULT '', \"UserName\" text NOT NULL DEFAULT '', \"UserPassword\" text, \"UserPasswordNew\" text, \"UserEmail\" text, \"CreateDTimeUTC\" text, \"EffDTimeUTC\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"OsMstSvTvanUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(80) NOT NULL DEFAULT '', \"UserName\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"UserPassword\" text, \"UserPasswordNew\" text, \"UserEmail\" text, \"CreateDTimeUTC\" text, \"EffDTimeUTC\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"OsPrdCenterMstBrands\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"BrandCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"BrandName\" text NOT NULL DEFAULT '', \"NetworkBrandCode\" text, \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSpecType1s\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"SpecType1\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SpecType1Name\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSpecType2s\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"SpecType2\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SpecType2Name\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSpecImages\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AutoID\" bigint NOT NULL DEFAULT 0, \"NetworkID\" text, \"SpecCode\" varchar(60) NOT NULL DEFAULT '', \"SpecImagePath\" text, \"SpecImageName\" text NOT NULL DEFAULT '', \"SpecImageDesc\" text, \"FlagPrimaryImage\" text NOT NULL DEFAULT '0', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSpecFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AutoID\" bigint NOT NULL DEFAULT 0, \"NetworkID\" text, \"SpecCode\" varchar(60) NOT NULL DEFAULT '', \"SpecFilePath\" text, \"SpecFileName\" text NOT NULL DEFAULT '', \"SpecFileDesc\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstProductGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"ProductGrpCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ProductGrpCodeParent\" text, \"ProductGrpBUCode\" text, \"ProductGrpBUPattern\" text, \"ProductGrpName\" text NOT NULL DEFAULT '', \"ProductGrpLevel\" integer NOT NULL DEFAULT 1, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstAttributes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"NetworkID\" text, \"AttributeCode\" varchar(60) NOT NULL DEFAULT '', \"AttributeName\" text NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"PrdAttributes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ProductCode\" varchar(60) NOT NULL DEFAULT '', \"AttributeCode\" varchar(60) NOT NULL DEFAULT '', \"AttributeValue\" text NOT NULL DEFAULT '')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MdMetaScreenTemplates\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"ScrTplCodeSys\" varchar(60) NOT NULL DEFAULT '', \"SolutionCode\" text, \"NetworkID\" text, \"ScrTplCode\" text NOT NULL DEFAULT '', \"ScrTplName\" text NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MdMetaColGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"ColGrpCodeSys\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ScrTplCodeSys\" text NOT NULL DEFAULT '', \"ColGrpCode\" text NOT NULL DEFAULT '', \"ColGrpName\" text NOT NULL DEFAULT '', \"OrderIdx\" integer NOT NULL DEFAULT 1, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtMetaColumns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"TicketColCfgCodeSys\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ColCode\" text NOT NULL DEFAULT '', \"ColDataType\" text NOT NULL DEFAULT 'TEXT', \"ColCaption\" text NOT NULL DEFAULT '', \"DTimeUsed\" text, \"FlagIsColDynamic\" text NOT NULL DEFAULT '1', \"FlagExportExcel\" text NOT NULL DEFAULT '1', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CtmMapMetaColumnCtmColumns\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50), \"ColCodeSys\" varchar(60) NOT NULL DEFAULT '', \"CtmCol\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ViewGroupViews\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupViewCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"GroupViewName\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ViewColumnViews\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ColumnViewCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ColumnViewName\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ViewColumnInGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupViewCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ColumnViewCode\" varchar(60) NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptSvSysUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(80) NOT NULL DEFAULT '', \"NetworkID\" text, \"DLCode\" text, \"UserName\" text NOT NULL DEFAULT '', \"UserPassword\" text, \"UserPasswordNew\" text, \"PhoneNo\" text, \"UserID\" text, \"FlagSysAdmin\" text NOT NULL DEFAULT '0', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptSvSysAccesses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(60) NOT NULL DEFAULT '', \"ObjectCode\" varchar(80) NOT NULL DEFAULT '')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SysUserCkses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserCode\" varchar(80) NOT NULL DEFAULT '', \"CANumber\" varchar(80) NOT NULL DEFAULT '', \"CAOrg\" text, \"CAEffDTimeUTCStart\" text, \"CAEffDTimeUTCEnd\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstAgents\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AgentCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"AgentName\" text NOT NULL DEFAULT '', \"AgentAddress\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCustomerNntTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CustomerNNTType\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"CustomerNNTTypeName\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"OsInvoiceInvoiceTempDtls\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"InvoiceCode\" varchar(60) NOT NULL DEFAULT '', \"Idx\" integer NOT NULL DEFAULT 1, \"NetworkID\" text, \"SpecCode\" text, \"SpecName\" text NOT NULL DEFAULT '', \"ProductID\" text, \"ProductName\" text, \"VATRateCode\" text, \"VATRate\" numeric(18,4) NOT NULL DEFAULT 0, \"UnitCode\" text, \"UnitName\" text, \"UnitPrice\" numeric(18,2) NOT NULL DEFAULT 0, \"Qty\" numeric(18,4) NOT NULL DEFAULT 1, \"ValInvoice\" numeric(18,2) NOT NULL DEFAULT 0, \"ValTax\" numeric(18,2) NOT NULL DEFAULT 0, \"InventoryCode\" text, \"DiscountRate\" numeric(18,4) NOT NULL DEFAULT 0, \"ValDiscount\" numeric(18,2) NOT NULL DEFAULT 0, \"InvoiceDtlStatus\" text, \"Remark\" text, \"InvoiceDCF1\" text, \"InvoiceDCF2\" text, \"InvoiceDCF3\" text, \"InvoiceDCF4\" text, \"InvoiceDCF5\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"InvoiceTempGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"InvoiceTGroupCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"MST\" text, \"VATType\" text, \"InvoiceTGroupName\" text NOT NULL DEFAULT '', \"InvoiceTGroupBody\" text, \"FilePathThumbnail\" text, \"Spec_Prd_Type\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"InvoiceCustomFields\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"InvoiceCustomFieldCode\" varchar(60) NOT NULL DEFAULT '', \"SrcOrgID\" varchar(50), \"NetworkID\" text, \"InvoiceCustomFieldName\" text NOT NULL DEFAULT '', \"DBPhysicalType\" text NOT NULL DEFAULT 'nvarchar', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"InvoiceDtlCustomFields\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"InvoiceDtlCustomFieldCode\" varchar(60) NOT NULL DEFAULT '', \"SrcOrgID\" varchar(50), \"NetworkID\" text, \"InvoiceDtlCustomFieldName\" text NOT NULL DEFAULT '', \"DBPhysicalType\" text NOT NULL DEFAULT 'nvarchar', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTemplates\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TplCodeSys\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SrcOrgID\" varchar(50), \"CatTplType\" text, \"TplCode\" text NOT NULL DEFAULT '', \"TplName\" text NOT NULL DEFAULT '', \"TplDesc\" text, \"TplAvatar\" text, \"FlagESign\" text NOT NULL DEFAULT '0', \"FlagAttachFile\" text NOT NULL DEFAULT '0', \"FlagSignFlowIdx\" text NOT NULL DEFAULT '0', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstPaymentMethods\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PaymentMethodCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"PaymentMethodName\" text NOT NULL DEFAULT '', \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstPmtMethodTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PmtMethodType\" varchar(60) NOT NULL DEFAULT '', \"PmtMethodTypeName\" text NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"PmtPaymentOrders\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PmtOrdNoSys\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SrcOrgID\" varchar(50), \"CustomerCodeSysUser\" text, \"CustomerCodeUser\" text, \"CustomerNameUser\" text, \"PmtOrdType\" text NOT NULL DEFAULT 'ORDER', \"PmtOrdNoPayGate\" text, \"PmtPayGateOSCode\" text, \"PmtMethodType\" text, \"OrderNoSys\" text, \"OrderSysType\" text, \"UserCodeOwner\" text, \"PmtVal\" numeric(18,2) NOT NULL DEFAULT 0, \"CurrencyCode\" text NOT NULL DEFAULT 'VND', \"ExchangeRate\" numeric(18,4) NOT NULL DEFAULT 1, \"CreateDTimeUTC\" text, \"CreateBy\" text, \"CreateByCustomerCodeSys\" text, \"CreateByCustomerCode\" text, \"CreateByCustomerName\" text, \"ProcessDTimeUTC\" text, \"ProcessBy\" text, \"ProcessByCustomerCodeSys\" text, \"ProcessByCustomerCode\" text, \"ProcessByCustomerName\" text, \"ApprDTimeUTC\" text, \"ApprBy\" text, \"ApprByCustomerCodeSys\" text, \"ApprByCustomerCode\" text, \"ApprByCustomerName\" text, \"CancelDTimeUTC\" text, \"CancelBy\" text, \"CancelByCustomerCodeSys\" text, \"CancelByCustomerCode\" text, \"CancelByCustomerName\" text, \"PmtStatus\" text NOT NULL DEFAULT 'PENDING', \"Remark\" text, \"ct_CustomerCode\" text, \"ct_CustomerName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptCpnCampaignSummaryCampaignStatuses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(60) NOT NULL DEFAULT '', \"SrcOrgID\" varchar(50), \"CampaignCustomerStatus\" text NOT NULL DEFAULT '', \"QtyCCStatus\" integer NOT NULL DEFAULT 0, \"ValRateCCStatus\" numeric(18,4) NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptCriteriaCreditFundTickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserName\" text NOT NULL DEFAULT '', \"Qty\" integer NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptCriteriaCreditFundUsers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"UserName\" text NOT NULL DEFAULT '', \"AuthorizeDTimeStart\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptMissedCalls\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CallId\" varchar(80) NOT NULL DEFAULT '', \"SrcOrgID\" varchar(50), \"RemoteNumber\" text NOT NULL DEFAULT '', \"AgentCode\" text, \"AgentName\" text, \"CallType\" text NOT NULL DEFAULT 'INBOUND', \"StartDTime\" text, \"WaitTime\" integer NOT NULL DEFAULT 0, \"EndReason\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"RptTicketTypeSyntheses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketType\" varchar(60) NOT NULL DEFAULT '', \"TicketTypeName\" text NOT NULL DEFAULT '', \"QtyTotal\" integer NOT NULL DEFAULT 0, \"QtyOpen\" integer NOT NULL DEFAULT 0, \"QtyProcessing\" integer NOT NULL DEFAULT 0, \"QtyClosed\" integer NOT NULL DEFAULT 0, \"QtyOverdue\" integer NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlaWorkDays\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"WeekDay\" integer NOT NULL DEFAULT 1, \"TotalWorkHours\" integer NOT NULL DEFAULT 8, \"WorkHoursMorning\" integer NOT NULL DEFAULT 4, \"WorkHoursAfternoon\" integer NOT NULL DEFAULT 4, \"MorningStart\" integer NOT NULL DEFAULT 8, \"MorningEnd\" integer NOT NULL DEFAULT 12, \"AfternoonStart\" integer NOT NULL DEFAULT 13, \"AfternoonEnd\" integer NOT NULL DEFAULT 17)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSvImprvItemTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SvImprvItemTypeCode\" varchar(60) NOT NULL DEFAULT '', \"SvImprvItemTypeName\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSvImprvItems\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SvImprvItemCode\" varchar(60) NOT NULL DEFAULT '', \"SvImprvItemTypeCode\" text NOT NULL DEFAULT '', \"SvImprvItemName\" text NOT NULL DEFAULT '', \"NetworkID\" text, \"Score\" numeric(18,2) NOT NULL DEFAULT 0, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"IGossOrgCalls\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgCallId\" bigint NOT NULL DEFAULT 0, \"Name\" text NOT NULL DEFAULT '', \"IsNetwork\" boolean NOT NULL DEFAULT false)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"WhCallSupplierLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CallId\" varchar(80) NOT NULL DEFAULT '', \"SupplierCode\" text NOT NULL DEFAULT 'IGOSS', \"EventType\" text NOT NULL DEFAULT 'CALL_ENDED', \"Direction\" text NOT NULL DEFAULT 'INBOUND', \"FromNumber\" text, \"ToNumber\" text, \"Status\" text NOT NULL DEFAULT 'SYNCED', \"PayloadJson\" text, \"SyncDTimeUTC\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"WhMailSupplierLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"MessageId\" varchar(120) NOT NULL DEFAULT '', \"SupplierCode\" text NOT NULL DEFAULT 'SMTP_IMAP', \"FromEmail\" text NOT NULL DEFAULT '', \"ToEmail\" text NOT NULL DEFAULT '', \"Subject\" text NOT NULL DEFAULT '', \"TicketID\" text, \"Status\" text NOT NULL DEFAULT 'SYNCED', \"PayloadJson\" text, \"SyncDTimeUTC\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EltsKbPostIndices\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SrcOrgID\" varchar(50), \"Title\" text NOT NULL DEFAULT '', \"CategoryCode\" text, \"TagList\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"SyncStatus\" text NOT NULL DEFAULT 'INDEXED', \"LastSyncDTimeUTC\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"OmniSendLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SendType\" text NOT NULL DEFAULT 'EMAIL', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"Recipient\" text NOT NULL DEFAULT '', \"SubFormCode\" text, \"TemplateId\" text, \"Status\" text NOT NULL DEFAULT 'SENT', \"ResultJson\" text, \"SendDTimeUTC\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

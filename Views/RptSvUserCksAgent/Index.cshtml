@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "RptSv User, CKS, Đại lý & Loại NNT";
+    var curKw = ViewBag.Keyword as string;
+    var curAct = ViewBag.FlagActive as string;
+    var curAg = ViewBag.AgentCode as string;
+    var users = ViewBag.RptSvUsers as List<RptSvSysUser> ?? [];
+    var accesses = ViewBag.RptSvAccesses as List<RptSvSysAccess> ?? [];
+    var cksList = ViewBag.UserCks as List<SysUserCks> ?? [];
+    var agents = ViewBag.Agents as List<MstAgent> ?? [];
+    var nntTypes = ViewBag.CustomerNntTypes as List<MstCustomerNntType> ?? [];
+    int total = ViewBag.UserTotal is int t ? t : users.Count;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int ps ? ps : 10;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+}
+@* port 1:1 RptSv_Sys_User.cshtml — RptSv_Sys_User / RptSv_Sys_Access / Sys_UserCKS / Mst_Agent / Mst_CustomerNNTType *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-lock me-2"></i>RptSv User, CKS, Đại lý &amp; Loại NNT
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 RptSv_Sys_User.cshtml — RptSv_Sys_User / RptSv_Sys_Access / Sys_UserCKS / Mst_Agent / Mst_CustomerNNTType)</span></h1>
+        <small class="text-muted">@total RptSv users · @accesses.Count quyền · @cksList.Count CKS · @agents.Count đại lý · @nntTypes.Count loại NNT</small>
+    </div>
+</div>
+
+<form method="get" action="/RptSvUserCksAgent/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">FlagActive (=)</label><input name="flagActive" value="@curAct" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">AgentCode (=)</label><input name="agentCode" value="@curAg" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/RptSvUserCksAgent/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Người dùng Report Server (RptSv_Sys_User)</h6>
+            <form method="post" action="/RptSvUserCksAgent/CreateRptSvUser" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="UserCode" class="form-control form-control-sm font-monospace" placeholder="UserCode *" required /></div>
+                <div class="col-3"><input name="UserName" class="form-control form-control-sm" placeholder="Họ tên *" required /></div>
+                <div class="col-3"><input name="UserPassword" type="password" class="form-control form-control-sm" placeholder="Mật khẩu" /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var u in users) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@u.UserCode</span> — @u.UserName (DL=@u.DLCode)</div> }
+            @if (totalPages > 1)
+            {
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total user)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, flagActive = curAct, agentCode = curAg, page = page - 1 })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, flagActive = curAct, agentCode = curAg, page = page + 1 })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Chứng thư số (Sys_UserCKS) &amp; Quyền (RptSv_Sys_Access)</h6>
+            @foreach (var c in cksList) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@c.UserCode</span> — @c.CANumber (@c.CAOrg)</div> }
+            @foreach (var a in accesses) { <div class="small py-1 border-top text-muted font-monospace">@a.GroupCode -> @a.ObjectCode</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Đại lý / Chi nhánh (Mst_Agent)</h6>
+            <form method="post" action="/RptSvUserCksAgent/CreateAgent" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="AgentCode" class="form-control form-control-sm font-monospace" placeholder="AgentCode *" required /></div>
+                <div class="col-6"><input name="AgentName" class="form-control form-control-sm" placeholder="Tên đại lý *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var ag in agents) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@ag.AgentCode</span> — @ag.AgentName (@ag.AgentAddress)</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Loại khách hàng NNT (Mst_CustomerNNTType)</h6>
+            @foreach (var nt in nntTypes) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@nt.CustomerNNTType</span> — @nt.CustomerNNTTypeName</div> }
+        </div>
+    </div>
+</div>
