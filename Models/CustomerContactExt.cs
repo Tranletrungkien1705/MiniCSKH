@@ -10,18 +10,21 @@ namespace MiniCSKH.Models;
 //   - 12.Dev.Common/idn.SkyCS.Constants/Error.idN.SkyCS.Master.cs
 // ════════════════════════════════════════════════════════════════════════════════════════════
 
-/// <summary>Mã lỗi canonical port 1:1 Error.idN.SkyCS.Master.cs.</summary>
+/// <summary>Mã lỗi canonical port 1:1 Error.idN.SkyCS.Master.cs &amp; Error.idN.TVAN.VN.Cloud.cs.</summary>
 public static class CustomerContactExtErr
 {
-    public const string Mst_Customer_CheckDB_CustomerNotFound = "ErridnSkyCS.Mst_Customer_CheckDB_CustomerNotFound";
-    public const string Mst_CustomerPhone_InvalidInput = "ErridnSkyCS.Mst_Customer_Update_InvalidCustomerPhoneNo";
-    public const string Mst_CustomerEmail_InvalidInput = "ErridnSkyCS.Mst_Customer_Update_InvalidCustomerEmail";
+    public const string Cpn_Campaign_Import_InvalidCustomerPhoneNo1 = "ErridnSkyCS.Cpn_Campaign_Import_InvalidCustomerPhoneNo1";
+    public const string Mst_CustomerNNT_Create_InvalidContactEmail = "ErridnSkyCS.Mst_CustomerNNT_Create_InvalidContactEmail";
+    public const string Mst_CustomerGroup_CheckDB_CustomerGroupNotFound = "ErridnSkyCS.Mst_CustomerGroup_CheckDB_CustomerGroupNotFound";
+    public const string Mst_CustomerGroup_Create_InvalidInput = "ErridnSkyCS.Mst_CustomerGroup_Create_InvalidInput";
     public const string Mst_CustomerNNT_CheckDB_CustomerNNTNotFound = "ErridnSkyCS.Mst_CustomerNNT_CheckDB_CustomerNNTNotFound";
     public const string Mst_CustomerNNT_CheckDB_CustomerNNTExist = "ErridnSkyCS.Mst_CustomerNNT_CheckDB_CustomerNNTExist";
     public const string Mst_CustomerNNT_Create_InvalidCustomerNNTCode = "ErridnSkyCS.Mst_CustomerNNT_Create_InvalidCustomerNNTCode";
     public const string Mst_CustomerNNT_Create_InvalidCustomerNNTName = "ErridnSkyCS.Mst_CustomerNNT_Create_InvalidCustomerNNTName";
-    public const string MD_MetaColumn_Save_InvalidColCodeSys = "ErridnSkyCS.MD_MetaColumn_Save_InvalidColCodeSys";
-    public const string MD_MetaColumn_Save_InvalidColCaption = "ErridnSkyCS.MD_MetaColumn_Save_InvalidColCaption";
+    public const string ET_MetaColumn_CheckDB_MetaColumnNotFound = "ErridnSkyCS.ET_MetaColumn_CheckDB_MetaColumnNotFound";
+    public const string ET_MetaColumn_CheckDB_MetaColumnExist = "ErridnSkyCS.ET_MetaColumn_CheckDB_MetaColumnExist";
+    public const string ET_MetaColumn_Create_InvalidInput = "ErridnSkyCS.ET_MetaColumn_Create_InvalidInput";
+    public const string ET_MetaColumn_Update_InvalidColCaption = "ErridnSkyCS.ET_MetaColumn_Update_InvalidColCaption";
 }
 
 /// <summary>Số điện thoại liên hệ của khách hàng. Port 1:1 <c>TblMst_CustomerPhone</c> (Const.Main.cs:4365).</summary>

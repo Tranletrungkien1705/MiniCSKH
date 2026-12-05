@@ -407,7 +407,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
             return (false, 400, OmniChannelBizErr.Mst_ParamSubmissForm_Save_InvalidParamSubmissFormName, "ParamSFName bắt buộc.", null);
         var code = model.ParamSFCode.Trim();
         if (await db.MstParamSubmissForms.AnyAsync(x => x.ParamSFCode == code))
-            return (false, 409, OmniChannelBizErr.Mst_ParamSubmissForm_CheckDB_ParamSubmissFormNotFound, $"ParamSFCode '{code}' đã tồn tại.", null);
+            return (false, 409, OmniChannelBizErr.Mst_ParamSubmissForm_CheckDB_ParamSubmissFormExist, $"ParamSFCode '{code}' đã tồn tại.", null);
         var row = new MstParamSubmissForm
         {
             ParamSFCode = code,

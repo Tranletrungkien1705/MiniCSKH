@@ -125,9 +125,11 @@ public class OsInosUser : IOrgOwned
     public string SrcUserId { get; set; } = "";               // OS_Inos_User.cs:11 (Id -> SrcUserId)
     public string Name { get; set; } = "";                    // OS_Inos_User.cs:12
     public string Email { get; set; } = "";                   // OS_Inos_User.cs:13
+    public string? Phone { get; set; }                        // Postman Acc_InosAccountUI.ACPhone
     public string? Language { get; set; } = "vi";             // OS_Inos_User.cs:14
     public int TimeZone { get; set; } = 7;                    // OS_Inos_User.cs:15
     public string? Avatar { get; set; }                       // OS_Inos_User.cs:16
+    public string? ThirdPartyInfoJson { get; set; }           // Postman Acc_InosAccountUI.ThirdPartyInfoJson
     public string? LogLUDTimeUTC { get; set; }                // OS_Inos_User.cs:17
     public string? LogLUBy { get; set; }                      // OS_Inos_User.cs:18
 

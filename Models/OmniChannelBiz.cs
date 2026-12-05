@@ -38,6 +38,7 @@ public static class OmniChannelBizErr
     public const string Mst_ParamSubmissFormType_Create_InvalidParamSubmissFormTypeName = "ErridnSkyCS.Mst_ParamSubmissFormType_Create_InvalidParamSubmissFormTypeName";
 
     public const string Mst_ParamSubmissForm_CheckDB_ParamSubmissFormNotFound = "ErridnSkyCS.Mst_ParamSubmissForm_CheckDB_ParamSubmissFormNotFound";
+    public const string Mst_ParamSubmissForm_CheckDB_ParamSubmissFormExist = "ErridnSkyCS.Mst_ParamSubmissForm_CheckDB_ParamSubmissFormExist";
     public const string Mst_ParamSubmissForm_Save_InvalidParamSubmissFormCode = "ErridnSkyCS.Mst_ParamSubmissForm_Save_InvalidParamSubmissFormCode";
     public const string Mst_ParamSubmissForm_Save_InvalidParamSubmissFormName = "ErridnSkyCS.Mst_ParamSubmissForm_Save_InvalidParamSubmissFormName";
 }

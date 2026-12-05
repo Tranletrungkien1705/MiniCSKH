@@ -167,10 +167,10 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstProductType? Data)> CreateProductTypeAsync(MstProductType model)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.ProductType) || string.IsNullOrWhiteSpace(model.ProductTypeName))
-            return (false, 400, ProductCatalogExtErr.OS_PrdCenter_Mst_ProductType_Create, "ProductType và ProductTypeName bắt buộc.", null);
+            return (false, 400, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Create, "ProductType và ProductTypeName bắt buộc.", null);
         var pt = model.ProductType.Trim();
         if (await db.MstProductTypes.AnyAsync(x => x.ProductType == pt))
-            return (false, 409, ProductCatalogExtErr.OS_PrdCenter_Mst_ProductType_Create, $"Loại SP '{pt}' đã tồn tại.", null);
+            return (false, 409, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Create, $"Loại SP '{pt}' đã tồn tại.", null);
         var row = new MstProductType { ProductType = pt, ProductTypeName = model.ProductTypeName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim() };
         db.MstProductTypes.Add(row);
         await db.SaveChangesAsync();
@@ -181,7 +181,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
     {
         var pt = productType?.Trim() ?? "";
         var item = await db.MstProductTypes.FirstOrDefaultAsync(x => x.ProductType == pt);
-        if (item == null) return (false, 404, ProductCatalogExtErr.OS_PrdCenter_Mst_ProductType_Create, $"Không tìm thấy Loại SP '{pt}'.", null);
+        if (item == null) return (false, 404, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Get, $"Không tìm thấy Loại SP '{pt}'.", null);
         if (req.ProductTypeName != null) item.ProductTypeName = req.ProductTypeName.Trim();
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         await db.SaveChangesAsync();
@@ -192,7 +192,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
     {
         var pt = productType?.Trim() ?? "";
         var item = await db.MstProductTypes.FirstOrDefaultAsync(x => x.ProductType == pt);
-        if (item == null) return (false, 404, ProductCatalogExtErr.OS_PrdCenter_Mst_ProductType_Create, $"Không tìm thấy Loại SP '{pt}'.");
+        if (item == null) return (false, 404, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Get, $"Không tìm thấy Loại SP '{pt}'.");
         db.MstProductTypes.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa Loại SP '{pt}'.");

@@ -92,6 +92,7 @@ builder.Services.AddScoped<IInvoiceTempPaymentExtService, InvoiceTempPaymentExtS
 builder.Services.AddScoped<ICampaignCreditRptExtService, CampaignCreditRptExtService>(); // cụm port 1:1 Wave 12: Rpt_Cpn_CampaignSummaryCampaignStatus, CriteriaCreditFund*, RptMissedCalls, RptTicketTypeSynthesis
 builder.Services.AddScoped<ISoundImprvCatalogCallService, SoundImprvCatalogCallService>(); // cụm port 1:1 Wave 12: Mst_SLAWorkDay, Mst_SvImprvItem*, iGoss/OrgCall
 builder.Services.AddScoped<IWebhookOmniSendExtService, WebhookOmniSendExtService>(); // cụm port 1:1 Wave 12: WHCallSupplier, WHMailSupplier, ELTS KB_Post, OmniSendLog
+builder.Services.AddScoped<IPostmanUtilityService, PostmanUtilityService>(); // Final Polish: 6 nhóm endpoint tiện ích Postman cuối 2023.8A.SkyCS
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

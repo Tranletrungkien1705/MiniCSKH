@@ -33,7 +33,10 @@ public static class ProductCatalogExtErr
     public const string OS_PrdCenter_Mst_SpecPrice_Update = "ErridnSkyCS.OS_PrdCenter_Mst_SpecPrice_Update";
     public const string OS_PrdCenter_Mst_SpecPrice_Delete = "ErridnSkyCS.OS_PrdCenter_Mst_SpecPrice_Delete";
 
-    public const string OS_PrdCenter_Mst_ProductType_Create = "ErridnSkyCS.OS_PrdCenter_Mst_ProductType_Create";
+    public const string OS_PrdCenter_Mst_SpecType1_Get = "ErridnSkyCS.OS_PrdCenter_Mst_SpecType1_Get";
+    public const string OS_PrdCenter_Mst_SpecType1_Create = "ErridnSkyCS.OS_PrdCenter_Mst_SpecType1_Create";
+    public const string OS_PrdCenter_Mst_SpecType1_Update = "ErridnSkyCS.OS_PrdCenter_Mst_SpecType1_Update";
+    public const string OS_PrdCenter_Mst_SpecType1_Delete = "ErridnSkyCS.OS_PrdCenter_Mst_SpecType1_Delete";
     public const string OS_PrdCenter_Prd_PrdIDCustomField_Create = "ErridnSkyCS.OS_PrdCenter_Prd_PrdIDCustomField_Create";
 }
 

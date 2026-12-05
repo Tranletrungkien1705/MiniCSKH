@@ -2643,7 +2643,7 @@ public static class Seeder
         if (!await db.MstPmtMethodTypes.AnyAsync())
             db.MstPmtMethodTypes.Add(new MstPmtMethodType { PmtMethodType = "ONLINE_VNPAY", PmtMethodTypeName = "Thanh toán trực tuyến VNPAY", FlagActive = "1" });
         if (!await db.PmtPaymentOrders.AnyAsync())
-            db.PmtPaymentOrders.Add(new PmtPaymentOrder { PmtOrdNoSys = "PMT26120001", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CustomerCodeSysUser = "KH0001", CustomerCodeUser = "KH0001", CustomerNameUser = "Cửa hàng Minh Anh", PmtOrdType = "ORDER", PmtMethodType = "ONLINE_VNPAY", OrderNoSys = "ORD26120001", OrderSysType = "SAAS", UserCodeOwner = "admin@cskh.vn", PmtVal = 5500000m, CurrencyCode = "VND", ExchangeRate = 1m, CreateDTimeUTC = nowStr, CreateBy = "system", PmtStatus = "APPROVED", ApprDTimeUTC = nowStr, ApprBy = "system", ct_CustomerCode = "KH0001", ct_CustomerName = "Cửa hàng Minh Anh" });
+            db.PmtPaymentOrders.Add(new PmtPaymentOrder { PmtOrdNoSys = "PMT26120001", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CustomerCodeSysUser = "KH0001", CustomerCodeUser = "KH0001", CustomerNameUser = "Cửa hàng Minh Anh", PmtOrdType = "ORDER", PmtMethodType = "ONLINE_VNPAY", OrderNoSys = "ORD26120001", OrderSysType = "SAAS", UserCodeOwner = "admin@cskh.vn", PmtVal = 5500000m, CurrencyCode = "VND", ExchangeRate = 1m, CreateDTimeUTC = nowStr, CreateBy = "system", PmtStatus = "APPROVE", ApprDTimeUTC = nowStr, ApprBy = "system", ct_CustomerCode = "KH0001", ct_CustomerName = "Cửa hàng Minh Anh" });
 
         // Cụm 6: CampaignCreditRptExt
         if (!await db.RptCpnCampaignSummaryCampaignStatuses.AnyAsync())

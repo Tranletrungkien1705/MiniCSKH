@@ -362,6 +362,16 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
             return (false, 409, InvoiceTempPaymentExtErr.Mst_PaymentMethods_CheckDB_PaymentMethodsExist, $"PmtOrdNoSys '{no}' đã tồn tại.", null);
         model.Id = 0;
         model.PmtOrdNoSys = no;
+        if (!string.IsNullOrWhiteSpace(model.PmtStatus))
+        {
+            var st = model.PmtStatus.Trim().ToUpperInvariant();
+            model.PmtStatus = st == "APPROVED" ? "APPROVE" : st;
+        }
+        if (model.PmtStatus is "APPROVE" or "PAID" && string.IsNullOrWhiteSpace(model.ApprBy))
+        {
+            model.ApprBy = user;
+            model.ApprDTimeUTC ??= NowStr();
+        }
         model.CreateDTimeUTC ??= NowStr();
         model.CreateBy ??= user;
         db.PmtPaymentOrders.Add(model);
@@ -405,11 +415,15 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
         if (req.CancelByCustomerCodeSys != null) item.CancelByCustomerCodeSys = req.CancelByCustomerCodeSys;
         if (req.CancelByCustomerCode != null) item.CancelByCustomerCode = req.CancelByCustomerCode;
         if (req.CancelByCustomerName != null) item.CancelByCustomerName = req.CancelByCustomerName;
-        if (req.PmtStatus != null) item.PmtStatus = req.PmtStatus.Trim();
+        if (req.PmtStatus != null)
+        {
+            var st = req.PmtStatus.Trim().ToUpperInvariant();
+            item.PmtStatus = st == "APPROVED" ? "APPROVE" : st;
+        }
         if (req.Remark != null) item.Remark = req.Remark;
         if (req.ct_CustomerCode != null) item.ct_CustomerCode = req.ct_CustomerCode;
         if (req.ct_CustomerName != null) item.ct_CustomerName = req.ct_CustomerName;
-        if (req.PmtStatus == "APPROVED" && string.IsNullOrWhiteSpace(item.ApprBy))
+        if (item.PmtStatus is "APPROVE" or "PAID" && string.IsNullOrWhiteSpace(item.ApprBy))
         {
             item.ApprBy = user;
             item.ApprDTimeUTC ??= NowStr();

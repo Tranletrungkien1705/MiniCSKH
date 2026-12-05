@@ -192,10 +192,15 @@ public class Wave12Tests
 
             var po = await svc.CreatePaymentOrderAsync(new PmtPaymentOrder { PmtOrdNoSys = "PMT_W12", CustomerNameUser = "KH W12", PmtVal = 250000m, OrderNoSys = "ORD_KEEP", ct_CustomerName = "CT Keep" }, "admin");
             Assert.True(po.Ok);
-            var poUpd = await svc.UpdatePaymentOrderAsync("PMT_W12", new PmtPaymentOrderUpdateReq(PmtStatus: "APPROVED"), "admin");
+            var poUpd = await svc.UpdatePaymentOrderAsync("PMT_W12", new PmtPaymentOrderUpdateReq(PmtStatus: "APPROVE"), "admin");
             Assert.Equal("ORD_KEEP", poUpd.Data!.OrderNoSys);
             Assert.Equal("CT Keep", poUpd.Data.ct_CustomerName);
-            Assert.Equal("APPROVED", poUpd.Data.PmtStatus);
+            Assert.Equal("APPROVE", poUpd.Data.PmtStatus);
+            Assert.Equal("admin", poUpd.Data.ApprBy);
+            Assert.False(string.IsNullOrWhiteSpace(poUpd.Data.ApprDTimeUTC));
+
+            var poPaid = await svc.UpdatePaymentOrderAsync("PMT_W12", new PmtPaymentOrderUpdateReq(PmtStatus: "PAID"), "admin");
+            Assert.Equal("PAID", poPaid.Data!.PmtStatus);
 
             Assert.True((await svc.DeletePaymentOrderAsync("PMT_W12")).Ok);
             Assert.True((await svc.DeletePaymentMethodAsync("PM_W12")).Ok);

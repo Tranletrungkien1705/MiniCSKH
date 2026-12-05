@@ -81,7 +81,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomerPhone? Data)> AddPhoneAsync(MstCustomerPhone model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CustomerCodeSys) || string.IsNullOrWhiteSpace(model.CtmPhoneNo))
-            return (false, 400, CustomerContactExtErr.Mst_CustomerPhone_InvalidInput, "CustomerCodeSys và CtmPhoneNo bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Cpn_Campaign_Import_InvalidCustomerPhoneNo1, "CustomerCodeSys và CtmPhoneNo bắt buộc.", null);
         var row = new MstCustomerPhone
         {
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
@@ -101,7 +101,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeletePhoneAsync(int id)
     {
         var item = await db.MstCustomerPhones.FirstOrDefaultAsync(x => x.Id == id);
-        if (item == null) return (false, 404, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, $"Không tìm thấy SĐT #{id}.");
+        if (item == null) return (false, 404, CustomerContactExtErr.Mst_CustomerNNT_CheckDB_CustomerNNTNotFound, $"Không tìm thấy SĐT #{id}.");
         db.MstCustomerPhones.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa SĐT #{id}.");
@@ -117,7 +117,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomerEmail? Data)> AddEmailAsync(MstCustomerEmail model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CustomerCodeSys) || string.IsNullOrWhiteSpace(model.CtmEmail))
-            return (false, 400, CustomerContactExtErr.Mst_CustomerEmail_InvalidInput, "CustomerCodeSys và CtmEmail bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Mst_CustomerNNT_Create_InvalidContactEmail, "CustomerCodeSys và CtmEmail bắt buộc.", null);
         var row = new MstCustomerEmail
         {
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
@@ -137,7 +137,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeleteEmailAsync(int id)
     {
         var item = await db.MstCustomerEmails.FirstOrDefaultAsync(x => x.Id == id);
-        if (item == null) return (false, 404, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, $"Không tìm thấy Email #{id}.");
+        if (item == null) return (false, 404, CustomerContactExtErr.Mst_CustomerNNT_CheckDB_CustomerNNTNotFound, $"Không tìm thấy Email #{id}.");
         db.MstCustomerEmails.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa Email #{id}.");
@@ -153,7 +153,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomerGovId? Data)> AddGovIdAsync(MstCustomerGovId model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CustomerCodeSys) || string.IsNullOrWhiteSpace(model.GovID))
-            return (false, 400, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, "CustomerCodeSys và GovID bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Mst_CustomerGroup_Create_InvalidInput, "CustomerCodeSys và GovID bắt buộc.", null);
         var row = new MstCustomerGovId
         {
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
@@ -173,7 +173,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeleteGovIdAsync(int id)
     {
         var item = await db.MstCustomerGovIds.FirstOrDefaultAsync(x => x.Id == id);
-        if (item == null) return (false, 404, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, $"Không tìm thấy giấy tờ #{id}.");
+        if (item == null) return (false, 404, CustomerContactExtErr.Mst_CustomerNNT_CheckDB_CustomerNNTNotFound, $"Không tìm thấy giấy tờ #{id}.");
         db.MstCustomerGovIds.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa giấy tờ #{id}.");
@@ -189,7 +189,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomerGroupImage? Data)> AddGroupImageAsync(MstCustomerGroupImage model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.CustomerGrpCode))
-            return (false, 400, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, "CustomerGrpCode bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Mst_CustomerGroup_Create_InvalidInput, "CustomerGrpCode bắt buộc.", null);
         var row = new MstCustomerGroupImage
         {
             AutoID = model.AutoID > 0 ? model.AutoID : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -214,7 +214,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeleteGroupImageAsync(int id)
     {
         var item = await db.MstCustomerGroupImages.FirstOrDefaultAsync(x => x.Id == id);
-        if (item == null) return (false, 404, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, $"Không tìm thấy ảnh #{id}.");
+        if (item == null) return (false, 404, CustomerContactExtErr.Mst_CustomerGroup_CheckDB_CustomerGroupNotFound, $"Không tìm thấy ảnh #{id}.");
         db.MstCustomerGroupImages.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa ảnh #{id}.");
@@ -335,7 +335,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CustomerDynamicField? Data)> UpsertDynamicFieldAsync(CustomerDynamicField model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.SrcOrgID))
-            return (false, 400, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, "SrcOrgID bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Mst_CustomerGroup_Create_InvalidInput, "SrcOrgID bắt buộc.", null);
         var org = model.SrcOrgID.Trim();
         var item = await db.CustomerDynamicFields.FirstOrDefaultAsync(x => x.SrcOrgID == org);
         var now = NowStr();
@@ -374,7 +374,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CustomerSales? Data)> CreateCustomerSalesAsync(CustomerSales model, string user)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.Month) || string.IsNullOrWhiteSpace(model.CustomerCodeSys))
-            return (false, 400, CustomerContactExtErr.Mst_Customer_CheckDB_CustomerNotFound, "Month và CustomerCodeSys bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.Mst_CustomerGroup_Create_InvalidInput, "Month và CustomerCodeSys bắt buộc.", null);
         model.Id = 0;
         model.Month = model.Month.Trim();
         model.CustomerCodeSys = model.CustomerCodeSys.Trim();
@@ -398,12 +398,12 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MdMetaColumn? Data)> CreateMdMetaColumnAsync(MdMetaColumn model)
     {
         if (model == null || string.IsNullOrWhiteSpace(model.ColCodeSys))
-            return (false, 400, CustomerContactExtErr.MD_MetaColumn_Save_InvalidColCodeSys, "ColCodeSys bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.ET_MetaColumn_Create_InvalidInput, "ColCodeSys bắt buộc.", null);
         if (string.IsNullOrWhiteSpace(model.ColCaption))
-            return (false, 400, CustomerContactExtErr.MD_MetaColumn_Save_InvalidColCaption, "ColCaption bắt buộc.", null);
+            return (false, 400, CustomerContactExtErr.ET_MetaColumn_Update_InvalidColCaption, "ColCaption bắt buộc.", null);
         var codeSys = model.ColCodeSys.Trim();
         if (await db.MdMetaColumns.AnyAsync(x => x.ColCodeSys == codeSys))
-            return (false, 409, CustomerContactExtErr.MD_MetaColumn_Save_InvalidColCodeSys, $"MD_MetaColumn '{codeSys}' đã tồn tại.", null);
+            return (false, 409, CustomerContactExtErr.ET_MetaColumn_CheckDB_MetaColumnExist, $"MD_MetaColumn '{codeSys}' đã tồn tại.", null);
         var row = new MdMetaColumn
         {
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
@@ -422,7 +422,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     {
         var c = colCodeSys?.Trim() ?? "";
         var item = await db.MdMetaColumns.FirstOrDefaultAsync(x => x.ColCodeSys == c);
-        if (item == null) return (false, 404, CustomerContactExtErr.MD_MetaColumn_Save_InvalidColCodeSys, $"Không tìm thấy MD_MetaColumn '{c}'.", null);
+        if (item == null) return (false, 404, CustomerContactExtErr.ET_MetaColumn_CheckDB_MetaColumnNotFound, $"Không tìm thấy MD_MetaColumn '{c}'.", null);
         if (req.ColCode != null) item.ColCode = req.ColCode.Trim();
         if (req.ColDataType != null) item.ColDataType = req.ColDataType.Trim();
         if (req.ColCaption != null) item.ColCaption = req.ColCaption.Trim();
@@ -435,7 +435,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     {
         var c = colCodeSys?.Trim() ?? "";
         var item = await db.MdMetaColumns.FirstOrDefaultAsync(x => x.ColCodeSys == c);
-        if (item == null) return (false, 404, CustomerContactExtErr.MD_MetaColumn_Save_InvalidColCodeSys, $"Không tìm thấy MD_MetaColumn '{c}'.");
+        if (item == null) return (false, 404, CustomerContactExtErr.ET_MetaColumn_CheckDB_MetaColumnNotFound, $"Không tìm thấy MD_MetaColumn '{c}'.");
         db.MdMetaColumns.Remove(item);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã xóa MD_MetaColumn '{c}'.");
