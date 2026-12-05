@@ -25,7 +25,7 @@ public interface ISysAccessService
     Task<List<SysAccess>> ListAccessAsync(string? groupCode = null, string? objectCode = null);
     Task<SysAccessResult> AssignAccessAsync(string groupCode, string objectCode, string currentUser);
     Task<SysAccessResult> RevokeAccessAsync(string groupCode, string objectCode);
-    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(string groupCode, IEnumerable<string> objectCodes, string currentUser);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null);
 }
 
 /// <summary>Tầng nghiệp vụ Phân quyền Sys_Access / Sys_Object / Sys_Modules.</summary>
@@ -165,7 +165,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(
-        string groupCode, IEnumerable<string> objectCodes, string currentUser)
+        string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null)
     {
         if (string.IsNullOrWhiteSpace(groupCode))
             return (false, 400, SysAccessErr.Sys_Access_Save_InvalidInput, "Thiếu GroupCode.", []);
@@ -180,13 +180,29 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
         if (invalid != null)
             return (false, 400, SysAccessErr.Sys_Access_Save_InvalidInput, $"Đối tượng quyền '{invalid}' không tồn tại.", []);
 
-        var old = await db.SysAccesses.Where(x => x.GroupCode == g).ToListAsync();
-        if (old.Count > 0) db.SysAccesses.RemoveRange(old);
+        var scopeSet = visibleObjectCodes?
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim())
+            .ToHashSet();
+
+        if (scopeSet != null && scopeSet.Count > 0)
+        {
+            // Chỉ xóa/cập nhật trong phạm vi tập dòng đang hiển thị để không làm mất quyền của module/trang khác
+            var oldInScope = await db.SysAccesses.Where(x => x.GroupCode == g && scopeSet.Contains(x.ObjectCode)).ToListAsync();
+            if (oldInScope.Count > 0) db.SysAccesses.RemoveRange(oldInScope);
+            cleanCodes = cleanCodes.Where(c => scopeSet.Contains(c)).ToList();
+        }
+        else
+        {
+            var old = await db.SysAccesses.Where(x => x.GroupCode == g).ToListAsync();
+            if (old.Count > 0) db.SysAccesses.RemoveRange(old);
+        }
 
         var now = NowStr();
         var added = cleanCodes.Select(c => new SysAccess { GroupCode = g, ObjectCode = c, LogLUDTimeUTC = now, LogLUBy = currentUser }).ToList();
         if (added.Count > 0) db.SysAccesses.AddRange(added);
         await db.SaveChangesAsync();
-        return (true, 200, null, $"Đã lưu {added.Count} quyền cho nhóm '{g}'.", added);
+        var totalForGroup = await db.SysAccesses.Where(x => x.GroupCode == g).ToListAsync();
+        return (true, 200, null, $"Đã lưu {added.Count} quyền trong phạm vi hiển thị (tổng {totalForGroup.Count} quyền) cho nhóm '{g}'.", totalForGroup);
     }
 }

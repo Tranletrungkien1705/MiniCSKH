@@ -1,0 +1,153 @@
+@model MiniCSKH.Services.MstDealerPage
+@{
+    ViewData["Title"] = "Đối tác, Thương hiệu & Đại lý (Mst_Dealer)";
+    var curCode = ViewBag.DlCode as string;
+    var curName = ViewBag.Name as string;
+    var curProv = ViewBag.ProvinceCode as string;
+    var curActive = ViewBag.FlagActive as string;
+    var partnerTypes = ViewBag.PartnerTypes as List<MstPartnerType> ?? [];
+    var brands = ViewBag.Brands as List<MstBrand> ?? [];
+    var provinces = ViewBag.Provinces as List<MstProvince> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_Dealer.cshtml — Mst_PartnerType / Mst_Brand / Mst_Dealer *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-shop me-2"></i>Đối tác, Thương hiệu &amp; Đại lý
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_Dealer.cshtml — Mst_PartnerType / Mst_Brand / Mst_Dealer)</span></h1>
+        <small class="text-muted">@Model.Total đại lý · @brands.Count thương hiệu · @partnerTypes.Count loại đối tác</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateDl"><i class="bi bi-plus-lg me-1"></i>Thêm Đại lý</button>
+</div>
+
+<form method="get" action="/MstPartnerDealer/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">Mã đại lý (=)</label><input name="dlCode" value="@curCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Tên đại lý</label><input name="name" value="@curName" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Tỉnh/TP (=)</label>
+            <select name="provinceCode" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var pr in provinces) { <option value="@pr.ProvinceCode" selected="@(curProv == pr.ProvinceCode)">@pr.ProvinceCode</option> }</select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm"><option value="">Tất cả</option><option value="1" selected="@(curActive == "1")">Hoạt động (1)</option><option value="0" selected="@(curActive == "0")">Ngưng (0)</option></select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/MstPartnerDealer/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Mã ĐL</th><th>Tên đại lý</th><th>Tỉnh/TP</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@d.DLCode</td>
+                                <td><div class="small fw-semibold">@d.DLName</div><div class="small text-muted">@d.DLPhoneNo · @d.DLAddress</div></td>
+                                <td class="small font-monospace">@d.ProvinceCode</td>
+                                <td><span class="badge @(d.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@d.ActiveText</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-edit-dl"
+                                            data-code="@d.DLCode" data-name="@d.DLName" data-phone="@(d.DLPhoneNo ?? "")" data-addr="@(d.DLAddress ?? "")" data-active="@d.FlagActive">Sửa</button>
+                                    <form method="post" action="/MstPartnerDealer/DeleteDealer" class="d-inline frm-confirm" data-confirm="Xóa @d.DLCode?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="dlCode" value="@d.DLCode" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">@Model.Items.Count / @Model.Total</small>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                               href="/MstPartnerDealer/Index?dlCode=@Uri.EscapeDataString(curCode ?? "")&name=@Uri.EscapeDataString(curName ?? "")&provinceCode=@Uri.EscapeDataString(curProv ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2">Thương hiệu (Mst_Brand)</h6>
+            <form method="post" action="/MstPartnerDealer/CreateBrand" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="BrandCode" class="form-control form-control-sm font-monospace" placeholder="Mã Brand" required /></div>
+                <div class="col-6"><input name="BrandName" class="form-control form-control-sm" placeholder="Tên thương hiệu" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var b in brands) { <div class="small py-1 border-top"><strong class="font-monospace">@b.BrandCode</strong> — @b.BrandName</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Loại đối tác (Mst_PartnerType)</h6>
+            <form method="post" action="/MstPartnerDealer/CreatePartnerType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="PartnerType" class="form-control form-control-sm font-monospace" placeholder="Mã loại" required /></div>
+                <div class="col-6"><input name="PartnerTypeName" class="form-control form-control-sm" placeholder="Tên loại đối tác" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var pt in partnerTypes) { <div class="small py-1 border-top"><strong class="font-monospace">@pt.PartnerType</strong> — @pt.PartnerTypeName</div> }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateDl" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/MstPartnerDealer/CreateDealer">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm Đại lý</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">Mã đại lý *</label><input name="DLCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Tên đại lý *</label><input name="DLName" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Tỉnh/TP</label><input name="ProvinceCode" class="form-control form-control-sm font-monospace" value="HN" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Điện thoại</label><input name="DLPhoneNo" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Địa chỉ</label><input name="DLAddress" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mdlEditDl" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/MstPartnerDealer/UpdateDealer">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="dlCode" id="edtDlCode" />
+        <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật <span id="edtDlTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">Tên đại lý *</label><input name="DLName" id="edtDlName" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Điện thoại</label><input name="DLPhoneNo" id="edtDlPhone" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Địa chỉ</label><input name="DLAddress" id="edtDlAddr" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" id="edtDlActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng (0)</option></select></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Cập nhật</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-dl').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtDlCode').value = btn.dataset.code || '';
+        document.getElementById('edtDlTitle').textContent = btn.dataset.code || '';
+        document.getElementById('edtDlName').value = btn.dataset.name || '';
+        document.getElementById('edtDlPhone').value = btn.dataset.phone || '';
+        document.getElementById('edtDlAddr').value = btn.dataset.addr || '';
+        document.getElementById('edtDlActive').value = btn.dataset.active || '1';
+        new bootstrap.Modal(document.getElementById('mdlEditDl')).show();
+    });
+});
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

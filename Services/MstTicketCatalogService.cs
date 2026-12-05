@@ -80,8 +80,9 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
 
         var entity = new MstTicketStatus
         {
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(model.OrgID) ? "ORG_DEFAULT" : model.OrgID.Trim(),
             TicketStatus = code,
+            NetworkID = model.NetworkID?.Trim(),
             AgentTicketStatusName = model.AgentTicketStatusName.Trim(),
             CustomerTicketStatusName = model.CustomerTicketStatusName.Trim(),
             FlagUseType = useType,
@@ -176,8 +177,9 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
 
         var entity = new MstTicketPriority
         {
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(model.OrgID) ? "ORG_DEFAULT" : model.OrgID.Trim(),
             TicketPriority = code,
+            NetworkID = model.NetworkID?.Trim(),
             AgentTicketPriorityName = model.AgentTicketPriorityName.Trim(),
             CustomerTicketPriorityName = model.CustomerTicketPriorityName.Trim(),
             FlagUseType = useType,
@@ -272,8 +274,9 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
 
         var entity = new MstTicketSource
         {
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(model.OrgID) ? "ORG_DEFAULT" : model.OrgID.Trim(),
             TicketSource = code,
+            NetworkID = model.NetworkID?.Trim(),
             AgentTicketSourceName = model.AgentTicketSourceName.Trim(),
             CustomerTicketSourceName = model.CustomerTicketSourceName.Trim(),
             FlagUseType = useType,

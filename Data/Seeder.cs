@@ -319,6 +319,9 @@ public static class Seeder
 
         // Dữ liệu mồi Wave 6 (Mst_SLA / Mst_TicketType / Mst_TicketCatalog / Mst_ReceptionChannel / Mst_CampaignType / Sys_Access)
         await SeedWave6Async(db);
+
+        // Dữ liệu mồi Wave 7 (8 cụm mở rộng 24 bảng)
+        await SeedWave7Async(db);
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -1140,6 +1143,219 @@ public static class Seeder
         }
     }
 
+    private static async Task SeedWave7Async(AppDbContext db)
+    {
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+
+        // Cụm 1: Mst_CustomerGroup / Mst_CustomerSource / Mst_CustomerType
+        if (!await db.MstCustomerGroups.AnyAsync())
+        {
+            db.MstCustomerGroups.AddRange(
+                new MstCustomerGroup { OrgID = "ORG_DEFAULT", CustomerGrpCode = "GRP_VIP", CustomerGrpBUCode = "GRP_VIP", CustomerGrpLevel = "1", CustomerGrpName = "Khách hàng VIP", CustomerGrpDesc = "Doanh nghiệp trọng điểm", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstCustomerGroup { OrgID = "ORG_DEFAULT", CustomerGrpCode = "GRP_STD", CustomerGrpBUCode = "GRP_STD", CustomerGrpLevel = "1", CustomerGrpName = "Khách hàng Tiêu chuẩn", CustomerGrpDesc = "Khách hàng phổ thông", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstCustomerSources.AnyAsync())
+        {
+            db.MstCustomerSources.AddRange(
+                new MstCustomerSource { OrgID = "ORG_DEFAULT", CustomerSourceCode = "SRC_WEBSITE", CustomerSourceBUCode = "SRC_WEBSITE", CustomerSourceLevel = "1", CustomerSourceName = "Website / Landing Page", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstCustomerSource { OrgID = "ORG_DEFAULT", CustomerSourceCode = "SRC_HOTLINE", CustomerSourceBUCode = "SRC_HOTLINE", CustomerSourceLevel = "1", CustomerSourceName = "Tổng đài Hotline", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstCustomerTypes.AnyAsync())
+        {
+            db.MstCustomerTypes.AddRange(
+                new MstCustomerType { CustomerType = "TOCHUC", CustomerTypeName = "Tổ chức / Doanh nghiệp", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstCustomerType { CustomerType = "CANHAN", CustomerTypeName = "Cá nhân", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        // Cụm 2: Mst_Province / Mst_District / Mst_Ward / Mst_Area
+        if (!await db.MstProvinces.AnyAsync())
+        {
+            db.MstProvinces.AddRange(
+                new MstProvince { ProvinceCode = "HN", ProvinceName = "Thành phố Hà Nội", PostCode = "100000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstProvince { ProvinceCode = "HCM", ProvinceName = "Thành phố Hồ Chí Minh", PostCode = "700000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstDistricts.AnyAsync())
+        {
+            db.MstDistricts.AddRange(
+                new MstDistrict { DistrictCode = "HN_HK", ProvinceCode = "HN", DistrictName = "Quận Hoàn Kiếm", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstDistrict { DistrictCode = "HCM_Q1", ProvinceCode = "HCM", DistrictName = "Quận 1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstWards.AnyAsync())
+        {
+            db.MstWards.AddRange(
+                new MstWard { WardCode = "HN_HK_TH", ProvinceCode = "HN", DistrictCode = "HN_HK", WardName = "Phường Tràng Tiền", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstWard { WardCode = "HCM_Q1_BN", ProvinceCode = "HCM", DistrictCode = "HCM_Q1", WardName = "Phường Bến Nghé", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstAreas.AnyAsync())
+        {
+            db.MstAreas.AddRange(
+                new MstArea { OrgID = "ORG_DEFAULT", AreaCode = "MB", AreaBUCode = "MB", AreaLevel = "1", AreaName = "Miền Bắc", AreaDesc = "Khu vực phía Bắc", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstArea { OrgID = "ORG_DEFAULT", AreaCode = "MN", AreaBUCode = "MN", AreaLevel = "1", AreaName = "Miền Nam", AreaDesc = "Khu vực phía Nam", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        // Cụm 3: Mst_Org / Mst_NNT / Mst_NNTType
+        if (!await db.MstNntTypes.AnyAsync())
+        {
+            db.MstNntTypes.AddRange(
+                new MstNntType { NNTType = "DN", NNTTypeName = "Doanh nghiệp", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstNntType { NNTType = "CN", NNTTypeName = "Chi nhánh / Đơn vị phụ thuộc", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstOrgs.AnyAsync())
+        {
+            db.MstOrgs.AddRange(
+                new MstOrg { OrgID = "ORG_DEFAULT", OrgBUCode = "ORG_DEFAULT", OrgLevel = "1", MST = "0101234567", mnnt_NNTFullName = "Công ty Cổ phần idocNet Demo", Remark = "Trụ sở chính", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstOrg { OrgID = "ORG_HCM", OrgParent = "ORG_DEFAULT", OrgBUCode = "ORG_HCM", OrgLevel = "2", MST = "0101234567-001", mnnt_NNTFullName = "Chi nhánh TP.HCM", Remark = "Chi nhánh miền Nam", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstNnts.AnyAsync())
+        {
+            db.MstNnts.AddRange(
+                new MstNnt { MST = "0101234567", NNTFullName = "Công ty Cổ phần idocNet Demo", NNTShortName = "idocNet", ProvinceCode = "HN", DistrictCode = "HN_HK", NNTType = "DN", NNTAddress = "12 Lê Lợi, Hoàn Kiếm, Hà Nội", NNTPhone = "02439998888", ContactName = "Nguyễn Thu Hà", ContactEmail = "contact@idocnet.vn", OrgID = "ORG_DEFAULT", FlagActive = "1", CreatedDate = nowStr },
+                new MstNnt { MST = "0107654321", NNTFullName = "Cửa hàng Minh Anh", NNTShortName = "Minh Anh", ProvinceCode = "HCM", DistrictCode = "HCM_Q1", NNTType = "CN", NNTAddress = "25 Nguyễn Huệ, Q.1, TP.HCM", NNTPhone = "0901234567", ContactName = "Minh Anh", ContactEmail = "minhanh@shop.vn", OrgID = "ORG_HCM", FlagActive = "1", CreatedDate = nowStr });
+            await db.SaveChangesAsync();
+        }
+
+        // Cụm 4: Cpn_CampaignAgent / Cpn_CampaignCustomerCallHist
+        if (!await db.CpnCampaignAgents.AnyAsync())
+        {
+            var cpn = await db.CpnCampaigns.OrderBy(c => c.Id).FirstOrDefaultAsync();
+            if (cpn != null)
+            {
+                db.CpnCampaignAgents.AddRange(
+                    new CpnCampaignAgent { CampaignCode = cpn.CampaignCode, OrgID = "ORG_DEFAULT", AgentCode = "ha@cskh.vn", AgentName = "Nguyễn Thu Hà", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                    new CpnCampaignAgent { CampaignCode = cpn.CampaignCode, OrgID = "ORG_DEFAULT", AgentCode = "lan@cskh.vn", AgentName = "Lê Thị Lan", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+                await db.SaveChangesAsync();
+            }
+        }
+        if (!await db.CpnCampaignCustomerCallHists.AnyAsync())
+        {
+            var cpn = await db.CpnCampaigns.OrderBy(c => c.Id).FirstOrDefaultAsync();
+            if (cpn != null)
+            {
+                db.CpnCampaignCustomerCallHists.AddRange(
+                    new CpnCampaignCustomerCallHist { CallOutDTimeUTC = nowStr, OrgID = "ORG_DEFAULT", AgentCode = "ha@cskh.vn", CustomerPhoneNo = "0901234567", CampaignCode = cpn.CampaignCode, RecordFileName = "rec_001.wav", CallTime = 145, CampaignCustomerCallStatus = "DONE", CustomerFeedBack = "Khách hài lòng dịch vụ", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                    new CpnCampaignCustomerCallHist { CallOutDTimeUTC = nowStr, OrgID = "ORG_DEFAULT", AgentCode = "lan@cskh.vn", CustomerPhoneNo = "0912345678", CampaignCode = cpn.CampaignCode, CallTime = 0, CampaignCustomerCallStatus = "NO_ANSWER", Remark = "Gọi lại vào buổi chiều", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // Cụm 5: KB_Category / KB_PostCategory / KB_PostShareType
+        if (!await db.KbCategories.AnyAsync())
+        {
+            db.KbCategories.AddRange(
+                new KbCategory { CategoryCode = "KB_HDDT", OrgID = "ORG_DEFAULT", CategoryName = "Hóa đơn điện tử", CategoryDesc = "Hướng dẫn tra cứu và phát hành HĐĐT", Slug = "hoa-don-dien-tu", CateShareType = "PUBLIC", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new KbCategory { CategoryCode = "KB_CSKH_NB", OrgID = "ORG_DEFAULT", CategoryName = "Quy trình CSKH nội bộ", CategoryDesc = "Tài liệu đào tạo Agent", Slug = "quy-trinh-cskh", CateShareType = "INTERNAL", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.KbPostCategories.AnyAsync())
+        {
+            var post = await db.KbPosts.OrderBy(p => p.Id).FirstOrDefaultAsync();
+            if (post != null)
+            {
+                db.KbPostCategories.Add(new KbPostCategory { PostCode = post.PostId, OrgID = "ORG_DEFAULT", CategoryCode = "KB_HDDT", kbc_CategoryName = "Hóa đơn điện tử", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+                db.KbPostShareTypes.Add(new KbPostShareType { PostCode = post.PostId, OrgID = "ORG_DEFAULT", CateShareType = "PUBLIC", Remark = "Hiển thị cổng khách hàng", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // Cụm 6: Mst_PartnerType / Mst_Brand / Mst_Dealer
+        if (!await db.MstPartnerTypes.AnyAsync())
+        {
+            db.MstPartnerTypes.AddRange(
+                new MstPartnerType { PartnerType = "DAILY", PartnerTypeName = "Đại lý ủy quyền", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstPartnerType { PartnerType = "NCC", PartnerTypeName = "Nhà cung cấp", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstBrands.AnyAsync())
+        {
+            db.MstBrands.AddRange(
+                new MstBrand { OrgID = "ORG_DEFAULT", BrandCode = "IDOCNET", BrandName = "idocNet Solutions", NetworkBrandCode = "IDN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstBrand { OrgID = "ORG_DEFAULT", BrandCode = "QCONTRACT", BrandName = "QContract eSign", NetworkBrandCode = "QCT", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstDealers.AnyAsync())
+        {
+            db.MstDealers.AddRange(
+                new MstDealer { DLCode = "DL_HN_01", DLBUCode = "DL_HN_01", DLLevel = "1", ProvinceCode = "HN", DLName = "Đại lý Miền Bắc 01", DLType = "DAILY", DLAddress = "90 Láng Hạ, Hà Nội", DLPresentBy = "Trần Văn Nam", DLEmail = "dl01@partner.vn", DLPhoneNo = "0988111222", FlagActive = "1", FlagRoot = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstDealer { DLCode = "DL_HCM_01", DLBUCode = "DL_HCM_01", DLLevel = "1", ProvinceCode = "HCM", DLName = "Đại lý Phương Nam", DLType = "DAILY", DLAddress = "100 Nguyễn Thị Minh Khai, TP.HCM", DLPresentBy = "Lê Thị Mai", DLEmail = "phuongnam@partner.vn", DLPhoneNo = "0934567890", FlagActive = "1", FlagRoot = "0", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        // Cụm 7: St_SurveyForm / Config_SurveyFormET / Sv_CallSurvey
+        if (!await db.StSurveyForms.AnyAsync())
+        {
+            db.StSurveyForms.AddRange(
+                new StSurveyForm { FrmSurveyCode = "FRM_CSAT_ET", OrgID = "ORG_DEFAULT", FrmSurveyName = "Mẫu khảo sát hài lòng eTicket", FrmSurveyDesc = "Đánh giá 1-5 sao sau khi đóng eTicket", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new StSurveyForm { FrmSurveyCode = "FRM_CSAT_CALL", OrgID = "ORG_DEFAULT", FrmSurveyName = "Mẫu khảo sát chất lượng cuộc gọi", FrmSurveyDesc = "Chấm điểm thái độ & chuyên môn tổng đài viên", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.ConfigSurveyFormEts.AnyAsync())
+        {
+            db.ConfigSurveyFormEts.Add(new ConfigSurveyFormET { OrgID = "ORG_DEFAULT", FrmSurveyCode = "FRM_CSAT_ET", FrmSurveyName = "Mẫu khảo sát hài lòng eTicket", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.SvCallSurveys.AnyAsync())
+        {
+            db.SvCallSurveys.Add(new SvCallSurvey
+            {
+                SurveyCode = "SV_CALL_001",
+                SurveyName = "Khảo sát sau cuộc gọi #1",
+                OrgIDCreate = "ORG_DEFAULT",
+                AgentCodeCreate = "ha@cskh.vn",
+                OrgIDSurvey = "ORG_DEFAULT",
+                AgentCodeSurvey = "ha@cskh.vn",
+                AgentNameSurvey = "Nguyễn Thu Hà",
+                SurveyDate = DateTime.Today.ToString("yyyy-MM-dd"),
+                SurveyStatus = "PENDING",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        // Cụm 8: ET_MetaScreenTemplate / ET_MetaColGroup / ET_MetaColGroupSpec
+        if (!await db.EtMetaScreenTemplates.AnyAsync())
+        {
+            db.EtMetaScreenTemplates.Add(new EtMetaScreenTemplate
+            {
+                OrgID = "ORG_DEFAULT",
+                ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+                ScrTplCode = "CSKH_STD",
+                ScrTplName = "Màn hình tiếp nhận CSKH chuẩn",
+                FlagDefault = true,
+                FlagActive = "1",
+                CreateDTimeUTC = nowStr,
+                CreateBy = "system",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+            db.EtMetaColGroups.Add(new EtMetaColGroup
+            {
+                OrgID = "ORG_DEFAULT",
+                ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+                TicketColGrpCode = "GRP_INFO",
+                ColGrpName = "Thông tin tiếp nhận chung",
+                OrderIdx = 1,
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+            db.EtMetaColGroupSpecs.AddRange(
+                new EtMetaColGroupSpec { OrgID = "ORG_DEFAULT", ETScrTplCodeSys = "TPL_CSKH_DEFAULT", TicketColGrpCode = "GRP_INFO", TicketColCfgCodeSys = "CFG_ORDER_NO", ColCode = "OrderNo", ColCaption = "Mã đơn hàng", ColDataType = "TEXT", ColOperatorType = "EQUAL", OrderIdx = 1, ColWidth = 6, FlagIsNotNull = false, FlagIsQuery = true, FlagIsColDynamic = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new EtMetaColGroupSpec { OrgID = "ORG_DEFAULT", ETScrTplCodeSys = "TPL_CSKH_DEFAULT", TicketColGrpCode = "GRP_INFO", TicketColCfgCodeSys = "CFG_CONTRACT_NO", ColCode = "ContractNo", ColCaption = "Số hợp đồng", ColDataType = "TEXT", ColOperatorType = "LIKE", OrderIdx = 2, ColWidth = 6, FlagIsCheckDuplicate = false, FlagIsQuery = true, FlagIsColDynamic = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+    }
+
     private static async Task SeedSystemSettingsAsync(AppDbContext db)
     {
         if (await db.SystemSettings.AnyAsync()) return;
@@ -1564,6 +1780,31 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysModules\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ModuleCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"SolutionCode\" text, \"ModuleName\" varchar(250) NOT NULL DEFAULT '', \"Description\" text, \"QtyInvoice\" integer NOT NULL DEFAULT 0, \"ValCapacity\" integer NOT NULL DEFAULT 0, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"ss_SolutionCode\" text, \"ss_SolutionName\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysObjects\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ObjectCode\" varchar(100) NOT NULL DEFAULT '', \"ObjectName\" varchar(250) NOT NULL DEFAULT '', \"ServiceCode\" text, \"ObjectType\" varchar(30) NOT NULL DEFAULT 'MENU', \"FlagExecModal\" varchar(5) NOT NULL DEFAULT '0', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"SysAccesses\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"GroupCode\" varchar(50) NOT NULL DEFAULT '', \"ObjectCode\" varchar(100) NOT NULL DEFAULT '', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            // ── Wave 7: 24 bảng (8 cụm) ─────────────────────────────────────────────────
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCustomerGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"CustomerGrpCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"CustomerGrpCodeParent\" text, \"CustomerGrpBUCode\" text, \"CustomerGrpBUPattern\" text, \"CustomerGrpLevel\" text, \"CustomerGrpName\" varchar(250) NOT NULL DEFAULT '', \"CustomerGrpDesc\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCustomerSources\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"CustomerSourceCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"CustomerSourceCodeParent\" text, \"CustomerSourceBUCode\" text, \"CustomerSourceBUPattern\" text, \"CustomerSourceLevel\" text, \"CustomerSourceName\" varchar(250) NOT NULL DEFAULT '', \"CustomerSourceDesc\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"SolutionCode\" text, \"FunctionActionType\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstCustomerTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CustomerType\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"CustomerTypeName\" varchar(250) NOT NULL DEFAULT '', \"CustomerTypeDesc\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"SolutionCode\" text, \"FunctionActionType\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstProvinces\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ProvinceCode\" varchar(50) NOT NULL DEFAULT '', \"ProvinceName\" varchar(250) NOT NULL DEFAULT '', \"PostCode\" text, \"CountryCode\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstDistricts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"DistrictCode\" varchar(50) NOT NULL DEFAULT '', \"ProvinceCode\" varchar(50) NOT NULL DEFAULT '', \"DistrictName\" varchar(250) NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstWards\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"WardCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"ProvinceCode\" varchar(50) NOT NULL DEFAULT '', \"DistrictCode\" varchar(50) NOT NULL DEFAULT '', \"WardName\" varchar(250) NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstAreas\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"AreaCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"AreaCodeParent\" text, \"AreaBUCode\" text, \"AreaBUPattern\" text, \"AreaLevel\" text, \"AreaName\" varchar(250) NOT NULL DEFAULT '', \"AreaDesc\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstOrgs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"OrgParent\" text, \"OrgBUCode\" text, \"OrgBUPattern\" text, \"OrgLevel\" text, \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"MST\" text, \"mnnt_NNTFullName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstNnts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"MST\" varchar(50) NOT NULL DEFAULT '', \"NNTFullName\" varchar(250) NOT NULL DEFAULT '', \"NNTShortName\" text, \"NetworkID\" text, \"MSTParent\" text, \"MSTBUCode\" text, \"MSTBUPattern\" text, \"MSTLevel\" text, \"ProvinceCode\" text, \"DistrictCode\" text, \"NNTType\" text, \"DLCode\" text, \"NNTAddress\" text, \"NNTMobile\" text, \"NNTPhone\" text, \"NNTFax\" text, \"PresentBy\" text, \"BusinessRegNo\" text, \"NNTPosition\" text, \"ContactName\" text, \"ContactPhone\" text, \"ContactEmail\" text, \"Website\" text, \"BizType\" text, \"BizFieldCode\" text, \"BizSizeCode\" text, \"AccNo\" text, \"AccHolder\" text, \"BankName\" text, \"CreatedDate\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"TCTStatus\" text, \"RegisterStatus\" text, \"Remark\" text, \"SrcOrgID\" text, \"DealerType\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstNntTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"NNTType\" varchar(50) NOT NULL DEFAULT '', \"NNTTypeName\" varchar(250) NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaignAgents\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"AgentCode\" varchar(100) NOT NULL DEFAULT '', \"AgentName\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnCampaignCustomerCallHists\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CallOutDTimeUTC\" text NOT NULL DEFAULT '', \"SrcOrgID\" text, \"AgentCode\" varchar(100) NOT NULL DEFAULT '', \"CustomerPhoneNo\" varchar(50) NOT NULL DEFAULT '', \"CampaignCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"RecordFileName\" text, \"RecordFilePath\" text, \"CallTime\" integer NOT NULL DEFAULT 0, \"CampaignCustomerCallStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"CustomerFeedBack\" text, \"CustomerCallJsonInfo\" text, \"Remark\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"KbCategories\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"CategoryCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"CategoryParentCode\" text, \"NetworkID\" text, \"CategoryName\" varchar(250) NOT NULL DEFAULT '', \"CategoryDesc\" text, \"Slug\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"CreateDTimeUTC\" text, \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"CateShareType\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"KbPostCategories\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"CategoryCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"kbc_CategoryName\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"KbPostShareTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"CateShareType\" varchar(50) NOT NULL DEFAULT 'PUBLIC', \"NetworkID\" text, \"Remark\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstPartnerTypes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PartnerType\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"PartnerTypeName\" varchar(250) NOT NULL DEFAULT '', \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstBrands\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"BrandCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"BrandName\" varchar(250) NOT NULL DEFAULT '', \"NetworkBrandCode\" text, \"Remark\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstDealers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"DLCode\" varchar(50) NOT NULL DEFAULT '', \"DLCodeParent\" text, \"NetworkID\" text, \"DLBUCode\" text, \"DLBUPattern\" text, \"DLLevel\" text, \"ProvinceCode\" varchar(50), \"DLName\" varchar(250) NOT NULL DEFAULT '', \"DLType\" text, \"DLAddress\" text, \"DLPresentBy\" text, \"DLGovIDNumber\" text, \"DLEmail\" text, \"DLPhoneNo\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"FlagRoot\" text, \"InvCode\" text, \"PMType\" text, \"Remark\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"StSurveyForms\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"FrmSurveyCode\" varchar(50) NOT NULL DEFAULT '', \"SrcOrgID\" text, \"NetworkID\" text, \"FrmSurveyName\" varchar(250) NOT NULL DEFAULT '', \"FrmSurveyDesc\" text, \"Remark\" text, \"CreateDTimeUTC\" text, \"CreateBy\" text, \"LUDTimeUTC\" text, \"LUBy\" text, \"DTimeUsed\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"ConfigSurveyFormEts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"FrmSurveyCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"FrmSurveyName\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"SvCallSurveys\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SurveyCode\" varchar(50) NOT NULL DEFAULT '', \"SurveyName\" varchar(250) NOT NULL DEFAULT '', \"CallId\" text, \"OrgIDCreate\" text, \"AgentCodeCreate\" text, \"ETScrTplCodeSys\" text, \"OrgIDSurvey\" text, \"AgentCodeSurvey\" varchar(100) NOT NULL DEFAULT '', \"AgentNameSurvey\" text, \"SurveyDate\" text, \"JsonSurveyInfo\" text, \"CreateDTimeUTC\" text, \"CreateBy\" text, \"SurveyDTimeUTC\" text, \"SurveyBy\" text, \"SurveyStatus\" varchar(30) NOT NULL DEFAULT 'PENDING', \"cc_StartDTime\" text, \"cc_RecFilePath\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtMetaScreenTemplates\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"ETScrTplCodeSys\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"ScrTplCode\" varchar(50) NOT NULL DEFAULT '', \"ScrTplName\" varchar(250) NOT NULL DEFAULT '', \"FlagDefault\" boolean NOT NULL DEFAULT false, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"CreateDTimeUTC\" text, \"CreateBy\" text, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtMetaColGroups\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"ETScrTplCodeSys\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"TicketColGrpCode\" varchar(50) NOT NULL DEFAULT '', \"ColGrpName\" text NOT NULL DEFAULT '', \"OrderIdx\" integer NOT NULL DEFAULT 0, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtMetaColGroupSpecs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SrcOrgID\" text, \"ETScrTplCodeSys\" varchar(50) NOT NULL DEFAULT '', \"TicketColGrpCode\" varchar(50) NOT NULL DEFAULT '', \"TicketColCfgCodeSys\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"ColOperatorType\" text, \"OrderIdx\" integer NOT NULL DEFAULT 0, \"ColWidth\" integer NOT NULL DEFAULT 6, \"JsonRenderParams\" text, \"JsonListOption\" text, \"FlagIsNotNull\" boolean NOT NULL DEFAULT false, \"FlagIsCheckDuplicate\" boolean NOT NULL DEFAULT false, \"FlagIsQuery\" boolean NOT NULL DEFAULT false, \"ColCode\" text, \"ColCaption\" text, \"ColDataType\" text, \"FlagIsColDynamic\" boolean NOT NULL DEFAULT false, \"LogLUDTimeUTC\" text, \"LogLUBy\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

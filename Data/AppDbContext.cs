@@ -91,6 +91,32 @@ public class AppDbContext : DbContext
     public DbSet<SysObject> SysObjects => Set<SysObject>();
     public DbSet<SysAccess> SysAccesses => Set<SysAccess>();
 
+    // ── cụm port 1:1 Wave 7 (CustomerGroup/Source/Type, Province/District/Ward/Area, Org/NNT/NNTType, CampaignAgent/CallHist, KB_Category, PartnerType/Brand/Dealer, St_SurveyForm, ET_MetaScreenTemplate) ──
+    public DbSet<MstCustomerGroup> MstCustomerGroups => Set<MstCustomerGroup>();
+    public DbSet<MstCustomerSource> MstCustomerSources => Set<MstCustomerSource>();
+    public DbSet<MstCustomerType> MstCustomerTypes => Set<MstCustomerType>();
+    public DbSet<MstProvince> MstProvinces => Set<MstProvince>();
+    public DbSet<MstDistrict> MstDistricts => Set<MstDistrict>();
+    public DbSet<MstWard> MstWards => Set<MstWard>();
+    public DbSet<MstArea> MstAreas => Set<MstArea>();
+    public DbSet<MstOrg> MstOrgs => Set<MstOrg>();
+    public DbSet<MstNnt> MstNnts => Set<MstNnt>();
+    public DbSet<MstNntType> MstNntTypes => Set<MstNntType>();
+    public DbSet<CpnCampaignAgent> CpnCampaignAgents => Set<CpnCampaignAgent>();
+    public DbSet<CpnCampaignCustomerCallHist> CpnCampaignCustomerCallHists => Set<CpnCampaignCustomerCallHist>();
+    public DbSet<KbCategory> KbCategories => Set<KbCategory>();
+    public DbSet<KbPostCategory> KbPostCategories => Set<KbPostCategory>();
+    public DbSet<KbPostShareType> KbPostShareTypes => Set<KbPostShareType>();
+    public DbSet<MstPartnerType> MstPartnerTypes => Set<MstPartnerType>();
+    public DbSet<MstBrand> MstBrands => Set<MstBrand>();
+    public DbSet<MstDealer> MstDealers => Set<MstDealer>();
+    public DbSet<StSurveyForm> StSurveyForms => Set<StSurveyForm>();
+    public DbSet<ConfigSurveyFormET> ConfigSurveyFormEts => Set<ConfigSurveyFormET>();
+    public DbSet<SvCallSurvey> SvCallSurveys => Set<SvCallSurvey>();
+    public DbSet<EtMetaScreenTemplate> EtMetaScreenTemplates => Set<EtMetaScreenTemplate>();
+    public DbSet<EtMetaColGroup> EtMetaColGroups => Set<EtMetaColGroup>();
+    public DbSet<EtMetaColGroupSpec> EtMetaColGroupSpecs => Set<EtMetaColGroupSpec>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -629,6 +655,230 @@ public class AppDbContext : DbContext
             e.Property(x => x.GroupCode).HasMaxLength(50);
             e.Property(x => x.ObjectCode).HasMaxLength(100);
             e.HasIndex(x => new { x.OrgId, x.GroupCode, x.ObjectCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // ── Wave 7: 8 cụm mới ─────────────────────────────────────────────────────
+        b.Entity<MstCustomerGroup>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.CustomerGrpCode).HasMaxLength(50);
+            e.Property(x => x.CustomerGrpName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.CustomerGrpCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerSource>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.CustomerSourceCode).HasMaxLength(50);
+            e.Property(x => x.CustomerSourceName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.CustomerSourceCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstCustomerType>(e =>
+        {
+            e.Property(x => x.CustomerType).HasMaxLength(50);
+            e.Property(x => x.CustomerTypeName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.CustomerType });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstProvince>(e =>
+        {
+            e.Property(x => x.ProvinceCode).HasMaxLength(50);
+            e.Property(x => x.ProvinceName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.ProvinceCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDistrict>(e =>
+        {
+            e.Property(x => x.DistrictCode).HasMaxLength(50);
+            e.Property(x => x.ProvinceCode).HasMaxLength(50);
+            e.Property(x => x.DistrictName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.DistrictCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstWard>(e =>
+        {
+            e.Property(x => x.WardCode).HasMaxLength(50);
+            e.Property(x => x.ProvinceCode).HasMaxLength(50);
+            e.Property(x => x.DistrictCode).HasMaxLength(50);
+            e.Property(x => x.WardName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.WardCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstArea>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.AreaCode).HasMaxLength(50);
+            e.Property(x => x.AreaName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.AreaCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstOrg>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID").HasMaxLength(50);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.OrgID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNnt>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.MST).HasMaxLength(50);
+            e.Property(x => x.NNTFullName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.MST });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstNntType>(e =>
+        {
+            e.Property(x => x.NNTType).HasMaxLength(50);
+            e.Property(x => x.NNTTypeName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.HasIndex(x => new { x.OrgId, x.NNTType });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnCampaignAgent>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.CampaignCode).HasMaxLength(50);
+            e.Property(x => x.AgentCode).HasMaxLength(100);
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode, x.AgentCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnCampaignCustomerCallHist>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.CampaignCode).HasMaxLength(50);
+            e.Property(x => x.AgentCode).HasMaxLength(100);
+            e.Property(x => x.CustomerPhoneNo).HasMaxLength(50);
+            e.Property(x => x.CampaignCustomerCallStatus).HasMaxLength(30);
+            e.HasIndex(x => new { x.OrgId, x.CampaignCode, x.CustomerPhoneNo });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<KbCategory>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.CategoryCode).HasMaxLength(50);
+            e.Property(x => x.CategoryName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.CategoryCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<KbPostCategory>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.PostCode).HasMaxLength(50);
+            e.Property(x => x.CategoryCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.PostCode, x.CategoryCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<KbPostShareType>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.PostCode).HasMaxLength(50);
+            e.Property(x => x.CateShareType).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.PostCode, x.CateShareType });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstPartnerType>(e =>
+        {
+            e.Property(x => x.PartnerType).HasMaxLength(50);
+            e.Property(x => x.PartnerTypeName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.PartnerType });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstBrand>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.BrandCode).HasMaxLength(50);
+            e.Property(x => x.BrandName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.BrandCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstDealer>(e =>
+        {
+            e.Property(x => x.DLCode).HasMaxLength(50);
+            e.Property(x => x.DLName).HasMaxLength(250);
+            e.Property(x => x.ProvinceCode).HasMaxLength(50);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.DLCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<StSurveyForm>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.FrmSurveyCode).HasMaxLength(50);
+            e.Property(x => x.FrmSurveyName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.FrmSurveyCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<ConfigSurveyFormET>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.FrmSurveyCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.FrmSurveyCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<SvCallSurvey>(e =>
+        {
+            e.Property(x => x.SurveyCode).HasMaxLength(50);
+            e.Property(x => x.SurveyName).HasMaxLength(250);
+            e.Property(x => x.AgentCodeSurvey).HasMaxLength(100);
+            e.Property(x => x.SurveyStatus).HasMaxLength(30);
+            e.HasIndex(x => new { x.OrgId, x.SurveyCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtMetaScreenTemplate>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.ETScrTplCodeSys).HasMaxLength(50);
+            e.Property(x => x.ScrTplCode).HasMaxLength(50);
+            e.Property(x => x.ScrTplName).HasMaxLength(250);
+            e.Property(x => x.FlagActive).HasMaxLength(5);
+            e.Ignore(x => x.ActiveText);
+            e.HasIndex(x => new { x.OrgId, x.ETScrTplCodeSys });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtMetaColGroup>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.ETScrTplCodeSys).HasMaxLength(50);
+            e.Property(x => x.TicketColGrpCode).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.ETScrTplCodeSys, x.TicketColGrpCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtMetaColGroupSpec>(e =>
+        {
+            e.Property(x => x.OrgID).HasColumnName("SrcOrgID");
+            e.Property(x => x.ETScrTplCodeSys).HasMaxLength(50);
+            e.Property(x => x.TicketColGrpCode).HasMaxLength(50);
+            e.Property(x => x.TicketColCfgCodeSys).HasMaxLength(50);
+            e.HasIndex(x => new { x.OrgId, x.ETScrTplCodeSys, x.TicketColGrpCode, x.TicketColCfgCodeSys });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<WorkType>().HasQueryFilter(x => x.OrgId == _orgId);

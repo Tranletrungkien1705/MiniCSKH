@@ -97,6 +97,15 @@ public class ApiMstTicketTypeController(IMstTicketTypeService svc) : ControllerB
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
+    [HttpPut("custom-types/{code}")]
+    public async Task<IActionResult> UpdateCustom(string code, [FromBody] MstTicketCustomTypeUpdateReq? r)
+    {
+        var res = await svc.UpdateCustomTypeAsync(code, r ?? new MstTicketCustomTypeUpdateReq(), CurrentUser());
+        return res.Ok
+            ? Ok(new { ok = true, message = res.Message, data = res.Data })
+            : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+    }
+
     [HttpDelete("custom-types/{code}")]
     public async Task<IActionResult> DeleteCustom(string code)
     {

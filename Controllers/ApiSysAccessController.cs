@@ -70,7 +70,7 @@ public class ApiSysAccessController(ISysAccessService svc) : ControllerBase
     [HttpPost("batch")]
     public async Task<IActionResult> SaveBatch([FromBody] SysAccessBatchDto? r)
     {
-        var res = await svc.SaveGroupAccessBatchAsync(r?.GroupCode ?? "", r?.ObjectCodes ?? [], CurrentUser());
+        var res = await svc.SaveGroupAccessBatchAsync(r?.GroupCode ?? "", r?.ObjectCodes ?? [], CurrentUser(), r?.VisibleObjectCodes);
         return res.Ok
             ? Ok(new { ok = true, message = res.Message, count = res.Items.Count })
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
@@ -87,4 +87,4 @@ public class ApiSysAccessController(ISysAccessService svc) : ControllerBase
 }
 
 public record SysAccessAssignDto(string? GroupCode, string? ObjectCode);
-public record SysAccessBatchDto(string? GroupCode, List<string>? ObjectCodes);
+public record SysAccessBatchDto(string? GroupCode, List<string>? ObjectCodes, List<string>? VisibleObjectCodes = null);

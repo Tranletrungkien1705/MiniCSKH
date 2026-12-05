@@ -35,6 +35,8 @@ public class ApiMstTicketCatalogController(IMstTicketCatalogService svc) : Contr
     {
         var res = await svc.CreateStatusAsync(new MstTicketStatus
         {
+            OrgID = r?.OrgID,
+            NetworkID = r?.NetworkID,
             TicketStatus = r?.Code ?? "",
             AgentTicketStatusName = r?.AgentName ?? "",
             CustomerTicketStatusName = r?.CustomerName ?? "",
@@ -88,6 +90,8 @@ public class ApiMstTicketCatalogController(IMstTicketCatalogService svc) : Contr
     {
         var res = await svc.CreatePriorityAsync(new MstTicketPriority
         {
+            OrgID = r?.OrgID,
+            NetworkID = r?.NetworkID,
             TicketPriority = r?.Code ?? "",
             AgentTicketPriorityName = r?.AgentName ?? "",
             CustomerTicketPriorityName = r?.CustomerName ?? "",
@@ -141,6 +145,8 @@ public class ApiMstTicketCatalogController(IMstTicketCatalogService svc) : Contr
     {
         var res = await svc.CreateSourceAsync(new MstTicketSource
         {
+            OrgID = r?.OrgID,
+            NetworkID = r?.NetworkID,
             TicketSource = r?.Code ?? "",
             AgentTicketSourceName = r?.AgentName ?? "",
             CustomerTicketSourceName = r?.CustomerName ?? "",
@@ -192,6 +198,8 @@ public class ApiMstTicketCatalogController(IMstTicketCatalogService svc) : Contr
 
 public class TicketCatalogCreateDto
 {
+    public string? OrgID { get; set; }
+    public string? NetworkID { get; set; }
     public string? Code { get; set; }
     public string? AgentName { get; set; }
     public string? CustomerName { get; set; }

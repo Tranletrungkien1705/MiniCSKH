@@ -205,8 +205,9 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
 
         var entity = new MstTicketCustomType
         {
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(model.OrgID) ? "ORG_DEFAULT" : model.OrgID.Trim(),
             TicketCustomType = code,
+            NetworkID = model.NetworkID?.Trim(),
             AgentTicketCustomTypeName = model.AgentTicketCustomTypeName.Trim(),
             CustomerTicketCustomTypeName = model.CustomerTicketCustomTypeName.Trim(),
             FlagUseType = useType,
@@ -222,14 +223,32 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstTicketCustomType? Data)> UpdateCustomTypeAsync(string code, MstTicketCustomTypeUpdateReq req, string currentUser)
     {
+        if (string.IsNullOrWhiteSpace(code))
+            return (false, 400, MstTicketTypeErr.Mst_TicketCustomType_Save_InvalidTicketCustomType, "Thiếu TicketCustomType.", null);
         var c = code.Trim();
         var item = await db.MstTicketCustomTypes.FirstOrDefaultAsync(x => x.TicketCustomType == c);
         if (item == null)
             return (false, 404, MstTicketTypeErr.Mst_TicketCustomType_CheckDB_TicketCustomTypeNotFound, $"Không tìm thấy '{c}'.", null);
 
-        if (req.AgentTicketCustomTypeName != null) item.AgentTicketCustomTypeName = req.AgentTicketCustomTypeName.Trim();
-        if (req.CustomerTicketCustomTypeName != null) item.CustomerTicketCustomTypeName = req.CustomerTicketCustomTypeName.Trim();
-        if (req.FlagUseType != null && MstTicketConst.ValidUseTypes.Contains(req.FlagUseType.Trim())) item.FlagUseType = req.FlagUseType.Trim();
+        if (req.AgentTicketCustomTypeName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.AgentTicketCustomTypeName))
+                return (false, 400, MstTicketTypeErr.Mst_TicketCustomType_Save_InvalidAgentTicketCustomTypeName, "AgentTicketCustomTypeName không được rỗng.", null);
+            item.AgentTicketCustomTypeName = req.AgentTicketCustomTypeName.Trim();
+        }
+        if (req.CustomerTicketCustomTypeName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.CustomerTicketCustomTypeName))
+                return (false, 400, MstTicketTypeErr.Mst_TicketCustomType_Save_InvalidCustomerTicketCustomTypeName, "CustomerTicketCustomTypeName không được rỗng.", null);
+            item.CustomerTicketCustomTypeName = req.CustomerTicketCustomTypeName.Trim();
+        }
+        if (req.FlagUseType != null)
+        {
+            var ut = req.FlagUseType.Trim();
+            if (!MstTicketConst.ValidUseTypes.Contains(ut))
+                return (false, 400, MstTicketTypeErr.Mst_TicketCustomType_Save_InvalidFlagUseType, "FlagUseType không hợp lệ.", null);
+            item.FlagUseType = ut;
+        }
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         if (req.Remark != null) item.Remark = string.IsNullOrWhiteSpace(req.Remark) ? null : req.Remark.Trim();
         item.LogLUDTimeUTC = NowStr();

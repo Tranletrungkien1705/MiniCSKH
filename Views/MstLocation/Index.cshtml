@@ -1,0 +1,131 @@
+@model MiniCSKH.Services.MstProvincePage
+@{
+    ViewData["Title"] = "Địa giới hành chính (Mst_Province)";
+    var curCode = ViewBag.Code as string;
+    var curName = ViewBag.Name as string;
+    var curActive = ViewBag.FlagActive as string;
+    var districts = ViewBag.Districts as List<MstDistrict> ?? [];
+    var wards = ViewBag.Wards as List<MstWard> ?? [];
+    var areas = ViewBag.Areas as List<MstArea> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_Province.cshtml — Mst_Province / Mst_District / Mst_Ward / Mst_Area *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-geo-alt me-2"></i>Địa giới hành chính &amp; Khu vực
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_Province.cshtml — Mst_Province / Mst_District / Mst_Ward / Mst_Area)</span></h1>
+        <small class="text-muted">@Model.Total Tỉnh/TP · @districts.Count Quận/Huyện · @wards.Count Phường/Xã · @areas.Count Khu vực</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateProv"><i class="bi bi-plus-lg me-1"></i>Thêm Tỉnh/TP</button>
+</div>
+
+<form method="get" action="/MstLocation/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">Mã Tỉnh/TP (=)</label><input name="code" value="@curCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Tên Tỉnh/TP</label><input name="name" value="@curName" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="flagActive" class="form-select form-select-sm"><option value="">Tất cả</option><option value="1" selected="@(curActive == "1")">Hoạt động (1)</option><option value="0" selected="@(curActive == "0")">Ngưng (0)</option></select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/MstLocation/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-bold small">Tỉnh / Thành phố (Mst_Province)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Mã</th><th>Tên Tỉnh/TP</th><th>PostCode</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-semibold small">@p.ProvinceCode</td>
+                                <td class="small">@p.ProvinceName</td>
+                                <td class="small font-monospace">@p.PostCode</td>
+                                <td><span class="badge @(p.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@p.ActiveText</span></td>
+                                <td class="text-end">
+                                    <form method="post" action="/MstLocation/DeleteProvince" class="d-inline frm-confirm" data-confirm="Xóa @p.ProvinceCode?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="provinceCode" value="@p.ProvinceCode" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">@Model.Items.Count / @Model.Total</small>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                               href="/MstLocation/Index?code=@Uri.EscapeDataString(curCode ?? "")&name=@Uri.EscapeDataString(curName ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Khu vực (Mst_Area)</h6>
+            <form method="post" action="/MstLocation/CreateArea" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="AreaCode" class="form-control form-control-sm font-monospace" placeholder="Mã KV" required /></div>
+                <div class="col-6"><input name="AreaName" class="form-control form-control-sm" placeholder="Tên khu vực" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var a in areas) { <div class="small py-1 border-top"><strong class="font-monospace">@a.AreaCode</strong> — @a.AreaName</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold mb-2">Quận / Huyện (Mst_District)</h6>
+            <form method="post" action="/MstLocation/CreateDistrict" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="ProvinceCode" class="form-control form-control-sm font-monospace" placeholder="Mã Tỉnh" required /></div>
+                <div class="col-3"><input name="DistrictCode" class="form-control form-control-sm font-monospace" placeholder="Mã Huyện" required /></div>
+                <div class="col-4"><input name="DistrictName" class="form-control form-control-sm" placeholder="Tên Quận/Huyện" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var d in districts) { <div class="small py-1 border-top"><span class="badge bg-light text-dark border font-monospace">@d.ProvinceCode</span> <strong class="font-monospace">@d.DistrictCode</strong> — @d.DistrictName</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Phường / Xã (Mst_Ward)</h6>
+            <form method="post" action="/MstLocation/CreateWard" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="DistrictCode" class="form-control form-control-sm font-monospace" placeholder="Mã Huyện" required /></div>
+                <div class="col-3"><input name="WardCode" class="form-control form-control-sm font-monospace" placeholder="Mã Xã" required /></div>
+                <div class="col-4"><input name="WardName" class="form-control form-control-sm" placeholder="Tên Phường/Xã" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var w in wards) { <div class="small py-1 border-top"><span class="badge bg-light text-dark border font-monospace">@w.DistrictCode</span> <strong class="font-monospace">@w.WardCode</strong> — @w.WardName</div> }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateProv" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/MstLocation/CreateProvince">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm Tỉnh/TP</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">Mã Tỉnh/TP *</label><input name="ProvinceCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Tên Tỉnh/TP *</label><input name="ProvinceName" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Mã bưu chính</label><input name="PostCode" class="form-control form-control-sm font-monospace" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

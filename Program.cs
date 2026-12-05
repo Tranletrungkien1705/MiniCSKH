@@ -44,6 +44,14 @@ builder.Services.AddScoped<IMstTicketCatalogService, MstTicketCatalogService>();
 builder.Services.AddScoped<IMstReceptionChannelService, MstReceptionChannelService>(); // cụm port 1:1 Wave 6: Mst_ReceptionChannel
 builder.Services.AddScoped<IMstCampaignTypeService, MstCampaignTypeService>(); // cụm port 1:1 Wave 6: Mst_CampaignType
 builder.Services.AddScoped<ISysAccessService, SysAccessService>(); // cụm port 1:1 Wave 6: Sys_Access / Sys_Object / Sys_Modules
+builder.Services.AddScoped<IMstCustomerCatalogService, MstCustomerCatalogService>(); // cụm port 1:1 Wave 7: Mst_CustomerGroup/Source/Type
+builder.Services.AddScoped<IMstLocationService, MstLocationService>(); // cụm port 1:1 Wave 7: Mst_Province/District/Ward/Area
+builder.Services.AddScoped<IMstOrgNntService, MstOrgNntService>(); // cụm port 1:1 Wave 7: Mst_Org/NNT/NNTType
+builder.Services.AddScoped<ICpnCampaignCallService, CpnCampaignCallService>(); // cụm port 1:1 Wave 7: Cpn_CampaignAgent/CallHist
+builder.Services.AddScoped<IKbCategoryService, KbCategoryService>(); // cụm port 1:1 Wave 7: KB_Category/PostCategory/PostShareType
+builder.Services.AddScoped<IMstPartnerDealerService, MstPartnerDealerService>(); // cụm port 1:1 Wave 7: Mst_PartnerType/Brand/Dealer
+builder.Services.AddScoped<IStSurveyFormService, StSurveyFormService>(); // cụm port 1:1 Wave 7: St_SurveyForm/Config_SurveyFormET/Sv_CallSurvey
+builder.Services.AddScoped<IEtMetaScreenService, EtMetaScreenService>(); // cụm port 1:1 Wave 7: ET_MetaScreenTemplate/ColGroup/Spec
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

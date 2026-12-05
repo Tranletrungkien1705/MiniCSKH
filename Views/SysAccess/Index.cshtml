@@ -61,6 +61,10 @@
 <form method="post" action="/SysAccess/SaveBatch" class="card">
     @Html.AntiForgeryToken()
     <input type="hidden" name="groupCode" value="@selGroup" />
+    <input type="hidden" name="objectCode" value="@curCode" />
+    <input type="hidden" name="objectName" value="@curName" />
+    <input type="hidden" name="serviceCode" value="@curSvc" />
+    <input type="hidden" name="page" value="@Model.Page" />
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="small fw-semibold">Ma trận quyền cho nhóm <span class="font-monospace text-primary">@selGroup</span></span>
         <button class="btn btn-primary btn-sm" type="submit">Lưu phân quyền nhóm</button>
@@ -86,6 +90,7 @@
                     var isChecked = assigned.Contains(o.ObjectCode);
                     <tr>
                         <td>
+                            <input type="hidden" name="visibleObjectCodes" value="@o.ObjectCode" />
                             <input type="checkbox" class="form-check-input" name="objectCodes" value="@o.ObjectCode" checked="@isChecked" />
                         </td>
                         <td class="font-monospace small fw-semibold">@o.ObjectCode</td>

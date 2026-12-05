@@ -1,0 +1,126 @@
+@model MiniCSKH.Services.CpnCallHistPage
+@{
+    ViewData["Title"] = "Agent & Lịch sử gọi Chiến dịch (Cpn_CampaignAgent)";
+    var curCpn = ViewBag.CampaignCode as string;
+    var curAgent = ViewBag.AgentCode as string;
+    var curPhone = ViewBag.Phone as string;
+    var curStatus = ViewBag.Status as string;
+    var campaigns = ViewBag.Campaigns as List<CpnCampaign> ?? [];
+    var users = ViewBag.Users as List<SysUser> ?? [];
+    var cpnAgents = ViewBag.CampaignAgents as List<CpnCampaignAgent> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Cpn_CampaignAgent.cshtml — Cpn_CampaignAgent / Cpn_CampaignCustomerCallHist *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-telephone-outbound me-2"></i>Agent Chiến dịch &amp; Lịch sử gọi
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Cpn_CampaignAgent.cshtml — Cpn_CampaignAgent / Cpn_CampaignCustomerCallHist)</span></h1>
+        <small class="text-muted">@cpnAgents.Count phân công · @Model.Total cuộc gọi · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlLogCall"><i class="bi bi-plus-lg me-1"></i>Ghi nhận cuộc gọi</button>
+</div>
+
+<form method="get" action="/CpnCampaignCall/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Chiến dịch (=)</label>
+            <select name="campaignCode" class="form-select form-select-sm"><option value="">Tất cả</option>@foreach (var c in campaigns) { <option value="@c.CampaignCode" selected="@(curCpn == c.CampaignCode)">@c.CampaignCode</option> }</select>
+        </div>
+        <div class="col-md-3"><label class="form-label small mb-1">Agent (=)</label><input name="agentCode" value="@curAgent" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">SĐT khách</label><input name="phone" value="@curPhone" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Trạng thái (=)</label><input name="status" value="@curStatus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CpnCampaignCall/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Chiến dịch</th><th>Agent</th><th>SĐT Khách</th><th>Thời lượng</th><th>Trạng thái / Phản hồi</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@h.CampaignCode</td>
+                                <td class="small font-monospace">@h.AgentCode</td>
+                                <td class="small font-monospace">@h.CustomerPhoneNo</td>
+                                <td class="small">@h.CallTime s</td>
+                                <td class="small"><span class="badge bg-info-subtle text-info border">@h.CampaignCustomerCallStatus</span> @h.CustomerFeedBack</td>
+                                <td class="text-end">
+                                    <form method="post" action="/CpnCampaignCall/DeleteCall" class="d-inline frm-confirm" data-confirm="Xóa log #@h.Id?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@h.Id" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">@Model.Items.Count / @Model.Total</small>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                               href="/CpnCampaignCall/Index?campaignCode=@Uri.EscapeDataString(curCpn ?? "")&agentCode=@Uri.EscapeDataString(curAgent ?? "")&phone=@Uri.EscapeDataString(curPhone ?? "")&status=@Uri.EscapeDataString(curStatus ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Phân công Agent (Cpn_CampaignAgent)</h6>
+            <form method="post" action="/CpnCampaignCall/AssignAgent" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5">
+                    <select name="campaignCode" class="form-select form-select-sm" required>@foreach (var c in campaigns) { <option value="@c.CampaignCode">@c.CampaignCode</option> }</select>
+                </div>
+                <div class="col-5">
+                    <select name="agentCode" class="form-select form-select-sm" required>@foreach (var u in users) { <option value="@u.UserCode">@u.UserName</option> }</select>
+                </div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var a in cpnAgents)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <span><strong class="font-monospace">@a.CampaignCode</strong> &larr; @a.AgentName (@a.AgentCode)</span>
+                    <form method="post" action="/CpnCampaignCall/RemoveAgent" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.Id" /><button class="btn btn-link text-danger btn-sm p-0">Gỡ</button></form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlLogCall" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/CpnCampaignCall/LogCall">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Ghi nhận cuộc gọi chiến dịch</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">Chiến dịch *</label><select name="CampaignCode" class="form-select form-select-sm" required>@foreach (var c in campaigns) { <option value="@c.CampaignCode">@c.CampaignCode — @c.CampaignName</option> }</select></div>
+            <div class="mb-2"><label class="form-label small mb-0">AgentCode *</label><input name="AgentCode" class="form-control form-control-sm font-monospace" value="ha@cskh.vn" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">SĐT khách *</label><input name="CustomerPhoneNo" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">Thời lượng (s)</label><input name="CallTime" type="number" min="0" value="60" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Trạng thái</label><input name="CampaignCustomerCallStatus" value="DONE" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="mb-2"><label class="form-label small mb-0">Phản hồi KH</label><input name="CustomerFeedBack" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

@@ -53,6 +53,7 @@ public static class MstTicketTypeErr
 public class MstTicketType : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // TblMst_TicketType.OrgID
@@ -76,6 +77,7 @@ public class MstTicketType : IOrgOwned
 public class MstTicketCustomType : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // Mst_TicketCustomType.cs:11
@@ -98,6 +100,7 @@ public class MstTicketCustomType : IOrgOwned
 public class MstTicketTypeMapCustom : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string TicketType { get; set; } = "";                // Mst_TicketTypeMapCustom.cs:11
@@ -113,6 +116,7 @@ public class MstTicketTypeMapCustom : IOrgOwned
 public class MapTicketTypeDepartment : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // Map_TicketTypeDepartment.cs:11

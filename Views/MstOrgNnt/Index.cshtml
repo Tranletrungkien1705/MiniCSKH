@@ -1,0 +1,141 @@
+@model MiniCSKH.Services.MstNntPage
+@{
+    ViewData["Title"] = "Tổ chức & Đơn vị NNT (Mst_Org / Mst_NNT)";
+    var curMst = ViewBag.Mst as string;
+    var curName = ViewBag.Name as string;
+    var curType = ViewBag.NntType as string;
+    var curActive = ViewBag.FlagActive as string;
+    var orgs = ViewBag.Orgs as List<MstOrg> ?? [];
+    var nntTypes = ViewBag.NntTypes as List<MstNntType> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_Org.cshtml — Mst_Org / Mst_NNT / Mst_NNTType *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-building-gear me-2"></i>Tổ chức &amp; Đơn vị NNT
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_Org.cshtml — Mst_Org / Mst_NNT / Mst_NNTType)</span></h1>
+        <small class="text-muted">@Model.Total đơn vị NNT · @orgs.Count tổ chức · Trang @Model.Page/@totalPages</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateNnt"><i class="bi bi-plus-lg me-1"></i>Thêm NNT</button>
+</div>
+
+<form method="get" action="/MstOrgNnt/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">MST (=)</label><input name="mst" value="@curMst" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Tên đơn vị</label><input name="name" value="@curName" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Loại NNT (=)</label>
+            <select name="nntType" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var nt in nntTypes) { <option value="@nt.NNTType" selected="@(curType == nt.NNTType)">@nt.NNTType — @nt.NNTTypeName</option> }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/MstOrgNnt/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>MST</th><th>Tên đơn vị</th><th>Loại</th><th>Liên hệ</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-semibold small">@n.MST</td>
+                                <td><div class="small fw-semibold">@n.NNTFullName</div><div class="small text-muted">@n.NNTAddress</div></td>
+                                <td class="small font-monospace">@n.NNTType</td>
+                                <td class="small">@n.ContactName @n.NNTPhone</td>
+                                <td><span class="badge @(n.FlagActive == "1" ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border")">@n.ActiveText</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-outline-primary btn-sm btn-edit-nnt"
+                                            data-mst="@n.MST" data-name="@n.NNTFullName" data-phone="@(n.NNTPhone ?? "")" data-addr="@(n.NNTAddress ?? "")" data-active="@n.FlagActive">Sửa</button>
+                                    <form method="post" action="/MstOrgNnt/DeleteNnt" class="d-inline frm-confirm" data-confirm="Xóa MST @n.MST?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="mst" value="@n.MST" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">@Model.Items.Count / @Model.Total</small>
+                    <div class="btn-group btn-group-sm">
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <a class="btn @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                               href="/MstOrgNnt/Index?mst=@Uri.EscapeDataString(curMst ?? "")&name=@Uri.EscapeDataString(curName ?? "")&nntType=@Uri.EscapeDataString(curType ?? "")&flagActive=@Uri.EscapeDataString(curActive ?? "")&page=@p&pageSize=@Model.PageSize">@p</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Cây Tổ chức (Mst_Org)</h6>
+            <form method="post" action="/MstOrgNnt/CreateOrg" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="OrgID" class="form-control form-control-sm font-monospace" placeholder="OrgID" required /></div>
+                <div class="col-5"><input name="mnnt_NNTFullName" class="form-control form-control-sm" placeholder="Tên đơn vị" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var o in orgs) { <div class="small py-1 border-top"><strong class="font-monospace">@o.OrgID</strong> — @(o.mnnt_NNTFullName ?? o.Remark)</div> }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateNnt" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/MstOrgNnt/CreateNnt">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm đơn vị NNT</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">MST *</label><input name="MST" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Tên đầy đủ *</label><input name="NNTFullName" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Điện thoại</label><input name="NNTPhone" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Địa chỉ</label><input name="NNTAddress" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mdlEditNnt" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/MstOrgNnt/UpdateNnt">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="mst" id="edtNntMst" />
+        <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật <span id="edtNntTitle" class="font-monospace"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">Tên đầy đủ *</label><input name="NNTFullName" id="edtNntName" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Điện thoại</label><input name="NNTPhone" id="edtNntPhone" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Địa chỉ</label><input name="NNTAddress" id="edtNntAddr" class="form-control form-control-sm" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Trạng thái</label><select name="FlagActive" id="edtNntActive" class="form-select form-select-sm"><option value="1">Hoạt động (1)</option><option value="0">Ngưng (0)</option></select></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Cập nhật</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.btn-edit-nnt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        document.getElementById('edtNntMst').value = btn.dataset.mst || '';
+        document.getElementById('edtNntTitle').textContent = btn.dataset.mst || '';
+        document.getElementById('edtNntName').value = btn.dataset.name || '';
+        document.getElementById('edtNntPhone').value = btn.dataset.phone || '';
+        document.getElementById('edtNntAddr').value = btn.dataset.addr || '';
+        document.getElementById('edtNntActive').value = btn.dataset.active || '1';
+        new bootstrap.Modal(document.getElementById('mdlEditNnt')).show();
+    });
+});
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

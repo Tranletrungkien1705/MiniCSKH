@@ -41,11 +41,11 @@ public class SysAccessController(ISysAccessService svc, AppDbContext db) : Contr
     }
 
     [HttpPost("SysAccess/SaveBatch"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveBatch(string groupCode, List<string>? objectCodes)
+    public async Task<IActionResult> SaveBatch(string groupCode, List<string>? objectCodes, List<string>? visibleObjectCodes, string? objectCode, string? objectName, string? serviceCode, int page = 1)
     {
-        var res = await svc.SaveGroupAccessBatchAsync(groupCode, objectCodes ?? [], await CurrentUserAsync());
+        var res = await svc.SaveGroupAccessBatchAsync(groupCode, objectCodes ?? [], await CurrentUserAsync(), visibleObjectCodes);
         TempData[res.Ok ? "Success" : "Error"] = res.Ok ? res.Message : $"[{res.ErrorCode}] {res.Message}";
-        return RedirectToAction(nameof(Index), new { groupCode });
+        return RedirectToAction(nameof(Index), new { groupCode, objectCode, objectName, serviceCode, page });
     }
 
     [HttpPost("SysAccess/CreateObject"), ValidateAntiForgeryToken]
