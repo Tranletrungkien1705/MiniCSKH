@@ -1,7 +1,11 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using MiniCSKH.Controllers;
 using MiniCSKH.Data;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -387,6 +391,124 @@ public class FinalPolishTests
             // Tenant Isolation: Tenant B không thể update user của Tenant A
             var crossUpd = await svcB.UpdateAccInosAccountAsync(new AccInosAccountUpdateReq(Email: "inos_fp@cskh.vn", Name: "Hack"), "hacker");
             Assert.Equal(404, crossUpd.HttpStatus);
+        }
+    }
+
+    [Fact]
+    public async Task FinalPolish2_4Items_JsonException_MissedCallPeriod_ExportLimit2000_CustomerCompany()
+    {
+        var (dbA, _, conn) = await NewMultiTenantDbAsync();
+        using (conn)
+        {
+            var svc = new PostmanUtilityService(dbA);
+            var rptSvc = new CampaignCreditRptExtService(dbA);
+
+            // 1. JsonException -> HTTP 400 Cpn_Campaign_Import_InvalidExcelFile + ChangeTracker.Clear sau rollback
+            foreach (var badBody in new[] { "{ bad json", "[ { \"CustomerCode\": 123" })
+            {
+                var ctrl = new PostmanUtilityController(svc, rptSvc)
+                {
+                    ControllerContext = new ControllerContext
+                    {
+                        HttpContext = new DefaultHttpContext
+                        {
+                            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("email", "admin@cskh.vn")])),
+                            Request =
+                            {
+                                ContentType = "application/json",
+                                Body = new MemoryStream(Encoding.UTF8.GetBytes(badBody))
+                            }
+                        }
+                    }
+                };
+                var actionRes = await ctrl.ImportCustomers();
+                var badObj = Assert.IsType<BadRequestObjectResult>(actionRes);
+                Assert.Equal(400, badObj.StatusCode);
+                var payloadJson = JsonSerializer.Serialize(badObj.Value);
+                Assert.Contains(PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, payloadJson);
+            }
+
+            var rollbackRes = await svc.ImportCustomersAsync(
+            [
+                new MstCustomerImportItem("KH_CT_OK", "Hợp lệ", "0988777666", "ok@cskh.vn"),
+                new MstCustomerImportItem("KH_CT_BAD", "Lỗi email", "0988777667", "bad-email")
+            ], "admin");
+            Assert.Equal(400, rollbackRes.HttpStatus);
+            Assert.DoesNotContain(dbA.ChangeTracker.Entries<MstCustomer>(), e => e.State == EntityState.Added);
+
+            // 2. RptMissedCalls: fromDt > toDt -> 400 + AgentCodeConditionList fallback
+            var badPeriod = await svc.ExportMissedCallsAsync(new RptMissedCallsExportReq(
+                CreateDTimeUTCFrom: "2026-12-15",
+                CreateDTimeUTCTo: "2026-12-01"));
+            Assert.Equal(400, badPeriod.HttpStatus);
+            Assert.Equal("ErridnSkyCS.Rpt_CriteriaCreditFund_InvalidCreateDatePeriodFromTo", badPeriod.ErrorCode);
+
+            dbA.RptMissedCalls.Add(new RptMissedCall
+            {
+                CallId = "MISS_COND_01",
+                RemoteNumber = "0909000111",
+                AgentCode = "agent_cond@cskh.vn",
+                AgentName = "Agent Cond",
+                CallType = "INBOUND",
+                StartDTime = "2026-12-05 10:00"
+            });
+            await dbA.SaveChangesAsync();
+
+            var mcCtrl = new PostmanUtilityController(svc, rptSvc)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext
+                    {
+                        Request = { QueryString = new QueryString("?AgentCodeConditionList=agent_cond@cskh.vn") }
+                    }
+                }
+            };
+            var mcFile = Assert.IsType<FileContentResult>(await mcCtrl.ExportMissedCalls());
+            var mcCsv = Encoding.UTF8.GetString(mcFile.FileContents);
+            Assert.Contains("MISS_COND_01", mcCsv);
+
+            // 3 & 4. ExportRptSla > 200 dòng (forExport: 2000) + CustomerCompany filter
+            var bulkTickets = new List<EtTicket>();
+            for (int i = 1; i <= 205; i++)
+            {
+                bulkTickets.Add(new EtTicket
+                {
+                    TicketID = $"ET_BULK_{i:000}",
+                    TicketName = $"Ticket Bulk {i}",
+                    TicketStatus = EtTicketConst.STATUS_OPEN,
+                    TicketType = "SUPPORT",
+                    CustomerCodeSys = i == 1 ? "CUS_COMP_1" : $"CUS_BULK_{i:000}",
+                    CustomerName = i == 1 ? "Đại diện 1" : $"Khách {i}",
+                    DepartmentCode = "CSKH",
+                    AgentCode = "ha@cskh.vn",
+                    TicketDeadline = "2026-12-31 12:00",
+                    CreateDTimeUTC = "2026-12-05 09:00"
+                });
+            }
+            dbA.EtTickets.AddRange(bulkTickets);
+            dbA.EtTicketCustomers.Add(new EtTicketCustomer
+            {
+                TicketID = "ET_BULK_001",
+                CustomerCodeSys = "CUS_COMP_1",
+                CustomerName = "Đại diện 1",
+                CustomerCompany = "Tập đoàn Alpha 100%"
+            });
+            await dbA.SaveChangesAsync();
+
+            var searchClamped = await svc.SearchRptSlaAsync(new RptSlaSearchReq(Page: 1, PageSize: 500));
+            Assert.Equal(200, searchClamped.Items.Count);
+
+            var exportFull = await svc.ExportRptSlaAsync(new RptSlaSearchReq());
+            Assert.True(exportFull.Ok);
+            var slaLines = Encoding.UTF8.GetString(exportFull.CsvBytes)
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Assert.True(slaLines.Length - 1 >= 205);
+
+            var compFiltered = await svc.SearchRptSlaAsync(new RptSlaSearchReq(CustomerCompany: "Alpha 100%"));
+            Assert.True(compFiltered.Ok);
+            Assert.Single(compFiltered.Items);
+            Assert.Equal("ET_BULK_001", compFiltered.Items[0].TicketID);
         }
     }
 }

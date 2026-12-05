@@ -26,6 +26,7 @@ public static class PostmanUtilityErr
 
     public const string Rpt_CriteriaCreditFund_InvalidCreateDateFrom = "ErridnSkyCS.Rpt_CriteriaCreditFund_InvalidCreateDateFrom";
     public const string Rpt_CriteriaCreditFund_InvalidCreateDateTo = "ErridnSkyCS.Rpt_CriteriaCreditFund_InvalidCreateDateTo";
+    public const string Rpt_CriteriaCreditFund_InvalidCreateDatePeriodFromTo = "ErridnSkyCS.Rpt_CriteriaCreditFund_InvalidCreateDatePeriodFromTo";
 
     public const string Rpt_ET_Ticket_Synthesis_InvalidCreateDTimeUTCFrom = "ErridnSkyCS.Rpt_ET_Ticket_Synthesis_InvalidCreateDTimeUTCFrom";
     public const string Rpt_ET_Ticket_Synthesis_InvalidCreateDTimeUTCTo = "ErridnSkyCS.Rpt_ET_Ticket_Synthesis_InvalidCreateDTimeUTCTo";
@@ -159,7 +160,7 @@ public interface IPostmanUtilityService
     Task<(List<MstCustomer> Items, byte[] CsvBytes, string FileName)> ExportCustomersAsync(MstCustomerExportFilter filter);
 
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<RptSlaItemDto> Items, int Total, int Page, int PageSize, RptSlaSummaryDto? Summary)> SearchRptSlaAsync(
-        RptSlaSearchReq req);
+        RptSlaSearchReq req, bool forExport = false);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, byte[] CsvBytes, string FileName)> ExportRptSlaAsync(
         RptSlaSearchReq req);
 
@@ -304,11 +305,13 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 if (r == null || string.IsNullOrWhiteSpace(r.CustomerCode))
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 400, PostmanUtilityErr.Mst_CustomerNNT_Create_InvalidCustomerNNTCode, $"Dòng {rowNo}: CustomerCode bắt buộc.", []);
                 }
                 if (string.IsNullOrWhiteSpace(r.CustomerName))
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 400, PostmanUtilityErr.Mst_CustomerNNT_Create_InvalidCustomerNNTName, $"Dòng {rowNo}: CustomerName bắt buộc.", []);
                 }
 
@@ -317,6 +320,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 if (code.Length > 50 || name.Length > 250)
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 400, PostmanUtilityErr.Mst_CustomerGroup_Create_InvalidInput, $"Dòng {rowNo}: CustomerCode tối đa 50 / CustomerName tối đa 250 ký tự.", []);
                 }
 
@@ -324,6 +328,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 if (!MstCustomerConst.ValidStatuses.Contains(status))
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 400, PostmanUtilityErr.Mst_CustomerGroup_Create_InvalidInput, $"Dòng {rowNo}: Status '{status}' không hợp lệ (0/1).", []);
                 }
 
@@ -333,6 +338,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                     if (!PhoneRegex().IsMatch(cleanPhone))
                     {
                         await tx.RollbackAsync();
+                        db.ChangeTracker.Clear();
                         return (false, 400, PostmanUtilityErr.Cpn_Campaign_Import_InvalidCustomerPhoneNo1, $"Dòng {rowNo}: SĐT '{r.Phone}' không hợp lệ.", []);
                     }
                 }
@@ -340,12 +346,14 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 if (!string.IsNullOrWhiteSpace(r.Email) && !EmailRegex().IsMatch(r.Email.Trim()))
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 400, PostmanUtilityErr.Mst_CustomerNNT_Create_InvalidContactEmail, $"Dòng {rowNo}: Email '{r.Email}' không hợp lệ.", []);
                 }
 
                 if (!seenCodes.Add(code) || await db.MstCustomers.AnyAsync(x => x.CustomerCode == code))
                 {
                     await tx.RollbackAsync();
+                    db.ChangeTracker.Clear();
                     return (false, 409, PostmanUtilityErr.Mst_CustomerNNT_CheckDB_CustomerNNTExist, $"Dòng {rowNo}: Mã khách hàng '{code}' đã tồn tại hoặc bị trùng trong file.", []);
                 }
 
@@ -370,6 +378,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         catch
         {
             await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
             throw;
         }
     }
@@ -433,7 +442,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
             : raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<RptSlaItemDto> Items, int Total, int Page, int PageSize, RptSlaSummaryDto? Summary)> SearchRptSlaAsync(
-        RptSlaSearchReq req)
+        RptSlaSearchReq req, bool forExport = false)
     {
         req ??= new RptSlaSearchReq();
         DateTime? fromDt = null;
@@ -473,6 +482,17 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         {
             var pat = MauLike(req.CustomerEmail);
             q = q.Where(x => x.CustomerEmail != null && EF.Functions.Like(x.CustomerEmail, pat, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(req.CustomerCompany))
+        {
+            var pat = MauLike(req.CustomerCompany);
+            var compCustQuery = db.EtTicketCustomers
+                .Where(c => c.CustomerCompany != null && EF.Functions.Like(c.CustomerCompany, pat, "\\"));
+            var mstCustQuery = db.MstCustomers
+                .Where(m => EF.Functions.Like(m.CustomerName, pat, "\\"));
+            q = q.Where(x =>
+                compCustQuery.Any(c => c.TicketID == x.TicketID || (!string.IsNullOrEmpty(x.CustomerCodeSys) && c.CustomerCodeSys == x.CustomerCodeSys)) ||
+                mstCustQuery.Any(m => m.CustomerCode == x.CustomerCodeSys || (x.CustomerCode != null && m.CustomerCode == x.CustomerCode)));
         }
         if (!string.IsNullOrWhiteSpace(req.Keyword))
         {
@@ -542,7 +562,8 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         var summary = new RptSlaSummaryDto(total, metCount, breachedCount, rate);
 
         var page = Math.Max(1, req.Page);
-        var pageSize = Math.Clamp(req.PageSize, 1, 200);
+        var maxPageSize = forExport ? 2000 : 200;
+        var pageSize = Math.Clamp(req.PageSize, 1, maxPageSize);
         var pageItems = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
         return (true, 200, null, "OK", pageItems, total, page, pageSize, summary);
@@ -552,7 +573,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         RptSlaSearchReq req)
     {
         var fullReq = (req ?? new RptSlaSearchReq()) with { Page = 1, PageSize = 2000 };
-        var res = await SearchRptSlaAsync(fullReq);
+        var res = await SearchRptSlaAsync(fullReq, forExport: true);
         if (!res.Ok)
             return (false, res.HttpStatus, res.ErrorCode, res.Message, [], "");
 
@@ -599,12 +620,14 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 return (false, 400, PostmanUtilityErr.Rpt_CriteriaCreditFund_InvalidCreateDateTo, "CreateDTimeUTCTo không hợp lệ.", [], "");
             toDt = pt.Date;
         }
+        if (fromDt.HasValue && toDt.HasValue && fromDt.Value > toDt.Value)
+            return (false, 400, PostmanUtilityErr.Rpt_CriteriaCreditFund_InvalidCreateDatePeriodFromTo, "CreateDTimeUTCFrom không được lớn hơn CreateDTimeUTCTo.", [], "");
 
         var q = db.RptMissedCalls.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(req.AgentCode))
+        var agents = SplitCond(req.AgentCode);
+        if (agents.Count > 0)
         {
-            var ag = req.AgentCode.Trim();
-            q = q.Where(x => x.AgentCode == ag);
+            q = q.Where(x => x.AgentCode != null && agents.Contains(x.AgentCode));
         }
         if (!string.IsNullOrWhiteSpace(req.CallType))
         {

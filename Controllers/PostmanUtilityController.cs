@@ -107,31 +107,45 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
         var trimmed = body.TrimStart();
         if (trimmed.StartsWith('{'))
         {
-            using var doc = JsonDocument.Parse(trimmed);
-            if (doc.RootElement.TryGetProperty("csv", out var csvProp) && csvProp.ValueKind == JsonValueKind.String)
+            try
             {
-                var resCsv = await svc.ImportCustomersCsvAsync(csvProp.GetString() ?? "", CurrentUser());
-                return resCsv.Ok
-                    ? Ok(new { ok = true, message = resCsv.Message, imported = resCsv.Data.Count, items = resCsv.Data })
-                    : StatusCode(resCsv.HttpStatus, new { ok = false, errorCode = resCsv.ErrorCode, error = resCsv.Message });
+                using var doc = JsonDocument.Parse(trimmed);
+                if (doc.RootElement.TryGetProperty("csv", out var csvProp) && csvProp.ValueKind == JsonValueKind.String)
+                {
+                    var resCsv = await svc.ImportCustomersCsvAsync(csvProp.GetString() ?? "", CurrentUser());
+                    return resCsv.Ok
+                        ? Ok(new { ok = true, message = resCsv.Message, imported = resCsv.Data.Count, items = resCsv.Data })
+                        : StatusCode(resCsv.HttpStatus, new { ok = false, errorCode = resCsv.ErrorCode, error = resCsv.Message });
+                }
+                if (doc.RootElement.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == JsonValueKind.Array)
+                {
+                    var rows = JsonSerializer.Deserialize<List<MstCustomerImportItem>>(itemsProp.GetRawText(), JsonOpt) ?? [];
+                    var res = await svc.ImportCustomersAsync(rows, CurrentUser());
+                    return res.Ok
+                        ? Ok(new { ok = true, message = res.Message, imported = res.Data.Count, items = res.Data })
+                        : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+                }
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import cần 'items' hoặc 'csv'." });
             }
-            if (doc.RootElement.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == JsonValueKind.Array)
+            catch (JsonException)
             {
-                var rows = JsonSerializer.Deserialize<List<MstCustomerImportItem>>(itemsProp.GetRawText(), JsonOpt) ?? [];
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import không hợp lệ." });
+            }
+        }
+        if (trimmed.StartsWith('['))
+        {
+            try
+            {
+                var rows = JsonSerializer.Deserialize<List<MstCustomerImportItem>>(trimmed, JsonOpt) ?? [];
                 var res = await svc.ImportCustomersAsync(rows, CurrentUser());
                 return res.Ok
                     ? Ok(new { ok = true, message = res.Message, imported = res.Data.Count, items = res.Data })
                     : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
             }
-            return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import cần 'items' hoặc 'csv'." });
-        }
-        if (trimmed.StartsWith('['))
-        {
-            var rows = JsonSerializer.Deserialize<List<MstCustomerImportItem>>(trimmed, JsonOpt) ?? [];
-            var res = await svc.ImportCustomersAsync(rows, CurrentUser());
-            return res.Ok
-                ? Ok(new { ok = true, message = res.Message, imported = res.Data.Count, items = res.Data })
-                : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+            catch (JsonException)
+            {
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import không hợp lệ." });
+            }
         }
 
         var csvRes = await svc.ImportCustomersCsvAsync(body, CurrentUser());
@@ -223,7 +237,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
     {
         var p = await ReadStringParamsAsync();
         var req = new RptMissedCallsExportReq(
-            AgentCode: GetStr(p, "AgentCode"),
+            AgentCode: GetStr(p, "AgentCode") ?? GetStr(p, "AgentCodeConditionList"),
             CallType: GetStr(p, "CallType"),
             Keyword: GetStr(p, "Keyword") ?? GetStr(p, "CustomerPhoneNo"),
             CreateDTimeUTCFrom: GetStr(p, "CreateDTimeUTCFrom"),
