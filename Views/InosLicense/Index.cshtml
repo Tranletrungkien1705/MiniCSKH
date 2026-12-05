@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "License & Lịch sử cấp phát (Inos_OrgLicense)";
+    var curOrg = ViewBag.SrcOrgId as string;
+    var curCode = ViewBag.LicenseCode as string;
+    var licenses = ViewBag.Licenses as List<InosOrgLicense> ?? [];
+    var history = ViewBag.History as List<InvoiceLicenseCreHist> ?? [];
+}
+@* port 1:1 Inos_OrgLicenseController.cs — Inos_OrgLicense / Inos_LicOrderStatuses / Inos_LicOrderTypes / Inos_LicenseStatuses / Invoice_licenseCreHist *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-award me-2"></i>Quản lý License &amp; Lịch sử cấp phát
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Inos_OrgLicense.cshtml — Inos_OrgLicense / Inos_LicOrderStatuses / Inos_LicOrderTypes / Inos_LicenseStatuses / Invoice_licenseCreHist)</span></h1>
+        <small class="text-muted">@licenses.Count license · @history.Count lịch sử cấp</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateLic"><i class="bi bi-plus-lg me-1"></i>Cấp License</button>
+</div>
+
+<form method="get" action="/InosLicense/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">SrcOrgID (=)</label><input name="srcOrgId" value="@curOrg" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">LicenseCode (=)</label><input name="licenseCode" value="@curCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/InosLicense/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold small">License tổ chức (Inos_OrgLicense)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>LicenseCode</th><th>Org / Package</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in licenses)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@l.LicenseCode</td>
+                                <td class="small"><div><strong>@l.SrcOrgID</strong></div><div class="text-muted">@l.PackageId (@l.StartDate.ToString("yyyy-MM-dd") → @l.EndDate.ToString("yyyy-MM-dd"))</div></td>
+                                <td><span class="badge bg-success-subtle text-success border">@l.Status</span> <span class="badge bg-light text-dark border">@l.OrderStatus</span></td>
+                                <td class="text-end">
+                                    <form method="post" action="/InosLicense/Delete" class="d-inline frm-confirm" data-confirm="Xóa license @l.LicenseCode?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="licenseCode" value="@l.LicenseCode" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Lịch sử cấp phát (Invoice_licenseCreHist)</h6>
+            @foreach (var h in history)
+            {
+                <div class="small py-1 border-top"><strong class="font-monospace">@h.SrcOrgID</strong> · @h.PackageId (@h.osip_PackageName) · @h.LicStatus · @h.ModuleQtyInvoice HĐ</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateLic" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/InosLicense/Create">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Cấp License mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">LicenseCode *</label><input name="LicenseCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">SrcOrgID *</label><input name="SrcOrgID" value="ORG_DEFAULT" class="form-control form-control-sm font-monospace" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">PackageId *</label><input name="PackageId" value="PKG_SKYCS_PRO" class="form-control form-control-sm font-monospace" required /></div>
+            </div>
+            <div class="mb-2"><label class="form-label small mb-0">PackageName</label><input name="PackageName" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

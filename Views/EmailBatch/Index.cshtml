@@ -1,0 +1,100 @@
+@model MiniCSKH.Services.EmailBatchPage
+@{
+    ViewData["Title"] = "Email hàng loạt (Email_BatchSendEmail)";
+    var curBatch = ViewBag.BatchCode as string;
+    var curSubj = ViewBag.Subject as string;
+    var curStatus = ViewBag.Status as string;
+    var detail = ViewBag.SelectedDetail as MiniCSKH.Services.EmailBatchDetail;
+}
+@* port 1:1 Email_BatchSendEmailController.cs — Email_BatchSendEmail / Email_BatchSendEmailTo / Email_BatchSendEmailBCC *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-envelope-paper me-2"></i>Gửi Email hàng loạt
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Email_BatchSendEmail.cshtml — Email_BatchSendEmail / Email_BatchSendEmailTo / Email_BatchSendEmailBCC)</span></h1>
+        <small class="text-muted">@Model.Total lô email</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateBatch"><i class="bi bi-plus-lg me-1"></i>Tạo lô Email</button>
+</div>
+
+<form method="get" action="/EmailBatch/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">BatchCode (=)</label><input name="batchCode" value="@curBatch" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Tiêu đề</label><input name="subject" value="@curSubj" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="status" class="form-select form-select-sm"><option value="">Tất cả</option><option value="PENDING" selected="@(curStatus == "PENDING")">PENDING</option><option value="SENT" selected="@(curStatus == "SENT")">SENT</option></select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/EmailBatch/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>BatchCode</th><th>Tiêu đề</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold"><a href="/EmailBatch/Index?batchCode=@Uri.EscapeDataString(b.BatchCode)">@b.BatchCode</a></td>
+                                <td class="small">@b.Subject</td>
+                                <td><span class="badge @(b.Status == "SENT" ? "bg-success-subtle text-success border" : "bg-warning-subtle text-warning border")">@b.Status</span></td>
+                                <td class="text-end text-nowrap">
+                                    @if (b.Status != "SENT")
+                                    {
+                                        <form method="post" action="/EmailBatch/Send" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="batchCode" value="@b.BatchCode" />
+                                            <button class="btn btn-outline-success btn-sm">Gửi</button>
+                                        </form>
+                                    }
+                                    <form method="post" action="/EmailBatch/Delete" class="d-inline frm-confirm" data-confirm="Xóa lô @b.BatchCode?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="batchCode" value="@b.BatchCode" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        @if (detail != null)
+        {
+            <div class="card p-3">
+                <h6 class="fw-bold small mb-2">Chi tiết lô <span class="font-monospace text-primary">@detail.Batch.BatchCode</span></h6>
+                <div class="small mb-2"><strong>Tiêu đề:</strong> @detail.Batch.Subject</div>
+                <div class="small mb-2"><strong>To (@detail.ToList.Count):</strong> @string.Join(", ", detail.ToList.Select(x => x.EmailCode))</div>
+                <div class="small"><strong>BCC (@detail.BccList.Count):</strong> @(detail.BccList.Any() ? string.Join(", ", detail.BccList.Select(x => x.EmailCode)) : "—")</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateBatch" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/EmailBatch/Create">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Tạo lô Email hàng loạt</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">BatchCode *</label><input name="BatchCode" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Subject *</label><input name="Subject" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Danh sách Email To (cách nhau dấu phẩy) *</label><input name="toEmailsCsv" class="form-control form-control-sm" placeholder="a@shop.vn, b@abc.vn" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Danh sách Email BCC</label><input name="bccEmailsCsv" class="form-control form-control-sm" placeholder="audit@cskh.vn" /></div>
+            <div class="mb-2"><label class="form-label small mb-0">BodyText</label><textarea name="BodyText" rows="3" class="form-control form-control-sm"></textarea></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu lô Email</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

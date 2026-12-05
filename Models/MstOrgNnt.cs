@@ -69,6 +69,9 @@ public class MstNnt : IOrgOwned
     public string? PresentBy { get; set; }                    // TblMst_NNT.PresentBy
     public string? BusinessRegNo { get; set; }                // TblMst_NNT.BusinessRegNo
     public string? NNTPosition { get; set; }                  // TblMst_NNT.NNTPosition
+    public string? PresentIDNo { get; set; }                  // TblMst_NNT.PresentIDNo (Const.Main.cs:1997)
+    public string? PresentIDType { get; set; }                // TblMst_NNT.PresentIDType (Const.Main.cs:1998)
+    public string? GovTaxID { get; set; }                     // TblMst_NNT.GovTaxID (Const.Main.cs:1999)
     public string? ContactName { get; set; }                  // TblMst_NNT.ContactName
     public string? ContactPhone { get; set; }                 // TblMst_NNT.ContactPhone
     public string? ContactEmail { get; set; }                 // TblMst_NNT.ContactEmail
@@ -76,6 +79,11 @@ public class MstNnt : IOrgOwned
     public string? BizType { get; set; }                      // TblMst_NNT.BizType
     public string? BizFieldCode { get; set; }                 // TblMst_NNT.BizFieldCode
     public string? BizSizeCode { get; set; }                  // TblMst_NNT.BizSizeCode
+    public string? CANumber { get; set; }                     // TblMst_NNT.CANumber (Const.Main.cs:2007)
+    public string? CAOrg { get; set; }                        // TblMst_NNT.CAOrg (Const.Main.cs:2008)
+    public string? CAEffDTimeUTCStart { get; set; }           // TblMst_NNT.CAEffDTimeUTCStart (Const.Main.cs:2009)
+    public string? CAEffDTimeUTCEnd { get; set; }             // TblMst_NNT.CAEffDTimeUTCEnd (Const.Main.cs:2010)
+    public string? PackageCode { get; set; }                  // TblMst_NNT.PackageCode (Const.Main.cs:2011)
     public string? AccNo { get; set; }                        // TblMst_NNT.AccNo
     public string? AccHolder { get; set; }                    // TblMst_NNT.AccHolder
     public string? BankName { get; set; }                     // TblMst_NNT.BankName

@@ -1,0 +1,95 @@
+@model MiniCSKH.Services.HstKbPostPage
+@{
+    ViewData["Title"] = "Lịch sử bài viết KB (Hst_KBPost)";
+    var curHst = ViewBag.HstPostNo as string;
+    var curPost = ViewBag.PostCode as string;
+    var curTitle = ViewBag.TitleFilter as string;
+    var detail = ViewBag.SelectedDetail as MiniCSKH.Services.HstKbPostDetail;
+}
+@* port 1:1 Hst_KBPostController.cs — Hst_KBPost / Hst_KBPostCategory / Hst_KBPostTag *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-clock-history me-2"></i>Lịch sử phiên bản Knowledge Base
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Hst_KBPost.cshtml — Hst_KBPost / Hst_KBPostCategory / Hst_KBPostTag)</span></h1>
+        <small class="text-muted">@Model.Total phiên bản lịch sử</small>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateHst"><i class="bi bi-plus-lg me-1"></i>Lưu snapshot lịch sử</button>
+</div>
+
+<form method="get" action="/HstKbPost/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">HstPostNo (=)</label><input name="hstPostNo" value="@curHst" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">PostCode (=)</label><input name="postCode" value="@curPost" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Tiêu đề</label><input name="title" value="@curTitle" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/HstKbPost/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>HstPostNo</th><th>PostCode / Tiêu đề</th><th>Action</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold"><a href="/HstKbPost/Index?hstPostNo=@Uri.EscapeDataString(h.HstPostNo)">@h.HstPostNo</a></td>
+                                <td><div class="small fw-semibold">@h.Title</div><div class="small text-muted font-monospace">@h.PostCode · @h.HstDTimeUTC</div></td>
+                                <td><span class="badge bg-info-subtle text-info border">@h.HstActionType</span></td>
+                                <td class="text-end">
+                                    <form method="post" action="/HstKbPost/Delete" class="d-inline frm-confirm" data-confirm="Xóa lịch sử @h.HstPostNo?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="hstPostNo" value="@h.HstPostNo" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        @if (detail != null)
+        {
+            <div class="card p-3">
+                <h6 class="fw-bold small mb-2">Snapshot <span class="font-monospace text-primary">@detail.Post.HstPostNo</span></h6>
+                <div class="small mb-2"><strong>Bài viết:</strong> @detail.Post.PostCode — @detail.Post.Title</div>
+                <div class="small mb-2"><strong>Danh mục (Hst_KBPostCategory):</strong> @(detail.Categories.Any() ? string.Join(", ", detail.Categories.Select(c => c.CategoryCode)) : "—")</div>
+                <div class="small"><strong>Tag (Hst_KBPostTag):</strong> @(detail.Tags.Any() ? string.Join(", ", detail.Tags.Select(t => t.TagID)) : "—")</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateHst" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/HstKbPost/Create">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Lưu snapshot lịch sử bài viết</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">HstPostNo *</label><input name="HstPostNo" class="form-control form-control-sm font-monospace" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">PostCode *</label><input name="PostCode" class="form-control form-control-sm font-monospace" required /></div>
+            </div>
+            <div class="mb-2"><label class="form-label small mb-0">Title *</label><input name="Title" class="form-control form-control-sm" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">CategoryCode</label><input name="kbc_CategoryCode" class="form-control form-control-sm font-monospace" /></div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="FlagShare" value="true" id="hstShare" checked />
+                <input type="hidden" name="FlagShare" value="false" />
+                <label class="form-check-label small" for="hstShare">Chia sẻ bài viết (FlagShare)</label>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

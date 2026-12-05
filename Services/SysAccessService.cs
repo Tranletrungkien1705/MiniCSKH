@@ -25,7 +25,7 @@ public interface ISysAccessService
     Task<List<SysAccess>> ListAccessAsync(string? groupCode = null, string? objectCode = null);
     Task<SysAccessResult> AssignAccessAsync(string groupCode, string objectCode, string currentUser);
     Task<SysAccessResult> RevokeAccessAsync(string groupCode, string objectCode);
-    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null, bool scoped = false);
 }
 
 /// <summary>Tầng nghiệp vụ Phân quyền Sys_Access / Sys_Object / Sys_Modules.</summary>
@@ -165,7 +165,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<SysAccess> Items)> SaveGroupAccessBatchAsync(
-        string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null)
+        string groupCode, IEnumerable<string> objectCodes, string currentUser, IEnumerable<string>? visibleObjectCodes = null, bool scoped = false)
     {
         if (string.IsNullOrWhiteSpace(groupCode))
             return (false, 400, SysAccessErr.Sys_Access_Save_InvalidInput, "Thiếu GroupCode.", []);
@@ -191,6 +191,10 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
             var oldInScope = await db.SysAccesses.Where(x => x.GroupCode == g && scopeSet.Contains(x.ObjectCode)).ToListAsync();
             if (oldInScope.Count > 0) db.SysAccesses.RemoveRange(oldInScope);
             cleanCodes = cleanCodes.Where(c => scopeSet.Contains(c)).ToList();
+        }
+        else if (scoped)
+        {
+            return (false, 400, SysAccessErr.Sys_Access_Save_InvalidInput, "Không có đối tượng hiển thị trong phạm vi lọc để cập nhật.", []);
         }
         else
         {

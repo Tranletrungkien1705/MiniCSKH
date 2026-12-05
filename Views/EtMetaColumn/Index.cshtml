@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Cột động eTicket (ET_DynamicColumns)";
+    var curTid = ViewBag.TicketId as string;
+    var curCfg = ViewBag.ColCfgCode as string;
+    var dynCols = ViewBag.DynamicColumns as List<EtDynamicColumn> ?? [];
+    var dataTypes = ViewBag.DataTypes as List<EtMetaColumnDataType> ?? [];
+    var opTypes = ViewBag.OperatorTypes as List<EtMetaColumnOperatorType> ?? [];
+    var options = ViewBag.OptionValues as List<EtOptionValue> ?? [];
+}
+@* port 1:1 ET_DynamicColumnsController.cs — ET_DynamicColumns / ET_MetaColumnDataType / ET_MetaColumnOperatorType / ET_OptionValue *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-layout-text-sidebar me-2"></i>Cột động &amp; Kiểu dữ liệu eTicket
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 ET_DynamicColumns.cshtml — ET_DynamicColumns / ET_MetaColumnDataType / ET_MetaColumnOperatorType / ET_OptionValue)</span></h1>
+        <small class="text-muted">@dynCols.Count giá trị cột · @dataTypes.Count kiểu dữ liệu · @opTypes.Count toán tử · @options.Count tùy chọn</small>
+    </div>
+</div>
+
+<form method="get" action="/EtMetaColumn/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">TicketID (=)</label><input name="ticketId" value="@curTid" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">TicketColCfgCodeSys (=)</label><input name="colCfgCode" value="@curCfg" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/EtMetaColumn/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Giá trị cột động (ET_DynamicColumns)</h6>
+            <form method="post" action="/EtMetaColumn/UpsertDynamic" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="TicketID" class="form-control form-control-sm font-monospace" placeholder="TicketID" required /></div>
+                <div class="col-4"><input name="TicketColCfgCodeSys" class="form-control form-control-sm font-monospace" placeholder="Mã cột" required /></div>
+                <div class="col-3"><input name="ColValue" class="form-control form-control-sm" placeholder="Giá trị" /></div>
+                <div class="col-1"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var d in dynCols)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@d.TicketID</span> · <span class="badge bg-light text-dark border">@d.TicketColCfgCodeSys</span> = <strong>@d.ColValue</strong></div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Giá trị lựa chọn (ET_OptionValue)</h6>
+            <form method="post" action="/EtMetaColumn/CreateOption" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="TicketColCfgCodeSys" class="form-control form-control-sm font-monospace" placeholder="Mã cột" required /></div>
+                <div class="col-3"><input name="Key" class="form-control form-control-sm font-monospace" placeholder="Key" required /></div>
+                <div class="col-3"><input name="Value" class="form-control form-control-sm" placeholder="Nhãn" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var o in options)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace">@o.TicketColCfgCodeSys</span> · <strong>@o.Key</strong>: @o.Value (#@o.OrderIdx)</div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Kiểu dữ liệu (ET_MetaColumnDataType)</h6>
+            <form method="post" action="/EtMetaColumn/CreateDataType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="ColDataType" class="form-control form-control-sm font-monospace" placeholder="Mã kiểu" required /></div>
+                <div class="col-4"><input name="ColDataTypeDesc" class="form-control form-control-sm" placeholder="Mô tả" required /></div>
+                <div class="col-3"><input name="SqlDataType" class="form-control form-control-sm font-monospace" placeholder="SQL type" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var dt in dataTypes)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@dt.ColDataType</span> — @dt.ColDataTypeDesc (<span class="font-monospace text-muted">@dt.SqlDataType</span>)</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Toán tử tìm kiếm (ET_MetaColumnOperatorType)</h6>
+            @foreach (var op in opTypes)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@op.ColOperatorType</span> — @op.ColOperatorTypeDesc (<span class="font-monospace text-muted">@op.SqlOperatorType</span>)</div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Đính kèm & Khảo sát (Cpn_SurveyTicketCustomField / FileSv_File)";
+    var curCode = ViewBag.CpnSvTicketCode as string;
+    var curRef = ViewBag.RefNo as string;
+    var fields = ViewBag.CustomFields as List<CpnSurveyTicketCustomField> ?? [];
+    var svFiles = ViewBag.SurveyAttachments as List<CpnSurveyTicketETAttachFile> ?? [];
+    var bizFiles = ViewBag.BizFiles as List<BizAttachFile> ?? [];
+    var fileSv = ViewBag.FileSvFiles as List<FileSvFile> ?? [];
+}
+@* port 1:1 Cpn_SurveyTicketCustomFieldController.cs — Cpn_SurveyTicketCustomField / Cpn_SurveyTicketETAttachFile / Biz_AttachFile / FileSv_File *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-paperclip me-2"></i>Đính kèm &amp; Trường tùy chỉnh Khảo sát
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Cpn_SurveyTicketCustomField.cshtml — Cpn_SurveyTicketCustomField / Cpn_SurveyTicketETAttachFile / Biz_AttachFile / FileSv_File)</span></h1>
+        <small class="text-muted">@fields.Count trường · @svFiles.Count đính kèm KS · @bizFiles.Count BizAttach · @fileSv.Count FileServer</small>
+    </div>
+</div>
+
+<form method="get" action="/AttachSurveyFile/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">CpnSvTicketCode (=)</label><input name="cpnSvTicketCode" value="@curCode" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">RefNo / BizAttachCode (=)</label><input name="refNo" value="@curRef" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/AttachSurveyFile/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Trường khảo sát (Cpn_SurveyTicketCustomField)</h6>
+            <form method="post" action="/AttachSurveyFile/AddCustomField" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="CpnSvTicketCode" class="form-control form-control-sm font-monospace" placeholder="Mã CD" required /></div>
+                <div class="col-3"><input name="ColCode" class="form-control form-control-sm font-monospace" placeholder="ColCode" required /></div>
+                <div class="col-3"><input name="ColCaption" class="form-control form-control-sm" placeholder="Tên trường" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+                <div class="col-12 d-flex gap-3 mt-1">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="FlagIsNotNull" value="true" id="cfReq" />
+                        <input type="hidden" name="FlagIsNotNull" value="false" />
+                        <label class="form-check-label small" for="cfReq">Bắt buộc</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="FlagActive" value="true" id="cfAct" checked />
+                        <input type="hidden" name="FlagActive" value="false" />
+                        <label class="form-check-label small" for="cfAct">Active</label>
+                    </div>
+                </div>
+            </form>
+            @foreach (var f in fields)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@f.CpnSvTicketCode</span> · @f.ColCode (@f.ColCaption)</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Đính kèm khảo sát (Cpn_SurveyTicketETAttachFile)</h6>
+            @foreach (var s in svFiles)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace">@s.CpnSvTicketCode</span> · @s.FileName (@s.FileSize B)</div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">File đính kèm nghiệp vụ (Biz_AttachFile)</h6>
+            @foreach (var b in bizFiles)
+            {
+                <div class="small py-1 border-top"><span class="badge bg-light text-dark border">@b.BizAttachType</span> <span class="font-monospace">@b.BizAttachCode</span> · @b.FileName</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Kho FileServer (FileSv_File)</h6>
+            @foreach (var fs in fileSv)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@fs.FileId</span> · @fs.FileFullName (@fs.FileType, @fs.FileSize B)</div>
+            }
+        </div>
+    </div>
+</div>

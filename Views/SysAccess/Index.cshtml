@@ -65,9 +65,10 @@
     <input type="hidden" name="objectName" value="@curName" />
     <input type="hidden" name="serviceCode" value="@curSvc" />
     <input type="hidden" name="page" value="@Model.Page" />
+    <input type="hidden" name="scoped" value="true" />
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="small fw-semibold">Ma trận quyền cho nhóm <span class="font-monospace text-primary">@selGroup</span></span>
-        <button class="btn btn-primary btn-sm" type="submit">Lưu phân quyền nhóm</button>
+        <button class="btn btn-primary btn-sm" type="submit" disabled="@(!Model.Items.Any())">Lưu phân quyền nhóm</button>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

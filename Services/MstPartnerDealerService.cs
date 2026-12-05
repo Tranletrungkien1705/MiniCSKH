@@ -5,8 +5,8 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record MstDealerPage(List<MstDealer> Items, int Total, int Page, int PageSize);
-public record MstPartnerTypeUpdateReq(string? PartnerTypeName = null, string? FlagActive = null);
-public record MstBrandUpdateReq(string? BrandName = null, string? NetworkBrandCode = null, string? Remark = null, string? FlagActive = null);
+public record MstPartnerTypeUpdateReq(string? PartnerTypeName = null, string? FlagActive = null, string? NetworkID = null);
+public record MstBrandUpdateReq(string? BrandName = null, string? NetworkBrandCode = null, string? Remark = null, string? FlagActive = null, string? NetworkID = null);
 public record MstDealerUpdateReq(string? DLName = null, string? DLType = null, string? ProvinceCode = null, string? DLAddress = null, string? DLPresentBy = null, string? DLEmail = null, string? DLPhoneNo = null, string? Remark = null, string? FlagActive = null, string? DLCodeParent = null, string? NetworkID = null, string? DLBUCode = null, string? DLBUPattern = null, string? DLLevel = null, string? DLGovIDNumber = null, string? FlagRoot = null, string? InvCode = null, string? PMType = null);
 
 public interface IMstPartnerDealerService
@@ -69,7 +69,13 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
         var c = code.Trim();
         var item = await db.MstPartnerTypes.FirstOrDefaultAsync(x => x.PartnerType == c);
         if (item == null) return (false, 404, MstPartnerDealerErr.Mst_PartnerType_CheckDB_PartnerTypeNotFound, $"Không tìm thấy loại đối tác '{c}'.", null);
-        if (req.PartnerTypeName != null && !string.IsNullOrWhiteSpace(req.PartnerTypeName)) item.PartnerTypeName = req.PartnerTypeName.Trim();
+        if (req.PartnerTypeName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.PartnerTypeName))
+                return (false, 400, MstPartnerDealerErr.Mst_PartnerType_Get, "Tên loại đối tác không được rỗng.", null);
+            item.PartnerTypeName = req.PartnerTypeName.Trim();
+        }
+        if (req.NetworkID != null) item.NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? null : req.NetworkID.Trim();
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
@@ -127,8 +133,14 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
         var c = code.Trim();
         var item = await db.MstBrands.FirstOrDefaultAsync(x => x.BrandCode == c);
         if (item == null) return (false, 404, MstPartnerDealerErr.Mst_PartnerType_CheckDB_PartnerTypeNotFound, $"Không tìm thấy thương hiệu '{c}'.", null);
-        if (req.BrandName != null && !string.IsNullOrWhiteSpace(req.BrandName)) item.BrandName = req.BrandName.Trim();
+        if (req.BrandName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.BrandName))
+                return (false, 400, MstPartnerDealerErr.Mst_PartnerType_Get, "Tên thương hiệu không được rỗng.", null);
+            item.BrandName = req.BrandName.Trim();
+        }
         if (req.NetworkBrandCode != null) item.NetworkBrandCode = string.IsNullOrWhiteSpace(req.NetworkBrandCode) ? null : req.NetworkBrandCode.Trim();
+        if (req.NetworkID != null) item.NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? null : req.NetworkID.Trim();
         if (req.Remark != null) item.Remark = string.IsNullOrWhiteSpace(req.Remark) ? null : req.Remark.Trim();
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
@@ -212,7 +224,12 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
         var c = dlCode.Trim();
         var item = await db.MstDealers.FirstOrDefaultAsync(x => x.DLCode == c);
         if (item == null) return (false, 404, MstPartnerDealerErr.Mst_PartnerType_CheckDB_PartnerTypeNotFound, $"Không tìm thấy đại lý '{c}'.", null);
-        if (req.DLName != null && !string.IsNullOrWhiteSpace(req.DLName)) item.DLName = req.DLName.Trim();
+        if (req.DLName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.DLName))
+                return (false, 400, MstPartnerDealerErr.Mst_PartnerType_Get, "Tên đại lý không được rỗng.", null);
+            item.DLName = req.DLName.Trim();
+        }
         if (req.DLCodeParent != null) item.DLCodeParent = string.IsNullOrWhiteSpace(req.DLCodeParent) ? null : req.DLCodeParent.Trim();
         if (req.NetworkID != null) item.NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? null : req.NetworkID.Trim();
         if (req.DLBUCode != null) item.DLBUCode = string.IsNullOrWhiteSpace(req.DLBUCode) ? null : req.DLBUCode.Trim();

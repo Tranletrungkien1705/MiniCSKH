@@ -6,7 +6,7 @@ namespace MiniCSKH.Services;
 
 public record MstNntPage(List<MstNnt> Items, int Total, int Page, int PageSize);
 public record MstOrgUpdateReq(string? OrgParent = null, string? OrgBUCode = null, string? OrgLevel = null, string? MST = null, string? mnnt_NNTFullName = null, string? Remark = null, string? FlagActive = null, string? OrgBUPattern = null, string? NetworkID = null);
-public record MstNntUpdateReq(string? NNTFullName = null, string? NNTShortName = null, string? NNTType = null, string? ProvinceCode = null, string? DistrictCode = null, string? NNTAddress = null, string? NNTPhone = null, string? ContactName = null, string? ContactEmail = null, string? FlagActive = null, string? Remark = null, string? NetworkID = null, string? MSTParent = null, string? MSTBUCode = null, string? MSTBUPattern = null, string? MSTLevel = null, string? DLCode = null, string? NNTMobile = null, string? NNTFax = null, string? PresentBy = null, string? BusinessRegNo = null, string? NNTPosition = null, string? ContactPhone = null, string? Website = null, string? BizType = null, string? BizFieldCode = null, string? BizSizeCode = null, string? AccNo = null, string? AccHolder = null, string? BankName = null, string? TCTStatus = null, string? RegisterStatus = null, string? DealerType = null);
+public record MstNntUpdateReq(string? NNTFullName = null, string? NNTShortName = null, string? NNTType = null, string? ProvinceCode = null, string? DistrictCode = null, string? NNTAddress = null, string? NNTPhone = null, string? ContactName = null, string? ContactEmail = null, string? FlagActive = null, string? Remark = null, string? NetworkID = null, string? MSTParent = null, string? MSTBUCode = null, string? MSTBUPattern = null, string? MSTLevel = null, string? DLCode = null, string? NNTMobile = null, string? NNTFax = null, string? PresentBy = null, string? BusinessRegNo = null, string? NNTPosition = null, string? PresentIDNo = null, string? PresentIDType = null, string? GovTaxID = null, string? ContactPhone = null, string? Website = null, string? BizType = null, string? BizFieldCode = null, string? BizSizeCode = null, string? CANumber = null, string? CAOrg = null, string? CAEffDTimeUTCStart = null, string? CAEffDTimeUTCEnd = null, string? PackageCode = null, string? AccNo = null, string? AccHolder = null, string? BankName = null, string? TCTStatus = null, string? RegisterStatus = null, string? DealerType = null);
 
 public interface IMstOrgNntService
 {
@@ -152,6 +152,9 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
             PresentBy = model.PresentBy?.Trim(),
             BusinessRegNo = model.BusinessRegNo?.Trim(),
             NNTPosition = model.NNTPosition?.Trim(),
+            PresentIDNo = model.PresentIDNo?.Trim(),
+            PresentIDType = model.PresentIDType?.Trim(),
+            GovTaxID = model.GovTaxID?.Trim(),
             ContactName = model.ContactName?.Trim(),
             ContactPhone = model.ContactPhone?.Trim(),
             ContactEmail = model.ContactEmail?.Trim(),
@@ -159,6 +162,11 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
             BizType = model.BizType?.Trim(),
             BizFieldCode = model.BizFieldCode?.Trim(),
             BizSizeCode = model.BizSizeCode?.Trim(),
+            CANumber = model.CANumber?.Trim(),
+            CAOrg = model.CAOrg?.Trim(),
+            CAEffDTimeUTCStart = model.CAEffDTimeUTCStart?.Trim(),
+            CAEffDTimeUTCEnd = model.CAEffDTimeUTCEnd?.Trim(),
+            PackageCode = model.PackageCode?.Trim(),
             AccNo = model.AccNo?.Trim(),
             AccHolder = model.AccHolder?.Trim(),
             BankName = model.BankName?.Trim(),
@@ -199,6 +207,9 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
         if (req.PresentBy != null) item.PresentBy = string.IsNullOrWhiteSpace(req.PresentBy) ? null : req.PresentBy.Trim();
         if (req.BusinessRegNo != null) item.BusinessRegNo = string.IsNullOrWhiteSpace(req.BusinessRegNo) ? null : req.BusinessRegNo.Trim();
         if (req.NNTPosition != null) item.NNTPosition = string.IsNullOrWhiteSpace(req.NNTPosition) ? null : req.NNTPosition.Trim();
+        if (req.PresentIDNo != null) item.PresentIDNo = string.IsNullOrWhiteSpace(req.PresentIDNo) ? null : req.PresentIDNo.Trim();
+        if (req.PresentIDType != null) item.PresentIDType = string.IsNullOrWhiteSpace(req.PresentIDType) ? null : req.PresentIDType.Trim();
+        if (req.GovTaxID != null) item.GovTaxID = string.IsNullOrWhiteSpace(req.GovTaxID) ? null : req.GovTaxID.Trim();
         if (req.ContactName != null) item.ContactName = string.IsNullOrWhiteSpace(req.ContactName) ? null : req.ContactName.Trim();
         if (req.ContactPhone != null) item.ContactPhone = string.IsNullOrWhiteSpace(req.ContactPhone) ? null : req.ContactPhone.Trim();
         if (req.ContactEmail != null) item.ContactEmail = string.IsNullOrWhiteSpace(req.ContactEmail) ? null : req.ContactEmail.Trim();
@@ -206,6 +217,11 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
         if (req.BizType != null) item.BizType = string.IsNullOrWhiteSpace(req.BizType) ? null : req.BizType.Trim();
         if (req.BizFieldCode != null) item.BizFieldCode = string.IsNullOrWhiteSpace(req.BizFieldCode) ? null : req.BizFieldCode.Trim();
         if (req.BizSizeCode != null) item.BizSizeCode = string.IsNullOrWhiteSpace(req.BizSizeCode) ? null : req.BizSizeCode.Trim();
+        if (req.CANumber != null) item.CANumber = string.IsNullOrWhiteSpace(req.CANumber) ? null : req.CANumber.Trim();
+        if (req.CAOrg != null) item.CAOrg = string.IsNullOrWhiteSpace(req.CAOrg) ? null : req.CAOrg.Trim();
+        if (req.CAEffDTimeUTCStart != null) item.CAEffDTimeUTCStart = string.IsNullOrWhiteSpace(req.CAEffDTimeUTCStart) ? null : req.CAEffDTimeUTCStart.Trim();
+        if (req.CAEffDTimeUTCEnd != null) item.CAEffDTimeUTCEnd = string.IsNullOrWhiteSpace(req.CAEffDTimeUTCEnd) ? null : req.CAEffDTimeUTCEnd.Trim();
+        if (req.PackageCode != null) item.PackageCode = string.IsNullOrWhiteSpace(req.PackageCode) ? null : req.PackageCode.Trim();
         if (req.AccNo != null) item.AccNo = string.IsNullOrWhiteSpace(req.AccNo) ? null : req.AccNo.Trim();
         if (req.AccHolder != null) item.AccHolder = string.IsNullOrWhiteSpace(req.AccHolder) ? null : req.AccHolder.Trim();
         if (req.BankName != null) item.BankName = string.IsNullOrWhiteSpace(req.BankName) ? null : req.BankName.Trim();

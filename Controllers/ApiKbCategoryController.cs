@@ -54,7 +54,7 @@ public class ApiKbCategoryController(IKbCategoryService svc) : ControllerBase
     [HttpPost("api/v1/kb-post-category")]
     public async Task<IActionResult> AddPostCategory([FromBody] KbPostCategoryReq? r)
     {
-        var res = await svc.AddPostCategoryAsync(r?.PostCode ?? "", r?.CategoryCode ?? "", CurrentUser());
+        var res = await svc.AddPostCategoryAsync(r?.PostCode ?? "", r?.CategoryCode ?? "", CurrentUser(), r?.OrgID, r?.NetworkID);
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -72,7 +72,7 @@ public class ApiKbCategoryController(IKbCategoryService svc) : ControllerBase
     [HttpPost("api/v1/kb-post-share-type")]
     public async Task<IActionResult> SetPostShareType([FromBody] KbPostShareTypeReq? r)
     {
-        var res = await svc.SetPostShareTypeAsync(r?.PostCode ?? "", r?.CateShareType ?? "", r?.Remark, CurrentUser());
+        var res = await svc.SetPostShareTypeAsync(r?.PostCode ?? "", r?.CateShareType ?? "", r?.Remark, CurrentUser(), r?.OrgID, r?.NetworkID);
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -84,5 +84,5 @@ public class ApiKbCategoryController(IKbCategoryService svc) : ControllerBase
     }
 }
 
-public record KbPostCategoryReq(string? PostCode, string? CategoryCode);
-public record KbPostShareTypeReq(string? PostCode, string? CateShareType, string? Remark = null);
+public record KbPostCategoryReq(string? PostCode, string? CategoryCode, string? OrgID = null, string? NetworkID = null);
+public record KbPostShareTypeReq(string? PostCode, string? CateShareType, string? Remark = null, string? OrgID = null, string? NetworkID = null);

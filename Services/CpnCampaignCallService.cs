@@ -5,12 +5,12 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record CpnCallHistPage(List<CpnCampaignCustomerCallHist> Items, int Total, int Page, int PageSize);
-public record CpnCallHistUpdateReq(int? CallTime = null, string? CampaignCustomerCallStatus = null, string? CustomerFeedBack = null, string? RecordFileName = null, string? RecordFilePath = null, string? Remark = null);
+public record CpnCallHistUpdateReq(int? CallTime = null, string? CampaignCustomerCallStatus = null, string? CustomerFeedBack = null, string? RecordFileName = null, string? RecordFilePath = null, string? Remark = null, string? CustomerCallJsonInfo = null);
 
 public interface ICpnCampaignCallService
 {
     Task<List<CpnCampaignAgent>> ListAgentsAsync(string? campaignCode = null, string? agentCode = null);
-    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CpnCampaignAgent? Data)> AssignAgentAsync(string campaignCode, string agentCode, string? agentName, string user);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CpnCampaignAgent? Data)> AssignAgentAsync(string campaignCode, string agentCode, string? agentName, string user, string? orgId = null);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> RemoveAgentAsync(int id);
 
     Task<CpnCallHistPage> SearchCallHistAsync(string? campaignCode = null, string? agentCode = null, string? phone = null, string? status = null, int page = 1, int pageSize = 20);
@@ -32,7 +32,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
         return await q.OrderBy(x => x.CampaignCode).ThenBy(x => x.AgentCode).ToListAsync();
     }
 
-    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CpnCampaignAgent? Data)> AssignAgentAsync(string campaignCode, string agentCode, string? agentName, string user)
+    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CpnCampaignAgent? Data)> AssignAgentAsync(string campaignCode, string agentCode, string? agentName, string user, string? orgId = null)
     {
         if (string.IsNullOrWhiteSpace(campaignCode) || string.IsNullOrWhiteSpace(agentCode))
             return (false, 400, CpnCampaignCallErr.Cpn_CampaignAgent_Get, "CampaignCode và AgentCode không được trống.", null);
@@ -51,7 +51,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
         var row = new CpnCampaignAgent
         {
             CampaignCode = cc,
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(orgId) ? "ORG_DEFAULT" : orgId.Trim(),
             AgentCode = ac,
             AgentName = resolvedName ?? ac,
             LogLUDTimeUTC = NowStr(),
@@ -126,6 +126,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
         if (req.RecordFileName != null) item.RecordFileName = string.IsNullOrWhiteSpace(req.RecordFileName) ? null : req.RecordFileName.Trim();
         if (req.RecordFilePath != null) item.RecordFilePath = string.IsNullOrWhiteSpace(req.RecordFilePath) ? null : req.RecordFilePath.Trim();
         if (req.Remark != null) item.Remark = string.IsNullOrWhiteSpace(req.Remark) ? null : req.Remark.Trim();
+        if (req.CustomerCallJsonInfo != null) item.CustomerCallJsonInfo = string.IsNullOrWhiteSpace(req.CustomerCallJsonInfo) ? null : req.CustomerCallJsonInfo.Trim();
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
         await db.SaveChangesAsync();

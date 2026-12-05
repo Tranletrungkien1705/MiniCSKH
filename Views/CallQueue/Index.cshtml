@@ -1,0 +1,164 @@
+@model MiniCSKH.Services.CallCallPage
+@{
+    ViewData["Title"] = "Tổng đài & Hàng đợi (Call_Call / CCQueue)";
+    var curCallId = ViewBag.CallId as string;
+    var curRemote = ViewBag.RemoteNumber as string;
+    var curType = ViewBag.CallType as string;
+    var curState = ViewBag.State as string;
+    var queues = ViewBag.Queues as List<CcQueue> ?? [];
+    var bizRefs = ViewBag.BizRefs as List<CallCallBizRef> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Call_CallController.cs — Call_Call / Call_CallBizRef / CCQueue *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-headset me-2"></i>Tổng đài &amp; Hàng đợi (Call_Call / CCQueue)
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Call_Call.cshtml — Call_Call / Call_CallBizRef / CCQueue)</span></h1>
+        <small class="text-muted">@Model.Total cuộc gọi · @queues.Count hàng đợi · Trang @Model.Page/@totalPages</small>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateQueue"><i class="bi bi-plus-lg me-1"></i>Thêm CCQueue</button>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateCall"><i class="bi bi-telephone-plus me-1"></i>Ghi nhận cuộc gọi</button>
+    </div>
+</div>
+
+<form method="get" action="/CallQueue/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">CallId (=)</label><input name="callId" value="@curCallId" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">SĐT / Khách hàng</label><input name="remoteNumber" value="@curRemote" class="form-control form-control-sm" /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Loại (=)</label>
+            <select name="callType" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="INBOUND" selected="@(curType == "INBOUND")">INBOUND</option>
+                <option value="OUTBOUND" selected="@(curType == "OUTBOUND")">OUTBOUND</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Trạng thái (=)</label>
+            <select name="state" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="ANSWERED" selected="@(curState == "ANSWERED")">ANSWERED</option>
+                <option value="MISSED" selected="@(curState == "MISSED")">MISSED</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CallQueue/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold small">Nhật ký cuộc gọi (Call_Call)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>CallId</th><th>Khách hàng / SĐT</th><th>Loại</th><th>TalkTime</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@c.CallId</td>
+                                <td><div class="small fw-semibold">@(c.CustomerName ?? "—")</div><div class="small text-muted font-monospace">@c.RemoteNumber</div></td>
+                                <td><span class="badge bg-info-subtle text-info border">@c.CallType</span> <span class="badge bg-light text-dark border">@c.State</span></td>
+                                <td class="small">@c.TalkTime s (@c.TalkTimeToMinutes m)</td>
+                                <td class="text-end">
+                                    <form method="post" action="/CallQueue/DeleteCall" class="d-inline frm-confirm" data-confirm="Xóa cuộc gọi @c.CallId?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="callId" value="@c.CallId" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Hàng đợi tổng đài (CCQueue)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>QueueId</th><th>Alias / Strategy</th><th>Timeout</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var q in queues)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">#@q.QueueId</td>
+                                <td><div class="small fw-semibold">@q.Alias</div><div class="small text-muted">@q.Strategy · @(q.IsActive ? "Active" : "Off")</div></td>
+                                <td class="small">@q.TotalTimeout s / @q.AgentTimeout s</td>
+                                <td class="text-end">
+                                    <form method="post" action="/CallQueue/DeleteQueue" class="d-inline frm-confirm" data-confirm="Xóa hàng đợi #@q.QueueId?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="queueId" value="@q.QueueId" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Tham chiếu nghiệp vụ (Call_CallBizRef)</h6>
+            @foreach (var r in bizRefs)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@r.CallId</span> → <span class="badge bg-light text-dark border">@r.BizType</span> <span class="font-monospace">@r.BizRefCode</span></div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateCall" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/CallQueue/CreateCall">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Ghi nhận cuộc gọi (Call_Call)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">CallId *</label><input name="CallId" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">RemoteNumber</label><input name="RemoteNumber" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">CustomerName</label><input name="CustomerName" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">CallType</label><select name="CallType" class="form-select form-select-sm"><option value="INBOUND">INBOUND</option><option value="OUTBOUND">OUTBOUND</option></select></div>
+                <div class="col-6"><label class="form-label small mb-0">TalkTime (giây)</label><input type="number" name="TalkTime" value="60" class="form-control form-control-sm" /></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mdlCreateQueue" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/CallQueue/CreateQueue">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm hàng đợi (CCQueue)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="row g-2 mb-2">
+                <div class="col-4"><label class="form-label small mb-0">QueueId *</label><input type="number" name="QueueId" class="form-control form-control-sm font-monospace" required /></div>
+                <div class="col-8"><label class="form-label small mb-0">Alias *</label><input name="Alias" class="form-control form-control-sm" required /></div>
+            </div>
+            <div class="mb-2"><label class="form-label small mb-0">Strategy</label><select name="Strategy" class="form-select form-select-sm"><option value="ringall">ringall</option><option value="rrmemory">rrmemory</option><option value="leastrecent">leastrecent</option></select></div>
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="qActive" checked />
+                <input type="hidden" name="IsActive" value="false" />
+                <label class="form-check-label small" for="qActive">Kích hoạt (IsActive)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="JoinEmpty" value="true" id="qJoinEmpty" />
+                <input type="hidden" name="JoinEmpty" value="false" />
+                <label class="form-check-label small" for="qJoinEmpty">Cho vào hàng đợi khi trống (JoinEmpty)</label>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

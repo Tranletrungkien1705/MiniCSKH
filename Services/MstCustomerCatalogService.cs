@@ -5,7 +5,7 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record MstCustomerGroupPage(List<MstCustomerGroup> Items, int Total, int Page, int PageSize);
-public record MstCustomerGroupUpdateReq(string? CustomerGrpName = null, string? CustomerGrpCodeParent = null, string? CustomerGrpBUCode = null, string? CustomerGrpBUPattern = null, string? CustomerGrpLevel = null, string? CustomerGrpDesc = null, string? FlagActive = null);
+public record MstCustomerGroupUpdateReq(string? CustomerGrpName = null, string? CustomerGrpCodeParent = null, string? CustomerGrpBUCode = null, string? CustomerGrpBUPattern = null, string? CustomerGrpLevel = null, string? CustomerGrpDesc = null, string? FlagActive = null, string? NetworkID = null);
 public record MstCustomerSourceUpdateReq(string? CustomerSourceName = null, string? CustomerSourceCodeParent = null, string? CustomerSourceBUCode = null, string? CustomerSourceDesc = null, string? FlagActive = null, string? CustomerSourceBUPattern = null, string? CustomerSourceLevel = null, string? SolutionCode = null, string? FunctionActionType = null, string? NetworkID = null);
 public record MstCustomerTypeUpdateReq(string? CustomerTypeName = null, string? CustomerTypeDesc = null, string? FlagActive = null, string? SolutionCode = null, string? FunctionActionType = null, string? NetworkID = null);
 
@@ -101,6 +101,7 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
         if (req.CustomerGrpBUPattern != null) item.CustomerGrpBUPattern = string.IsNullOrWhiteSpace(req.CustomerGrpBUPattern) ? null : req.CustomerGrpBUPattern.Trim();
         if (req.CustomerGrpLevel != null) item.CustomerGrpLevel = string.IsNullOrWhiteSpace(req.CustomerGrpLevel) ? null : req.CustomerGrpLevel.Trim();
         if (req.CustomerGrpDesc != null) item.CustomerGrpDesc = string.IsNullOrWhiteSpace(req.CustomerGrpDesc) ? null : req.CustomerGrpDesc.Trim();
+        if (req.NetworkID != null) item.NetworkID = string.IsNullOrWhiteSpace(req.NetworkID) ? null : req.NetworkID.Trim();
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
@@ -167,7 +168,12 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
         var item = await db.MstCustomerSources.FirstOrDefaultAsync(x => x.CustomerSourceCode == c);
         if (item == null)
             return (false, 404, MstCustomerCatalogErr.Mst_CustomerGroup_CheckDB_CustomerGroupNotFound, $"Không tìm thấy nguồn '{c}'.", null);
-        if (req.CustomerSourceName != null && !string.IsNullOrWhiteSpace(req.CustomerSourceName)) item.CustomerSourceName = req.CustomerSourceName.Trim();
+        if (req.CustomerSourceName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.CustomerSourceName))
+                return (false, 400, MstCustomerCatalogErr.Mst_CustomerGroup_Save_InvalidInput, "Tên nguồn không được rỗng.", null);
+            item.CustomerSourceName = req.CustomerSourceName.Trim();
+        }
         if (req.CustomerSourceCodeParent != null) item.CustomerSourceCodeParent = string.IsNullOrWhiteSpace(req.CustomerSourceCodeParent) ? null : req.CustomerSourceCodeParent.Trim();
         if (req.CustomerSourceBUCode != null) item.CustomerSourceBUCode = string.IsNullOrWhiteSpace(req.CustomerSourceBUCode) ? null : req.CustomerSourceBUCode.Trim();
         if (req.CustomerSourceBUPattern != null) item.CustomerSourceBUPattern = string.IsNullOrWhiteSpace(req.CustomerSourceBUPattern) ? null : req.CustomerSourceBUPattern.Trim();
@@ -237,7 +243,12 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
         var item = await db.MstCustomerTypes.FirstOrDefaultAsync(x => x.CustomerType == c);
         if (item == null)
             return (false, 404, MstCustomerCatalogErr.Mst_CustomerGroup_CheckDB_CustomerGroupNotFound, $"Không tìm thấy loại '{c}'.", null);
-        if (req.CustomerTypeName != null && !string.IsNullOrWhiteSpace(req.CustomerTypeName)) item.CustomerTypeName = req.CustomerTypeName.Trim();
+        if (req.CustomerTypeName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.CustomerTypeName))
+                return (false, 400, MstCustomerCatalogErr.Mst_CustomerGroup_Save_InvalidInput, "Tên loại khách hàng không được rỗng.", null);
+            item.CustomerTypeName = req.CustomerTypeName.Trim();
+        }
         if (req.CustomerTypeDesc != null) item.CustomerTypeDesc = string.IsNullOrWhiteSpace(req.CustomerTypeDesc) ? null : req.CustomerTypeDesc.Trim();
         if (req.SolutionCode != null) item.SolutionCode = string.IsNullOrWhiteSpace(req.SolutionCode) ? null : req.SolutionCode.Trim();
         if (req.FunctionActionType != null) item.FunctionActionType = string.IsNullOrWhiteSpace(req.FunctionActionType) ? null : req.FunctionActionType.Trim();

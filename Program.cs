@@ -52,6 +52,14 @@ builder.Services.AddScoped<IKbCategoryService, KbCategoryService>(); // cụm po
 builder.Services.AddScoped<IMstPartnerDealerService, MstPartnerDealerService>(); // cụm port 1:1 Wave 7: Mst_PartnerType/Brand/Dealer
 builder.Services.AddScoped<IStSurveyFormService, StSurveyFormService>(); // cụm port 1:1 Wave 7: St_SurveyForm/Config_SurveyFormET/Sv_CallSurvey
 builder.Services.AddScoped<IEtMetaScreenService, EtMetaScreenService>(); // cụm port 1:1 Wave 7: ET_MetaScreenTemplate/ColGroup/Spec
+builder.Services.AddScoped<ICallQueueService, CallQueueService>(); // cụm port 1:1 Wave 8: Call_Call/Call_CallBizRef/CCQueue
+builder.Services.AddScoped<IEtTicketOrgService, EtTicketOrgService>(); // cụm port 1:1 Wave 8: ET_TicketOrg/Follow/TalkTime/MessageCall
+builder.Services.AddScoped<IEtMetaColumnService, EtMetaColumnService>(); // cụm port 1:1 Wave 8: ET_DynamicColumns/MetaColumn*/OptionValue
+builder.Services.AddScoped<IEmailBatchService, EmailBatchService>(); // cụm port 1:1 Wave 8: Email_BatchSendEmail/To/BCC
+builder.Services.AddScoped<IHstKbPostService, HstKbPostService>(); // cụm port 1:1 Wave 8: Hst_KBPost/Category/Tag
+builder.Services.AddScoped<IInosLicenseService, InosLicenseService>(); // cụm port 1:1 Wave 8: Inos_OrgLicense/Invoice_licenseCreHist
+builder.Services.AddScoped<IAttachSurveyFileService, AttachSurveyFileService>(); // cụm port 1:1 Wave 8: Cpn_SurveyTicketCustomField/Attach/Biz_AttachFile/FileSv_File
+builder.Services.AddScoped<INotifyIntegrationMapService, NotifyIntegrationMapService>(); // cụm port 1:1 Wave 8: Map_UserInNotifyType/BizCol/SysOutSide
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

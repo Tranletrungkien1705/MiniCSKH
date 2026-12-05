@@ -16,11 +16,11 @@ public interface IKbCategoryService
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> DeleteCategoryAsync(string code);
 
     Task<List<KbPostCategory>> ListPostCategoriesAsync(string? postCode = null, string? categoryCode = null);
-    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostCategory? Data)> AddPostCategoryAsync(string postCode, string categoryCode, string user);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostCategory? Data)> AddPostCategoryAsync(string postCode, string categoryCode, string user, string? orgId = null, string? networkId = null);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> RemovePostCategoryAsync(int id);
 
     Task<List<KbPostShareType>> ListPostShareTypesAsync(string? postCode = null);
-    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostShareType? Data)> SetPostShareTypeAsync(string postCode, string cateShareType, string? remark, string user);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostShareType? Data)> SetPostShareTypeAsync(string postCode, string cateShareType, string? remark, string user, string? orgId = null, string? networkId = null);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message)> RemovePostShareTypeAsync(int id);
 }
 
@@ -144,7 +144,7 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
         return await q.OrderBy(x => x.PostCode).ToListAsync();
     }
 
-    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostCategory? Data)> AddPostCategoryAsync(string postCode, string categoryCode, string user)
+    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostCategory? Data)> AddPostCategoryAsync(string postCode, string categoryCode, string user, string? orgId = null, string? networkId = null)
     {
         if (string.IsNullOrWhiteSpace(postCode) || string.IsNullOrWhiteSpace(categoryCode))
             return (false, 400, KbCategoryErr.KB_Post_Save_Input_KB_PostCategoryTblNotFound, "PostCode và CategoryCode là bắt buộc.", null);
@@ -159,8 +159,9 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
         var row = new KbPostCategory
         {
             PostCode = pc,
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(orgId) ? "ORG_DEFAULT" : orgId.Trim(),
             CategoryCode = cc,
+            NetworkID = string.IsNullOrWhiteSpace(networkId) ? cat.NetworkID : networkId.Trim(),
             kbc_CategoryName = cat.CategoryName,
             LogLUDTimeUTC = NowStr(),
             LogLUBy = user
@@ -186,7 +187,7 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
         return await q.OrderBy(x => x.PostCode).ToListAsync();
     }
 
-    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostShareType? Data)> SetPostShareTypeAsync(string postCode, string cateShareType, string? remark, string user)
+    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, KbPostShareType? Data)> SetPostShareTypeAsync(string postCode, string cateShareType, string? remark, string user, string? orgId = null, string? networkId = null)
     {
         if (string.IsNullOrWhiteSpace(postCode) || string.IsNullOrWhiteSpace(cateShareType))
             return (false, 400, KbCategoryErr.KB_Post_Save_Input_KB_PostShareTypeTblInvalid, "PostCode và CateShareType là bắt buộc.", null);
@@ -198,6 +199,8 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
         if (existing != null)
         {
             existing.Remark = remark?.Trim() ?? existing.Remark;
+            if (!string.IsNullOrWhiteSpace(orgId)) existing.OrgID = orgId.Trim();
+            if (!string.IsNullOrWhiteSpace(networkId)) existing.NetworkID = networkId.Trim();
             existing.LogLUDTimeUTC = NowStr();
             existing.LogLUBy = user;
             await db.SaveChangesAsync();
@@ -207,8 +210,9 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
         var row = new KbPostShareType
         {
             PostCode = pc,
-            OrgID = "ORG_DEFAULT",
+            OrgID = string.IsNullOrWhiteSpace(orgId) ? "ORG_DEFAULT" : orgId.Trim(),
             CateShareType = share,
+            NetworkID = string.IsNullOrWhiteSpace(networkId) ? null : networkId.Trim(),
             Remark = remark?.Trim(),
             LogLUDTimeUTC = NowStr(),
             LogLUBy = user

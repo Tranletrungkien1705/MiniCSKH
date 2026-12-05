@@ -1,0 +1,124 @@
+@{
+    ViewData["Title"] = "Ánh xạ Thông báo & Tích hợp ngoài (Map_UserInNotifyType)";
+    var users = ViewBag.Users as List<SysUser> ?? [];
+    var selUser = (ViewBag.SelectedUser as string) ?? "";
+    var filterNotify = ViewBag.FilterNotify as string;
+    var visibleTypes = ViewBag.VisibleNotifyTypes as (string Code, string Name)[] ?? [];
+    var activeNotifies = ViewBag.ActiveNotifies as HashSet<string> ?? [];
+    var bizType = ViewBag.BizType as string;
+    var bizCols = ViewBag.BizColMaps as List<MapBizColCustomerCol> ?? [];
+    var netMaps = ViewBag.NetworkMaps as List<MapNetworkSysOutSide> ?? [];
+}
+@* port 1:1 Map_UserInNotifyTypeController.cs — Map_UserInNotifyType / Map_BizCol_CustomerCol / Map_Network_SysOutSide *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-diagram-3 me-2"></i>Ánh xạ Thông báo &amp; Tích hợp ngoài
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Map_UserInNotifyType.cshtml — Map_UserInNotifyType / Map_BizCol_CustomerCol / Map_Network_SysOutSide)</span></h1>
+        <small class="text-muted">@activeNotifies.Count loại thông báo đang bật cho <strong>@selUser</strong> · @bizCols.Count ánh xạ cột · @netMaps.Count tích hợp ngoài</small>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <form method="get" action="/NotifyIntegrationMap/Index" class="card p-3 mb-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small mb-1">Người dùng (UserCode)</label>
+                    <select name="userCode" class="form-select form-select-sm">
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.UserCode" selected="@(selUser == u.UserCode)">@u.UserCode — @u.UserName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small mb-1">Lọc loại thông báo (phạm vi hiển thị)</label>
+                    <input name="filterNotify" value="@filterNotify" class="form-control form-control-sm" placeholder="VD: ETicket" />
+                </div>
+                <div class="col-md-2"><button class="btn btn-outline-primary btn-sm w-100">Lọc</button></div>
+            </div>
+        </form>
+
+        <form method="post" action="/NotifyIntegrationMap/SaveNotifyBatch" class="card">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userCode" value="@selUser" />
+            <input type="hidden" name="filterNotify" value="@filterNotify" />
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="small fw-semibold">Ma trận thông báo (Map_UserInNotifyType)</span>
+                <button class="btn btn-primary btn-sm" type="submit" disabled="@(visibleTypes.Length == 0)">Lưu cấu hình thông báo</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th style="width:48px">Bật</th><th>NotifyType</th><th>Mô tả</th></tr></thead>
+                    <tbody>
+                        @foreach (var nt in visibleTypes)
+                        {
+                            var isChecked = activeNotifies.Contains(nt.Code);
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input" name="selectedNotifyTypes" value="@nt.Code" checked="@isChecked" />
+                                    <input type="hidden" name="visibleNotifyTypes" value="@nt.Code" />
+                                </td>
+                                <td class="font-monospace small fw-semibold">@nt.Code</td>
+                                <td class="small">@nt.Name</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Ánh xạ cột nghiệp vụ ↔ Khách hàng (Map_BizCol_CustomerCol)</h6>
+            <form method="post" action="/NotifyIntegrationMap/CreateBizColMap" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="BizType" class="form-control form-control-sm font-monospace" placeholder="BizType" required /></div>
+                <div class="col-3"><input name="BizCol" class="form-control form-control-sm font-monospace" placeholder="BizCol" required /></div>
+                <div class="col-4"><input name="ColCodeSys" class="form-control form-control-sm font-monospace" placeholder="ColCodeSys" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var m in bizCols)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <span><strong class="font-monospace">@m.BizType.@m.BizCol</strong> → <span class="badge bg-light text-dark border font-monospace">@m.ColCodeSys</span></span>
+                    <form method="post" action="/NotifyIntegrationMap/DeleteBizColMap" class="d-inline frm-confirm" data-confirm="Xóa @m.BizType.@m.BizCol?">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="bizType" value="@m.BizType" />
+                        <input type="hidden" name="bizCol" value="@m.BizCol" />
+                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Tích hợp hệ thống ngoài (Map_Network_SysOutSide)</h6>
+            <form method="post" action="/NotifyIntegrationMap/CreateNetworkMap" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="NetworkID" class="form-control form-control-sm font-monospace" placeholder="NetworkID" required /></div>
+                <div class="col-5"><input name="SysOSCode" class="form-control form-control-sm font-monospace" placeholder="SysOSCode" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var n in netMaps)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <span><strong class="font-monospace">@n.NetworkID</strong> ↔ <span class="badge bg-info-subtle text-info border font-monospace">@n.SysOSCode</span></span>
+                    <form method="post" action="/NotifyIntegrationMap/DeleteNetworkMap" class="d-inline frm-confirm" data-confirm="Xóa liên kết @n.SysOSCode?">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@n.Id" />
+                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

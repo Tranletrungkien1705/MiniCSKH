@@ -19,7 +19,7 @@ public class ApiCpnCampaignCallController(ICpnCampaignCallService svc) : Control
     [HttpPost("api/v1/cpn-campaign-agent")]
     public async Task<IActionResult> AssignAgent([FromBody] CpnAgentAssignDto? r)
     {
-        var res = await svc.AssignAgentAsync(r?.CampaignCode ?? "", r?.AgentCode ?? "", r?.AgentName, CurrentUser());
+        var res = await svc.AssignAgentAsync(r?.CampaignCode ?? "", r?.AgentCode ?? "", r?.AgentName, CurrentUser(), r?.OrgID);
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -59,4 +59,4 @@ public class ApiCpnCampaignCallController(ICpnCampaignCallService svc) : Control
     }
 }
 
-public record CpnAgentAssignDto(string? CampaignCode, string? AgentCode, string? AgentName = null);
+public record CpnAgentAssignDto(string? CampaignCode, string? AgentCode, string? AgentName = null, string? OrgID = null);
