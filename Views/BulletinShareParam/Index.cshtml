@@ -16,6 +16,14 @@
     </div>
 </div>
 
+<form method="get" action="/BulletinShareParam/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">BulletinType (=)</label><input name="bulletinType" value="@curBul" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">ParamCode (=)</label><input name="paramCode" value="@curParam" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/BulletinShareParam/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
 <div class="row g-3">
     <div class="col-lg-6">
         <div class="card p-3 mb-3">

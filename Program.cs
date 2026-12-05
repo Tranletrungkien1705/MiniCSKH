@@ -68,6 +68,14 @@ builder.Services.AddScoped<ISlaSpecService, SlaSpecService>(); // cụm port 1:1
 builder.Services.AddScoped<ISubmissionOaNotifyService, SubmissionOaNotifyService>(); // cụm port 1:1 Wave 9: Mst_SubmissionForm*/Mst_OA/Mst_ManageNotify
 builder.Services.AddScoped<IFinanceGovCatalogService, FinanceGovCatalogService>(); // cụm port 1:1 Wave 9: Mst_CurrencyEx/Fund/GovIDType
 builder.Services.AddScoped<IBulletinShareParamService, BulletinShareParamService>(); // cụm port 1:1 Wave 9: Mst_BulletinType/CateShareType/AudioAnalysisTypeSearch/ParamPrivate
+builder.Services.AddScoped<ITaxPaymentConfigService, TaxPaymentConfigService>(); // cụm port 1:1 Wave 10: Mst_VATRate/Mst_PaymentTerm/iNOS_Mst_BizField/Mst_Sys_Config
+builder.Services.AddScoped<ICustomerExtService, CustomerExtService>(); // cụm port 1:1 Wave 10: Mst_CustomerDefaultTiket/UserManager/UserOwner/ZaloFollower/Images
+builder.Services.AddScoped<IZaloOaChannelService, ZaloOaChannelService>(); // cụm port 1:1 Wave 10: MstSv_Mst_OA/Zalo_Account/ZaloOA/ZaloTemplateDtl/Mst_ImagePrivateConfig
+builder.Services.AddScoped<ISoundImproveService, SoundImproveService>(); // cụm port 1:1 Wave 10: OrgCall/SvImp_*/AudioAnalysisDtl
+builder.Services.AddScoped<IProductServiceOrderService, ProductServiceOrderService>(); // cụm port 1:1 Wave 10: Prd_ProductID/Prd_BOM/Product_CustomField/Mst_ProductImages/Ser_RO*
+builder.Services.AddScoped<ICallCampaignReportService, CallCampaignReportService>(); // cụm port 1:1 Wave 10: Rpt_Call*/Rpt_Campaign*/Rpt_Cpn_*
+builder.Services.AddScoped<IEticketSlaReportService, EticketSlaReportService>(); // cụm port 1:1 Wave 10: Rpt_ET_*/Rpt_Criteria*/Rpt_TicketReceptionStatus
+builder.Services.AddScoped<INetworkSeqRptAdminService, NetworkSeqRptAdminService>(); // cụm port 1:1 Wave 10: MstSv_OrgInNetwork/Sys_User/Seq_Common/RptSv_*/Mst_Country/OS_*
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

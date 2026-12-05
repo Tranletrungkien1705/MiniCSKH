@@ -64,6 +64,18 @@
                     </tbody>
                 </table>
             </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">Trang @Model.Page / @totalPages (@Model.Total bản ghi)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(Model.Page <= 1 ? "disabled" : "")"
+                           href="@Url.Action("Index", new { keyword = curKeyword, customerType = curType, plateNo = curPlate, page = Model.Page - 1, pageSize = Model.PageSize })">Trước</a>
+                        <a class="btn btn-outline-secondary @(Model.Page >= totalPages ? "disabled" : "")"
+                           href="@Url.Action("Index", new { keyword = curKeyword, customerType = curType, plateNo = curPlate, page = Model.Page + 1, pageSize = Model.PageSize })">Sau</a>
+                    </div>
+                </div>
+            }
         </div>
     </div>
     <div class="col-lg-5">

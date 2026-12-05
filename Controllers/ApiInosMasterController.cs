@@ -85,9 +85,24 @@ public class ApiInosMasterController(IInosMasterService svc) : ControllerBase
     }
 
     [HttpPost("api/v1/inos-user")]
-    public async Task<IActionResult> CreateUser([FromBody] MstSvInosUser? r)
+    public async Task<IActionResult> CreateUser([FromBody] MstSvInosUserCreateDto? r)
     {
-        var res = await svc.CreateUserAsync(r ?? new MstSvInosUser(), CurrentUser());
+        var model = r == null ? new MstSvInosUser() : new MstSvInosUser
+        {
+            MST = r.MST,
+            Email = r.Email ?? "",
+            Name = r.Name ?? "",
+            Password = r.Password,
+            Language = r.Language ?? "vi",
+            TimeZone = r.TimeZone ?? 7,
+            UUID = r.UUID,
+            InosUserId = r.InosUserId,
+            FlagEmailActivate = r.FlagEmailActivate ?? "1",
+            FlagAdmin = r.FlagAdmin ?? "0",
+            FlagEmailSend = r.FlagEmailSend ?? "0",
+            FlagActive = r.FlagActive ?? "1"
+        };
+        var res = await svc.CreateUserAsync(model, CurrentUser());
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
@@ -136,4 +151,20 @@ public class ApiInosMasterController(IInosMasterService svc) : ControllerBase
         var res = await svc.DeleteNetworkAsync(networkId);
         return res.Ok ? Ok(new { ok = true, message = res.Message }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
+}
+
+public class MstSvInosUserCreateDto
+{
+    public string? MST { get; set; }
+    public string? Email { get; set; }
+    public string? Name { get; set; }
+    public string? Password { get; set; }
+    public string? Language { get; set; }
+    public int? TimeZone { get; set; }
+    public string? UUID { get; set; }
+    public string? InosUserId { get; set; }
+    public string? FlagEmailActivate { get; set; }
+    public string? FlagAdmin { get; set; }
+    public string? FlagEmailSend { get; set; }
+    public string? FlagActive { get; set; }
 }

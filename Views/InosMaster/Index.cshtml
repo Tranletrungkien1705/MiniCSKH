@@ -50,8 +50,8 @@
                 </table>
             </div>
         </div>
-        <div class="card">
-            <div class="card-header bg-white fw-semibold small">Tài khoản Inos (MstSv_Inos_User) &amp; Tổ chức (MstSv_Inos_OrgUser)</div>
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Tài khoản Inos (MstSv_Inos_User)</div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                     <thead><tr><th>Email</th><th>Tên</th><th>MST</th><th>Admin</th></tr></thead>
@@ -63,6 +63,25 @@
                                 <td class="small">@u.Name</td>
                                 <td class="font-monospace small">@u.MST</td>
                                 <td class="small">@(u.FlagAdmin == "1" ? "Admin" : "User")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header bg-white fw-semibold small">Tài khoản theo Tổ chức (MstSv_Inos_OrgUser)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Email</th><th>UserId</th><th>MST / Org</th><th>Vai trò</th></tr></thead>
+                    <tbody>
+                        @foreach (var ou in orgUsers)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@ou.Email</td>
+                                <td class="font-monospace small">@ou.UserId</td>
+                                <td class="font-monospace small">@ou.MST / @ou.SrcOrgID</td>
+                                <td class="small">@ou.Role (@ou.Status)</td>
                             </tr>
                         }
                     </tbody>

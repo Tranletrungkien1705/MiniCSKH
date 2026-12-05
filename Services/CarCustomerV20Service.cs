@@ -25,6 +25,9 @@ public record CarCarUpdateReq(
     string? FlagPlateNo = null);
 
 public record MstCustomerV20UpdateReq(
+    string? SrcOrgID = null,
+    string? NetworkID = null,
+    string? CustomerCode = null,
     string? CustomerName = null,
     string? CustomerNameEN = null,
     string? CustomerType = null,
@@ -40,8 +43,14 @@ public record MstCustomerV20UpdateReq(
     string? DistrictCode = null,
     string? WardCode = null,
     string? AreaCode = null,
+    string? CustomerAvatarName = null,
+    string? CustomerAvatarSpec = null,
+    string? FlagCustomerAvatarPath = null,
+    string? CustomerAvatarPath = null,
     string? GovIDType = null,
     string? GovIDCardNo = null,
+    string? GovIDCardDate = null,
+    string? GovIDCardPlace = null,
     string? TaxCode = null,
     string? MST = null,
     string? BankCode = null,
@@ -53,6 +62,8 @@ public record MstCustomerV20UpdateReq(
     string? ContactName = null,
     string? ContactPhone = null,
     string? ContactEmail = null,
+    string? Fax = null,
+    string? Facebook = null,
     string? InvoiceCustomerName = null,
     string? InvoiceCustomerAddress = null,
     string? InvoiceOrgName = null,
@@ -66,7 +77,24 @@ public record MstCustomerV20UpdateReq(
     string? FlagInsurrance = null,
     string? FlagActive = null,
     string? Remark = null,
+    string? Coordinates = null,
+    string? Org_NNTFullName = null,
+    string? Network_NNTFullName = null,
+    string? mct_CustomerTypeName = null,
+    string? mcg_CustomerGrpName = null,
+    string? mcs_CustomerSourceName = null,
+    string? mp_ProvinceName = null,
+    string? md_DistrictName = null,
+    string? mw_WardName = null,
+    string? ma_AreaName = null,
+    string? mg_GovIDTypeName = null,
+    string? SolutionCode = null,
+    string? FunctionActionType = null,
+    string? CodeGuid = null,
     string? GLN = null,
+    string? CustomerSourceNameActual = null,
+    string? OrgIDCTMInvoice = null,
+    string? CTMCodeSysInvoice = null,
     List<CustomerInCustomerV20>? Lst_Customer_InCustomerV20 = null);
 
 public interface ICarCustomerV20Service
@@ -345,6 +373,9 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (item == null)
             return (false, 404, CarCustomerV20Err.Mst_CustomerGroup_Update_InvalidInput, $"Không tìm thấy khách hàng V20 '{id}'.", null);
 
+        if (req.SrcOrgID != null) item.SrcOrgID = req.SrcOrgID.Trim();
+        if (req.NetworkID != null) item.NetworkID = req.NetworkID.Trim();
+        if (req.CustomerCode != null) item.CustomerCode = req.CustomerCode.Trim();
         if (req.CustomerName != null)
         {
             if (string.IsNullOrWhiteSpace(req.CustomerName))
@@ -365,8 +396,14 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (req.DistrictCode != null) item.DistrictCode = req.DistrictCode.Trim();
         if (req.WardCode != null) item.WardCode = req.WardCode.Trim();
         if (req.AreaCode != null) item.AreaCode = req.AreaCode.Trim();
+        if (req.CustomerAvatarName != null) item.CustomerAvatarName = req.CustomerAvatarName.Trim();
+        if (req.CustomerAvatarSpec != null) item.CustomerAvatarSpec = req.CustomerAvatarSpec.Trim();
+        if (req.FlagCustomerAvatarPath != null) item.FlagCustomerAvatarPath = req.FlagCustomerAvatarPath.Trim();
+        if (req.CustomerAvatarPath != null) item.CustomerAvatarPath = req.CustomerAvatarPath.Trim();
         if (req.GovIDType != null) item.GovIDType = req.GovIDType.Trim();
         if (req.GovIDCardNo != null) item.GovIDCardNo = req.GovIDCardNo.Trim();
+        if (req.GovIDCardDate != null) item.GovIDCardDate = req.GovIDCardDate.Trim();
+        if (req.GovIDCardPlace != null) item.GovIDCardPlace = req.GovIDCardPlace.Trim();
         if (req.TaxCode != null) item.TaxCode = req.TaxCode.Trim();
         if (req.MST != null) item.MST = req.MST.Trim();
         if (req.BankCode != null) item.BankCode = req.BankCode.Trim();
@@ -378,6 +415,8 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (req.ContactName != null) item.ContactName = req.ContactName.Trim();
         if (req.ContactPhone != null) item.ContactPhone = req.ContactPhone.Trim();
         if (req.ContactEmail != null) item.ContactEmail = req.ContactEmail.Trim();
+        if (req.Fax != null) item.Fax = req.Fax.Trim();
+        if (req.Facebook != null) item.Facebook = req.Facebook.Trim();
         if (req.InvoiceCustomerName != null) item.InvoiceCustomerName = req.InvoiceCustomerName.Trim();
         if (req.InvoiceCustomerAddress != null) item.InvoiceCustomerAddress = req.InvoiceCustomerAddress.Trim();
         if (req.InvoiceOrgName != null) item.InvoiceOrgName = req.InvoiceOrgName.Trim();
@@ -391,7 +430,24 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (req.FlagInsurrance != null) item.FlagInsurrance = req.FlagInsurrance.Trim();
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         if (req.Remark != null) item.Remark = req.Remark.Trim();
+        if (req.Coordinates != null) item.Coordinates = req.Coordinates.Trim();
+        if (req.Org_NNTFullName != null) item.Org_NNTFullName = req.Org_NNTFullName.Trim();
+        if (req.Network_NNTFullName != null) item.Network_NNTFullName = req.Network_NNTFullName.Trim();
+        if (req.mct_CustomerTypeName != null) item.mct_CustomerTypeName = req.mct_CustomerTypeName.Trim();
+        if (req.mcg_CustomerGrpName != null) item.mcg_CustomerGrpName = req.mcg_CustomerGrpName.Trim();
+        if (req.mcs_CustomerSourceName != null) item.mcs_CustomerSourceName = req.mcs_CustomerSourceName.Trim();
+        if (req.mp_ProvinceName != null) item.mp_ProvinceName = req.mp_ProvinceName.Trim();
+        if (req.md_DistrictName != null) item.md_DistrictName = req.md_DistrictName.Trim();
+        if (req.mw_WardName != null) item.mw_WardName = req.mw_WardName.Trim();
+        if (req.ma_AreaName != null) item.ma_AreaName = req.ma_AreaName.Trim();
+        if (req.mg_GovIDTypeName != null) item.mg_GovIDTypeName = req.mg_GovIDTypeName.Trim();
+        if (req.SolutionCode != null) item.SolutionCode = req.SolutionCode.Trim();
+        if (req.FunctionActionType != null) item.FunctionActionType = req.FunctionActionType.Trim();
+        if (req.CodeGuid != null) item.CodeGuid = req.CodeGuid.Trim();
         if (req.GLN != null) item.GLN = req.GLN.Trim();
+        if (req.CustomerSourceNameActual != null) item.CustomerSourceNameActual = req.CustomerSourceNameActual.Trim();
+        if (req.OrgIDCTMInvoice != null) item.OrgIDCTMInvoice = req.OrgIDCTMInvoice.Trim();
+        if (req.CTMCodeSysInvoice != null) item.CTMCodeSysInvoice = req.CTMCodeSysInvoice.Trim();
 
         var now = NowStr();
         item.LUDTimeUTC = now;

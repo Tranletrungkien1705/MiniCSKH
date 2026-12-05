@@ -105,7 +105,8 @@ public class MstSvInosUser : IOrgOwned
     public string? MST { get; set; }                          // MstSv_Inos_User.cs:11
     public string Email { get; set; } = "";                   // MstSv_Inos_User.cs:13
     public string Name { get; set; } = "";                    // MstSv_Inos_User.cs:15
-    public string? Password { get; set; }                     // MstSv_Inos_User.cs:17
+    [JsonIgnore]
+    public string? Password { get; set; }                     // MstSv_Inos_User.cs:17 — ẩn khỏi JSON GET tránh lộ plaintext
     public string? Language { get; set; } = "vi";             // MstSv_Inos_User.cs:19
     public int TimeZone { get; set; } = 7;                    // MstSv_Inos_User.cs:21
     public string? UUID { get; set; }                         // MstSv_Inos_User.cs:23

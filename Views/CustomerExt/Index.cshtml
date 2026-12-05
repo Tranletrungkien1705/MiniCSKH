@@ -1,0 +1,92 @@
+@{
+    ViewData["Title"] = "Mở rộng Khách hàng & Sở hữu";
+    var curCus = ViewBag.CustomerCodeSys as string;
+    var curUser = ViewBag.UserCode as string;
+    var defTikets = ViewBag.DefaultTikets as List<MstCustomerDefaultTiket> ?? [];
+    var managers = ViewBag.UserManagers as List<MstCustomerUserManager> ?? [];
+    var ownersV10 = ViewBag.OwnersV10 as List<UserOwnerCustomer> ?? [];
+    var ownersV20 = ViewBag.OwnersV20 as List<UserOwnerCustomerV20> ?? [];
+    var zaloFols = ViewBag.ZaloFollowers as List<MstCustomerZaloUserFollower> ?? [];
+    var srcImgs = ViewBag.SourceImages as List<MstCustomerSourceImage> ?? [];
+    var typeImgs = ViewBag.TypeImages as List<MstCustomerTypeImage> ?? [];
+}
+@* port 1:1 Mst_CustomerDefaultTiket.cshtml — Mst_CustomerDefaultTiket / Mst_CustomerUserManager / UserOwner_Customer / UserOwner_CustomerV20 / Mst_CustomerZaloUserFollower / Mst_CustomerSourceImages / Mst_CustomerTypeImages *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-check me-2"></i>Mở rộng Khách hàng &amp; Sở hữu
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_CustomerDefaultTiket.cshtml — Mst_CustomerDefaultTiket / Mst_CustomerUserManager / UserOwner_Customer / UserOwner_CustomerV20 / Mst_CustomerZaloUserFollower / Mst_CustomerSourceImages / Mst_CustomerTypeImages)</span></h1>
+        <small class="text-muted">@defTikets.Count mặc định · @managers.Count quản lý · @(ownersV10.Count + ownersV20.Count) sở hữu · @zaloFols.Count Zalo follower · @(srcImgs.Count + typeImgs.Count) ảnh</small>
+    </div>
+</div>
+
+<form method="get" action="/CustomerExt/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">CustomerCodeSys (=)</label><input name="customerCodeSys" value="@curCus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">UserCode (=)</label><input name="userCode" value="@curUser" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CustomerExt/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">KH mặc định khi tạo eTicket (Mst_CustomerDefaultTiket)</h6>
+            <form method="post" action="/CustomerExt/SaveDefaultTiket" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="SrcOrgID" class="form-control form-control-sm font-monospace" placeholder="SrcOrgID *" required /></div>
+                <div class="col-4"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys *" required /></div>
+                <div class="col-2"><input name="Remark" class="form-control form-control-sm" placeholder="Ghi chú" /></div>
+                <div class="col-2"><button class="btn btn-primary btn-sm w-100">Lưu</button></div>
+            </form>
+            @foreach (var d in defTikets)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@d.SrcOrgID</span> → <span class="font-monospace">@d.CustomerCodeSys</span> <span class="text-muted">@d.Remark</span></div>
+            }
+        </div>
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Quản lý KH (Mst_CustomerUserManager)</h6>
+            <form method="post" action="/CustomerExt/AddUserManager" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys *" required /></div>
+                <div class="col-5"><input name="UserCodeMng" class="form-control form-control-sm font-monospace" placeholder="UserCodeMng *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var m in managers)
+            {
+                <div class="small py-1 border-top font-monospace">@m.CustomerCodeSys ↔ @m.UserCodeMng</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Ảnh Nguồn &amp; Loại KH (Mst_CustomerSourceImages / TypeImages)</h6>
+            @foreach (var i in srcImgs) { <div class="small py-1 border-top">Source: <span class="font-monospace">@i.CustomerSourceCode</span> — @i.ImageName</div> }
+            @foreach (var i in typeImgs) { <div class="small py-1 border-top">Type: <span class="font-monospace">@i.CustomerType</span> — @i.ImageName</div> }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Chủ sở hữu KH V10 &amp; V20 (UserOwner_Customer / UserOwner_CustomerV20)</h6>
+            <form method="post" action="/CustomerExt/AddOwnerV20" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="UserCode" class="form-control form-control-sm font-monospace" placeholder="UserCode V20 *" required /></div>
+                <div class="col-5"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var o in ownersV10) { <div class="small py-1 border-top font-monospace">[V10] @o.UserCode → @o.CustomerCodeSys</div> }
+            @foreach (var o in ownersV20) { <div class="small py-1 border-top font-monospace">[V20] @o.UserCode → @o.CustomerCodeSys</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Zalo Follower gắn KH (Mst_CustomerZaloUserFollower)</h6>
+            <form method="post" action="/CustomerExt/AddZaloFollower" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys *" required /></div>
+                <div class="col-4"><input name="ZaloUserFollowerId" class="form-control form-control-sm font-monospace" placeholder="FollowerId *" required /></div>
+                <div class="col-2"><input name="Display_Name" class="form-control form-control-sm" placeholder="Tên" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var z in zaloFols)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@z.CustomerCodeSys</span> ↔ <span class="font-monospace">@z.ZaloUserFollowerId</span> (@z.Display_Name)</div>
+            }
+        </div>
+    </div>
+</div>

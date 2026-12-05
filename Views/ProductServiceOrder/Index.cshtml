@@ -1,0 +1,120 @@
+@model List<PrdProductId>
+@{
+    ViewData["Title"] = "Sản phẩm, BOM & Lệnh sửa chữa";
+    var curKw = ViewBag.Keyword as string;
+    var curSpec = ViewBag.SpecCode as string;
+    var curRo = ViewBag.RoNoSys as string;
+    var total = (int)(ViewBag.Total ?? Model.Count);
+    var page = (int)(ViewBag.Page ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 20);
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+    var boms = ViewBag.Boms as List<PrdBom> ?? [];
+    var fields = ViewBag.CustomFields as List<ProductCustomField> ?? [];
+    var imgs = ViewBag.ProductImages as List<MstProductImage> ?? [];
+    var parts = ViewBag.RoParts as List<SerRoProductPart> ?? [];
+    var svcs = ViewBag.RoServices as List<SerRoProductService> ?? [];
+}
+@* port 1:1 Prd_ProductID.cshtml — Prd_ProductID / Prd_BOM / Product_CustomField / Mst_ProductImages / Ser_ROProductPart / Ser_ROProductService *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-boxes me-2"></i>Sản phẩm, BOM &amp; Lệnh sửa chữa
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Prd_ProductID.cshtml — Prd_ProductID / Prd_BOM / Product_CustomField / Mst_ProductImages / Ser_ROProductPart / Ser_ROProductService)</span></h1>
+        <small class="text-muted">@total serial SP · @boms.Count định mức BOM · @fields.Count trường tùy chỉnh · @imgs.Count ảnh · @parts.Count phụ tùng RO · @svcs.Count dịch vụ RO</small>
+    </div>
+</div>
+
+<form method="get" action="/ProductServiceOrder/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa (Serial/LOT/Buyer)</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">SpecCode (=)</label><input name="specCode" value="@curSpec" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">RONoSys (=)</label><input name="roNoSys" value="@curRo" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/ProductServiceOrder/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Serial Sản phẩm (Prd_ProductID)</div>
+            <div class="p-3 border-bottom">
+                <form method="post" action="/ProductServiceOrder/CreateProductId" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-4"><input name="ProductID" class="form-control form-control-sm font-monospace" placeholder="ProductID *" required /></div>
+                    <div class="col-3"><input name="SpecCode" class="form-control form-control-sm font-monospace" placeholder="SpecCode *" required /></div>
+                    <div class="col-4"><input name="Buyer" class="form-control form-control-sm" placeholder="Khách mua" /></div>
+                    <div class="col-1"><button class="btn btn-primary btn-sm w-100">+</button></div>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>ProductID</th><th>SpecCode / LOT</th><th>Khách / Bảo hành</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@p.ProductID</td>
+                                <td class="small">@p.SpecCode <span class="text-muted">@p.LOTNo</span></td>
+                                <td class="small">@p.Buyer (@p.WarrantyDuration tháng)</td>
+                                <td class="text-end">
+                                    <form method="post" action="/ProductServiceOrder/DeleteProductId" class="d-inline frm-confirm" data-confirm="Xóa @p.ProductID?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@p.ProductID" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total bản ghi)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, specCode = curSpec, roNoSys = curRo, page = page - 1, pageSize })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, specCode = curSpec, roNoSys = curRo, page = page + 1, pageSize })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Định mức BOM (Prd_BOM) &amp; Trường tùy chỉnh (Product_CustomField)</h6>
+            <form method="post" action="/ProductServiceOrder/CreateBom" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="ProductCodeParent" class="form-control form-control-sm font-monospace" placeholder="SP Cha *" required /></div>
+                <div class="col-4"><input name="ProductCode" class="form-control form-control-sm font-monospace" placeholder="SP Con *" required /></div>
+                <div class="col-2"><input name="Qty" type="number" step="0.1" value="1" class="form-control form-control-sm" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var b in boms) { <div class="small py-1 border-top font-monospace">@b.ProductCodeParent → @b.ProductCode (x@b.Qty) @b.mp_ProductName</div> }
+            @foreach (var f in fields) { <div class="small py-1 border-top text-muted">[CustomField] @f.ProductCustomFieldCode — @f.ProductCustomFieldName (@f.DBPhysicalType)</div> }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Phụ tùng Lệnh sửa chữa (Ser_ROProductPart)</h6>
+            <form method="post" action="/ProductServiceOrder/AddRoPart" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="RONoSys" class="form-control form-control-sm font-monospace" placeholder="RONoSys *" required /></div>
+                <div class="col-4"><input name="ProductCodePart" class="form-control form-control-sm font-monospace" placeholder="Mã PT *" required /></div>
+                <div class="col-2"><input name="Qty" type="number" step="1" value="1" class="form-control form-control-sm" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var rp in parts) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@rp.RONoSys</span>: @rp.ProductCodePart — @rp.ProductNamePart (x@rp.Qty)</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Công việc DV RO (Ser_ROProductService) &amp; Ảnh SP</h6>
+            @foreach (var rs in svcs) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@rs.RONoSys</span>: @rs.ProductCodeService — @rs.ProductNameService (x@rs.Qty)</div> }
+            @foreach (var im in imgs) { <div class="small py-1 border-top text-muted">[Ảnh] @im.ProductCode — @im.ProductImageName</div> }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

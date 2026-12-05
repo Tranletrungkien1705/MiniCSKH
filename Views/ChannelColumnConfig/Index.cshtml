@@ -17,6 +17,14 @@
     </div>
 </div>
 
+<form method="get" action="/ChannelColumnConfig/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">TableName (=)</label><input name="tableName" value="@curTbl" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">ColGrpCodeSys (=)</label><input name="colGrpCodeSys" value="@curGrp" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/ChannelColumnConfig/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
 <div class="row g-3">
     <div class="col-lg-5">
         <div class="card p-3 mb-3">

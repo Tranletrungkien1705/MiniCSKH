@@ -1,0 +1,115 @@
+@model List<RptEtTicketVolatility>
+@{
+    ViewData["Title"] = "Bộ Báo cáo eTicket, SLA & Tiêu chí QTD";
+    var curKw = ViewBag.Keyword as string;
+    var curStatus = ViewBag.TicketStatus as string;
+    var curPeriod = ViewBag.PeriodType as string;
+    var total = (int)(ViewBag.Total ?? Model.Count);
+    var page = (int)(ViewBag.Page ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 20);
+    var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+    var syntheses = ViewBag.Syntheses as List<RptEtTicketSynthesis> ?? [];
+    var overdues = ViewBag.Overdues as List<RptEtTicketProcessingOverdue> ?? [];
+    var kpiAgents = ViewBag.KpiAgents as List<RptEtTicketKpiAgent> ?? [];
+    var kpiSlas = ViewBag.KpiSlas as List<RptEtTicketKpiSla> ?? [];
+    var slaOrgs = ViewBag.SlaOrgs as List<RptEtTicketSlaByOrg> ?? [];
+    var customTypes = ViewBag.CustomTypes as List<RptEtTicketCustomType> ?? [];
+    var typeHos = ViewBag.TypeHos as List<RptEtByTicketTypeHo> ?? [];
+    var receptions = ViewBag.Receptions as List<RptTicketReceptionStatus> ?? [];
+    var notRelates = ViewBag.OrgNotRelates as List<RptCriteriaEticketOrgNotRelateTk> ?? [];
+    var violateds = ViewBag.OrgViolateds as List<RptCriteriaEticketOrgViolated> ?? [];
+    var creditCalls = ViewBag.CreditCalls as List<RptCriteriaCreditFundCall> ?? [];
+    var creditEts = ViewBag.CreditEtickets as List<RptCriteriaCreditFundEticket> ?? [];
+}
+@* port 1:1 Rpt_ET_Ticket_Synthesis.cshtml — Rpt_ET_Ticket_Synthesis / Rpt_ET_Ticket_Volatility / Rpt_ET_Ticket_ProcessingOverdue / Rpt_ET_Ticket_KPIAgent / Rpt_ET_TicketKPI_SLA / Rpt_ET_TicketSLA_ByOrg / Rpt_ET_Ticket_CustomType / Rpt_ETByTicketTypeHO / Rpt_TicketReceptionStatus / Rpt_CriteriaETicket_OrgNotRelateTK / Rpt_CriteriaETicket_OrgViolated / Rpt_CriteriaCreditFund_Call / Rpt_CriteriaCreditFund_eTicket *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Bộ Báo cáo eTicket, SLA &amp; Tiêu chí QTD
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Rpt_ET_Ticket_Synthesis.cshtml — Rpt_ET_Ticket_Synthesis / Rpt_ET_Ticket_Volatility / Rpt_ET_Ticket_ProcessingOverdue / Rpt_ET_Ticket_KPIAgent / Rpt_ET_TicketKPI_SLA / Rpt_ET_TicketSLA_ByOrg / Rpt_ET_Ticket_CustomType / Rpt_ETByTicketTypeHO / Rpt_TicketReceptionStatus / Rpt_CriteriaETicket_OrgNotRelateTK / Rpt_CriteriaETicket_OrgViolated / Rpt_CriteriaCreditFund_Call / Rpt_CriteriaCreditFund_eTicket)</span></h1>
+        <small class="text-muted">@total biến động · @syntheses.Count tổng hợp · @slaOrgs.Count SLA đơn vị · @kpiAgents.Count KPI Agent · @kpiSlas.Count vi phạm SLA · @(notRelates.Count + violateds.Count + creditCalls.Count + creditEts.Count) tiêu chí</small>
+    </div>
+</div>
+
+<form method="get" action="/EticketSlaReport/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa (Ticket/Tên/KH)</label><input name="keyword" value="@curKw" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">TicketStatus (=)</label><input name="ticketStatus" value="@curStatus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">PeriodType (=)</label>
+            <select name="periodType" class="form-select form-select-sm"><option value="">Tất cả</option><option value="CUR" selected="@(curPeriod == "CUR")">CUR</option><option value="PREV" selected="@(curPeriod == "PREV")">PREV</option></select>
+        </div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/EticketSlaReport/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Biến động eTicket (Rpt_ET_Ticket_Volatility)</div>
+            <div class="p-3 border-bottom">
+                <form method="post" action="/EticketSlaReport/CreateVolatility" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-3"><input name="TicketID" class="form-control form-control-sm font-monospace" placeholder="TicketID *" required /></div>
+                    <div class="col-4"><input name="TicketName" class="form-control form-control-sm" placeholder="Tên ticket" /></div>
+                    <div class="col-3"><input name="CustomerName" class="form-control form-control-sm" placeholder="Khách hàng" /></div>
+                    <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>TicketID</th><th>Tên ticket</th><th>Khách hàng</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in Model)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@v.TicketID</td>
+                                <td class="small">@v.TicketName</td>
+                                <td class="small">@v.CustomerName</td>
+                                <td class="small"><span class="badge bg-light text-dark border">@v.TicketStatus</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (totalPages > 1)
+            {
+                <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                    <small class="text-muted">Trang @(page) / @totalPages (@total bản ghi)</small>
+                    <div class="btn-group btn-group-sm">
+                        <a class="btn btn-outline-secondary @(page <= 1 ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, ticketStatus = curStatus, periodType = curPeriod, page = page - 1, pageSize })">Trước</a>
+                        <a class="btn btn-outline-secondary @(page >= totalPages ? "disabled" : "")" href="@Url.Action("Index", new { keyword = curKw, ticketStatus = curStatus, periodType = curPeriod, page = page + 1, pageSize })">Sau</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">SLA theo Đơn vị (Rpt_ET_TicketSLA_ByOrg) &amp; KPI Agent</h6>
+            <form method="post" action="/EticketSlaReport/CreateSlaByOrg" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="SrcOrgID" class="form-control form-control-sm font-monospace" placeholder="SrcOrgID *" required /></div>
+                <div class="col-6"><input name="OrgName" class="form-control form-control-sm" placeholder="Tên đơn vị *" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var o in slaOrgs) { <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@o.SrcOrgID</span> — @o.OrgName: @o.RateETMeetSLA% (@o.QtyETMeetSLA/@o.QtyETReception)</div> }
+            @foreach (var a in kpiAgents) { <div class="small py-1 border-top text-muted">[Agent] @a.AgentName: @a.TotalProcessedTicket/@a.TotalRecptTicket (@a.TotalSuccess%)</div> }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Tổng hợp, Quá hạn, Loại tùy chọn, HO &amp; Tiếp nhận</h6>
+            @foreach (var s in syntheses) { <div class="small py-1 border-top">Kỳ @s.PeriodLabel: SLA @s.SLAResponseRate% · TB xử lý @s.AvgProcessTime p</div> }
+            @foreach (var o in overdues) { <div class="small py-1 border-top">[Quá hạn] @o.TicketType: @o.QtyTicket/@o.TotalQtyTicket (@o.Percent%)</div> }
+            @foreach (var c in customTypes) { <div class="small py-1 border-top">[Custom] @c.TicketCustomType: @c.TotalETicket (@c.PercentTotal%)</div> }
+            @foreach (var h in typeHos) { <div class="small py-1 border-top">[HO] @h.TicketTypeHO: @h.QtyTKMeetSLA/@h.QtyTKTotal (@h.PercentTKMeetSLA%)</div> }
+            @foreach (var r in receptions) { <div class="small py-1 border-top">[Tiếp nhận] @r.TicketID: @r.ReceptionStatus</div> }
+            @foreach (var k in kpiSlas) { <div class="small py-1 border-top text-danger">[Vi phạm SLA] @k.TicketID — @k.ViolateCriteria (@k.ViolateAgentName)</div> }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Tiêu chí Đơn vị &amp; Quỹ Tín dụng (Rpt_Criteria*)</h6>
+            @foreach (var x in notRelates) { <div class="small py-1 border-top">[Chưa dùng] @x.SrcOrgID — @x.OrgName</div> }
+            @foreach (var x in violateds) { <div class="small py-1 border-top">[Vi phạm] @x.SrcOrgID — @x.OrgName (@x.QtyET)</div> }
+            @foreach (var x in creditCalls) { <div class="small py-1 border-top">[QTD Call] @x.UserName: @x.Qty</div> }
+            @foreach (var x in creditEts) { <div class="small py-1 border-top">[QTD eTicket] @x.UserName: @x.Qty</div> }
+        </div>
+    </div>
+</div>
