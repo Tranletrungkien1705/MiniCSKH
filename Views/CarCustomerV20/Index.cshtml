@@ -1,0 +1,159 @@
+@model MiniCSKH.Services.MstCustomerV20Page
+@{
+    ViewData["Title"] = "Xe & Khách hàng V20 (Car_Car / Mst_CustomerV20)";
+    var curKeyword = ViewBag.Keyword as string;
+    var curType = ViewBag.CustomerType as string;
+    var curPlate = ViewBag.PlateNo as string;
+    var cars = ViewBag.Cars as MiniCSKH.Services.CarCarPage ?? new([], 0, 1, 50);
+    var links = ViewBag.Links as List<CustomerInCustomerV20> ?? [];
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)Model.PageSize));
+}
+@* port 1:1 Mst_CustomerV20.cshtml — Car_Car / Mst_CustomerV20 / Customer_InCustomerV20 *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-car-front me-2"></i>Xe &amp; Khách hàng V20
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_CustomerV20.cshtml — Car_Car / Mst_CustomerV20 / Customer_InCustomerV20)</span></h1>
+        <small class="text-muted">@Model.Total khách hàng V20 · @cars.Total xe · @links.Count liên kết · Trang @Model.Page/@totalPages</small>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateCar"><i class="bi bi-plus-lg me-1"></i>Thêm Xe</button>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateCust"><i class="bi bi-person-plus me-1"></i>Thêm KH V20</button>
+    </div>
+</div>
+
+<form method="get" action="/CarCustomerV20/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Từ khóa KH (Tên/Mã/SĐT/Email)</label><input name="keyword" value="@curKeyword" class="form-control form-control-sm" /></div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Loại KH (=)</label>
+            <select name="customerType" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="TOCHUC" selected="@(curType == "TOCHUC")">TOCHUC</option>
+                <option value="CANHAN" selected="@(curType == "CANHAN")">CANHAN</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label small mb-1">Biển số xe</label><input name="plateNo" value="@curPlate" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CarCustomerV20/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold small">Khách hàng V20 (Mst_CustomerV20)</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Mã Sys / Code</th><th>Tên khách hàng</th><th>Loại / SĐT</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small"><div class="fw-semibold">@c.CustomerCodeSys</div><div class="text-muted">@c.CustomerCode</div></td>
+                                <td><div class="small fw-semibold">@c.CustomerName</div><div class="small text-muted">@c.CustomerEmail</div></td>
+                                <td class="small"><span class="badge bg-info-subtle text-info border">@c.CustomerType</span> <span class="font-monospace">@c.CustomerPhoneNo</span></td>
+                                <td class="small">@c.ActiveText</td>
+                                <td class="text-end">
+                                    <form method="post" action="/CarCustomerV20/DeleteCustomerV20" class="d-inline frm-confirm" data-confirm="Xóa KH V20 @c.CustomerCodeSys?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="customerCodeSys" value="@c.CustomerCodeSys" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Danh sách Xe (Car_Car)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Biển số</th><th>Model / VIN</th><th>Màu</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var car in cars.Items)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@car.PlateNo<div class="text-muted" style="font-size:11px">@car.PlateNoSys</div></td>
+                                <td class="small">@car.ProductGrpName<div class="text-muted font-monospace" style="font-size:11px">@car.VIN</div></td>
+                                <td class="small">@car.ColorName</td>
+                                <td class="text-end">
+                                    <form method="post" action="/CarCustomerV20/DeleteCar" class="d-inline frm-confirm" data-confirm="Xóa xe @car.PlateNoSys?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="plateNoSys" value="@car.PlateNoSys" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Liên kết KH Cá nhân ↔ Tổ chức (Customer_InCustomerV20)</h6>
+            <form method="post" action="/CarCustomerV20/AddLink" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="CustomerCodeSysOrg" class="form-control form-control-sm font-monospace" placeholder="Mã KH Tổ chức" required /></div>
+                <div class="col-5"><input name="CustomerCodeSysPerson" class="form-control form-control-sm font-monospace" placeholder="Mã KH Cá nhân" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var l in links)
+            {
+                <div class="small py-1 border-top font-monospace">@l.CustomerCodeSysPerson → @l.CustomerCodeSysOrg</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateCar" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/CarCustomerV20/CreateCar">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm Xe (Car_Car)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">PlateNoSys *</label><input name="PlateNoSys" class="form-control form-control-sm font-monospace" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">PlateNo *</label><input name="PlateNo" class="form-control form-control-sm font-monospace" required /></div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">VIN</label><input name="VIN" class="form-control form-control-sm font-monospace" /></div>
+                <div class="col-6"><label class="form-label small mb-0">BrandCode</label><input name="BrandCode" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label small mb-0">ProductGrpName</label><input name="ProductGrpName" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">ColorName</label><input name="ColorName" class="form-control form-control-sm" /></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mdlCreateCust" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/CarCustomerV20/CreateCustomerV20">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm Khách hàng V20</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="row g-2 mb-2">
+                <div class="col-6"><label class="form-label small mb-0">CustomerCodeSys *</label><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" required /></div>
+                <div class="col-6"><label class="form-label small mb-0">CustomerCode</label><input name="CustomerCode" class="form-control form-control-sm font-monospace" /></div>
+            </div>
+            <div class="mb-2"><label class="form-label small mb-0">CustomerName *</label><input name="CustomerName" class="form-control form-control-sm" required /></div>
+            <div class="row g-2">
+                <div class="col-4"><label class="form-label small mb-0">Loại KH</label><select name="CustomerType" class="form-select form-select-sm"><option value="CANHAN">CANHAN</option><option value="TOCHUC">TOCHUC</option></select></div>
+                <div class="col-4"><label class="form-label small mb-0">SĐT</label><input name="CustomerPhoneNo" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label small mb-0">Email</label><input name="CustomerEmail" class="form-control form-control-sm" /></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

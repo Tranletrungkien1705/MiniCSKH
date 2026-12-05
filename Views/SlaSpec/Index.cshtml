@@ -1,0 +1,101 @@
+@{
+    ViewData["Title"] = "SLA & Đặc tính sản phẩm";
+    var curSla = ViewBag.SlaId as string;
+    var curSpec = ViewBag.SpecCode as string;
+    var slaGroups = ViewBag.SlaGroups as List<MstSlaCustomerGroupCn> ?? [];
+    var slaTypes = ViewBag.SlaCustomTypes as List<MstSlaTicketCustomType> ?? [];
+    var specFields = ViewBag.SpecFields as List<MstSpecCustomField> ?? [];
+    var specUnits = ViewBag.SpecUnits as List<MstSpecUnit> ?? [];
+}
+@* port 1:1 Mst_SLACustomerGroupCN.cshtml — Mst_SLACustomerGroupCN / Mst_SLATicketCustomType / Mst_SpecCustomField / Mst_SpecUnit *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>SLA &amp; Đặc tính sản phẩm
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_SLACustomerGroupCN.cshtml — Mst_SLACustomerGroupCN / Mst_SLATicketCustomType / Mst_SpecCustomField / Mst_SpecUnit)</span></h1>
+        <small class="text-muted">@slaGroups.Count nhóm SLA · @slaTypes.Count loại ticket SLA · @specFields.Count trường đặc tính · @specUnits.Count đơn vị</small>
+    </div>
+</div>
+
+<form method="get" action="/SlaSpec/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">SLAID (=)</label><input name="slaid" value="@curSla" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">SpecCode (=)</label><input name="specCode" value="@curSpec" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/SlaSpec/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">SLA theo Nhóm KH cá nhân (Mst_SLACustomerGroupCN)</h6>
+            <form method="post" action="/SlaSpec/AddSlaGroup" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="SLAID" class="form-control form-control-sm font-monospace" placeholder="SLAID" required /></div>
+                <div class="col-5"><input name="CustomerGrpCode" class="form-control form-control-sm font-monospace" placeholder="CustomerGrpCode" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var g in slaGroups)
+            {
+                <div class="small py-1 border-top font-monospace">@g.SLAID → <span class="badge bg-light text-dark border">@g.CustomerGrpCode</span></div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">SLA theo Loại Ticket tùy biến (Mst_SLATicketCustomType)</h6>
+            <form method="post" action="/SlaSpec/AddSlaCustomType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="SLAID" class="form-control form-control-sm font-monospace" placeholder="SLAID" required /></div>
+                <div class="col-5"><input name="TicketCustomType" class="form-control form-control-sm font-monospace" placeholder="TicketCustomType" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var t in slaTypes)
+            {
+                <div class="small py-1 border-top font-monospace">@t.SLAID → <span class="badge bg-light text-dark border">@t.TicketCustomType</span></div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Trường tùy biến đặc tính SP (Mst_SpecCustomField)</h6>
+            <form method="post" action="/SlaSpec/CreateSpecField" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="SpecCustomFieldCode" class="form-control form-control-sm font-monospace" placeholder="Mã trường" required /></div>
+                <div class="col-4"><input name="SpecCustomFieldName" class="form-control form-control-sm" placeholder="Tên trường" required /></div>
+                <div class="col-2"><input name="DBPhysicalType" value="NVARCHAR" class="form-control form-control-sm font-monospace" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var f in specFields)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@f.SpecCustomFieldCode</span> — @f.SpecCustomFieldName <span class="badge bg-light text-dark border">@f.DBPhysicalType</span></div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Đơn vị tính đặc tính SP (Mst_SpecUnit)</h6>
+            <form method="post" action="/SlaSpec/CreateSpecUnit" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-3"><input name="SpecCode" class="form-control form-control-sm font-monospace" placeholder="SpecCode" required /></div>
+                <div class="col-3"><input name="UnitCode" class="form-control form-control-sm font-monospace" placeholder="UnitCode" required /></div>
+                <div class="col-4"><input name="SpecUnitDesc" class="form-control form-control-sm" placeholder="Mô tả quy đổi" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var u in specUnits)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <div><span class="font-monospace fw-semibold">@u.SpecCode / @u.UnitCode</span> (Qty: @u.Qty, Weight: @u.Weight) — @u.SpecUnitDesc</div>
+                    <form method="post" action="/SlaSpec/DeleteSpecUnit" class="d-inline frm-confirm" data-confirm="Xóa đơn vị #@u.Id?">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@u.Id" />
+                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

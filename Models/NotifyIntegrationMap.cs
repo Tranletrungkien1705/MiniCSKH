@@ -20,7 +20,7 @@ public static class NotifyTypeConst
         ("ETicketClosed", "Đóng eTicket"),
         ("ETicketTransfer", "Chuyển xử lý eTicket"),
         ("ETicketRemindWork", "Nhắc việc eTicket"),
-        ("ETicketSLARemind", "Cảnh báo SLA eTicket"),
+        ("ETTicketSLARemind", "Cảnh báo SLA eTicket"),
         ("CpnSurveyTicketRemind", "Nhắc khảo sát eTicket"),
         ("CallSurvey", "Khảo sát cuộc gọi"),
         ("InvoiceIssued", "Phát hành hóa đơn"),

@@ -1,0 +1,97 @@
+@{
+    ViewData["Title"] = "Danh mục Tin tức & Chia sẻ";
+    var curBul = ViewBag.BulletinType as string;
+    var curParam = ViewBag.ParamCode as string;
+    var bulletins = ViewBag.BulletinTypes as List<MstBulletinType> ?? [];
+    var shareTypes = ViewBag.CateShareTypes as List<MstCateShareType> ?? [];
+    var audioSearches = ViewBag.AudioSearches as List<MstAudioAnalysisTypeSearch> ?? [];
+    var privParams = ViewBag.ParamsPrivate as List<MstParamPrivate> ?? [];
+}
+@* port 1:1 Mst_BulletinType.cshtml — Mst_BulletinType / Mst_CateShareType / Mst_AudioAnalysisTypeSearch / Mst_ParamPrivate *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-newspaper me-2"></i>Danh mục Tin tức &amp; Chia sẻ
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_BulletinType.cshtml — Mst_BulletinType / Mst_CateShareType / Mst_AudioAnalysisTypeSearch / Mst_ParamPrivate)</span></h1>
+        <small class="text-muted">@bulletins.Count loại bản tin · @shareTypes.Count kiểu chia sẻ · @audioSearches.Count tìm kiếm âm thanh · @privParams.Count tham số riêng</small>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Loại bản tin (Mst_BulletinType)</h6>
+            <form method="post" action="/BulletinShareParam/CreateBulletinType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="BulletinType" class="form-control form-control-sm font-monospace" placeholder="Mã loại" required /></div>
+                <div class="col-6"><input name="BulletinTypeName" class="form-control form-control-sm" placeholder="Tên loại bản tin" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var b in bulletins)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@b.BulletinType</span> — @b.BulletinTypeName (@b.ActiveText)</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Kiểu chia sẻ chuyên mục (Mst_CateShareType)</h6>
+            <form method="post" action="/BulletinShareParam/CreateCateShareType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="CateShareType" class="form-control form-control-sm font-monospace" placeholder="Mã kiểu" required /></div>
+                <div class="col-6"><input name="CateShareTypeName" class="form-control form-control-sm" placeholder="Tên kiểu chia sẻ" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var s in shareTypes)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@s.CateShareType</span> — @s.CateShareTypeName (Order: @s.OrderIdx)</div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Tìm kiếm phân tích âm thanh (Mst_AudioAnalysisTypeSearch)</h6>
+            <form method="post" action="/BulletinShareParam/CreateAudioSearch" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5">
+                    <select name="AudioAnalysisType" class="form-select form-select-sm font-monospace">
+                        <option value="SPEECHTOTEXT">SPEECHTOTEXT</option>
+                        <option value="AUDIOTOSOUNDVALUE">AUDIOTOSOUNDVALUE</option>
+                    </select>
+                </div>
+                <div class="col-5"><input name="KeyWord" class="form-control form-control-sm" placeholder="Từ khóa" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var a in audioSearches)
+            {
+                <div class="small py-1 border-top"><span class="badge bg-light text-dark border font-monospace">@a.AudioAnalysisType</span> Từ khóa: @(a.KeyWord ?? "—")</div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Tham số riêng Network (Mst_ParamPrivate)</h6>
+            <form method="post" action="/BulletinShareParam/UpsertParamPrivate" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="ParamCode" class="form-control form-control-sm font-monospace" placeholder="ParamCode" required /></div>
+                <div class="col-3"><input name="NetworkID" value="NW_DEFAULT" class="form-control form-control-sm font-monospace" /></div>
+                <div class="col-3"><input name="ParamValue" class="form-control form-control-sm" placeholder="ParamValue" /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var p in privParams)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <div><span class="font-monospace fw-semibold">@p.ParamCode</span> = <span class="font-monospace">@p.ParamValue</span> <span class="text-muted">(@p.NetworkID)</span></div>
+                    <form method="post" action="/BulletinShareParam/DeleteParamPrivate" class="d-inline frm-confirm" data-confirm="Xóa @p.ParamCode?">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="paramCode" value="@p.ParamCode" />
+                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

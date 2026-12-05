@@ -1,0 +1,108 @@
+@{
+    ViewData["Title"] = "Liên hệ & Phân nhóm Khách hàng";
+    var curCus = ViewBag.CustomerCodeSys as string;
+    var curContact = ViewBag.ContactName as string;
+    var contacts = ViewBag.Contacts as List<MstCustomerContact> ?? [];
+    var hists = ViewBag.Hists as List<MstCustomerHist> ?? [];
+    var inAreas = ViewBag.InAreas as List<MstCustomerInArea> ?? [];
+    var inGroups = ViewBag.InGroups as List<MstCustomerInCustomerGroup> ?? [];
+    var inPartners = ViewBag.InPartnerTypes as List<MstCustomerInPartnerType> ?? [];
+}
+@* port 1:1 Mst_CustomerContact.cshtml — Mst_CustomerContact / Mst_CustomerHist / Mst_CustomerInArea / Mst_CustomerInCustomerGroup / Mst_CustomerInPartnerType *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-person-lines-fill me-2"></i>Liên hệ &amp; Phân nhóm Khách hàng
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 Mst_CustomerContact.cshtml — Mst_CustomerContact / Mst_CustomerHist / Mst_CustomerInArea / Mst_CustomerInCustomerGroup / Mst_CustomerInPartnerType)</span></h1>
+        <small class="text-muted">@contacts.Count liên hệ · @hists.Count lịch sử · @inGroups.Count nhóm · @inAreas.Count khu vực · @inPartners.Count đối tác</small>
+    </div>
+</div>
+
+<form method="get" action="/CustomerRelation/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">CustomerCodeSys (=)</label><input name="customerCodeSys" value="@curCus" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">Tên người liên hệ</label><input name="contactName" value="@curContact" class="form-control form-control-sm" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/CustomerRelation/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Người liên hệ (Mst_CustomerContact)</h6>
+            <form method="post" action="/CustomerRelation/AddContact" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="KH chính" required /></div>
+                <div class="col-4"><input name="CustomerCodeSysContact" class="form-control form-control-sm font-monospace" placeholder="Mã liên hệ" required /></div>
+                <div class="col-3"><input name="mcc_CustomerName" class="form-control form-control-sm" placeholder="Tên" /></div>
+                <div class="col-1"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var ct in contacts)
+            {
+                <div class="d-flex justify-content-between align-items-center small py-1 border-top">
+                    <div><span class="font-monospace fw-semibold">@ct.CustomerCodeSys</span> ← <span class="font-monospace">@ct.CustomerCodeSysContact</span> (@(ct.mcc_CustomerName ?? "—"))</div>
+                    <form method="post" action="/CustomerRelation/DeleteContact" class="d-inline frm-confirm" data-confirm="Xóa liên hệ #@ct.Id?">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@ct.Id" />
+                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                    </form>
+                </div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Lịch sử thay đổi (Mst_CustomerHist)</h6>
+            @foreach (var h in hists)
+            {
+                <div class="small py-1 border-top"><span class="font-monospace fw-semibold">@h.CustomerCodeSys</span> · @h.LUByName · <span class="text-muted">@h.LUDTimeUTC</span></div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Phân nhóm KH (Mst_CustomerInCustomerGroup)</h6>
+            <form method="post" action="/CustomerRelation/AddInGroup" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys" required /></div>
+                <div class="col-5"><input name="CustomerGrpCode" class="form-control form-control-sm font-monospace" placeholder="CustomerGrpCode" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var g in inGroups)
+            {
+                <div class="small py-1 border-top font-monospace">@g.CustomerCodeSys ∈ <span class="badge bg-light text-dark border">@g.CustomerGrpCode</span></div>
+            }
+        </div>
+        <div class="card p-3 mb-3">
+            <h6 class="fw-bold small mb-2">Khu vực KH (Mst_CustomerInArea)</h6>
+            <form method="post" action="/CustomerRelation/AddInArea" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys" required /></div>
+                <div class="col-5"><input name="AreaCode" class="form-control form-control-sm font-monospace" placeholder="AreaCode" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var a in inAreas)
+            {
+                <div class="small py-1 border-top font-monospace">@a.CustomerCodeSys ∈ <span class="badge bg-light text-dark border">@a.AreaCode</span></div>
+            }
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Loại đối tác KH (Mst_CustomerInPartnerType)</h6>
+            <form method="post" action="/CustomerRelation/AddInPartnerType" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="CustomerCodeSys" class="form-control form-control-sm font-monospace" placeholder="CustomerCodeSys" required /></div>
+                <div class="col-5"><input name="PartnerType" class="form-control form-control-sm font-monospace" placeholder="PartnerType" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var p in inPartners)
+            {
+                <div class="small py-1 border-top font-monospace">@p.CustomerCodeSys ∈ <span class="badge bg-light text-dark border">@p.PartnerType</span></div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}

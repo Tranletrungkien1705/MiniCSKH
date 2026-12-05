@@ -60,6 +60,14 @@ builder.Services.AddScoped<IHstKbPostService, HstKbPostService>(); // cụm port
 builder.Services.AddScoped<IInosLicenseService, InosLicenseService>(); // cụm port 1:1 Wave 8: Inos_OrgLicense/Invoice_licenseCreHist
 builder.Services.AddScoped<IAttachSurveyFileService, AttachSurveyFileService>(); // cụm port 1:1 Wave 8: Cpn_SurveyTicketCustomField/Attach/Biz_AttachFile/FileSv_File
 builder.Services.AddScoped<INotifyIntegrationMapService, NotifyIntegrationMapService>(); // cụm port 1:1 Wave 8: Map_UserInNotifyType/BizCol/SysOutSide
+builder.Services.AddScoped<ICarCustomerV20Service, CarCustomerV20Service>(); // cụm port 1:1 Wave 9: Car_Car/Mst_CustomerV20/Customer_InCustomerV20
+builder.Services.AddScoped<IInosMasterService, InosMasterService>(); // cụm port 1:1 Wave 9: MstSv_Inos_*/MstSv_Mst_Network
+builder.Services.AddScoped<ICustomerRelationService, CustomerRelationService>(); // cụm port 1:1 Wave 9: Mst_CustomerContact/Hist/InArea/InGroup/InPartnerType
+builder.Services.AddScoped<IChannelColumnConfigService, ChannelColumnConfigService>(); // cụm port 1:1 Wave 9: Mst_ChannelCall/ChannelType/ColumnConfig/MD_MetaColGroupSpec
+builder.Services.AddScoped<ISlaSpecService, SlaSpecService>(); // cụm port 1:1 Wave 9: Mst_SLACustomerGroupCN/SLATicketCustomType/SpecCustomField/SpecUnit
+builder.Services.AddScoped<ISubmissionOaNotifyService, SubmissionOaNotifyService>(); // cụm port 1:1 Wave 9: Mst_SubmissionForm*/Mst_OA/Mst_ManageNotify
+builder.Services.AddScoped<IFinanceGovCatalogService, FinanceGovCatalogService>(); // cụm port 1:1 Wave 9: Mst_CurrencyEx/Fund/GovIDType
+builder.Services.AddScoped<IBulletinShareParamService, BulletinShareParamService>(); // cụm port 1:1 Wave 9: Mst_BulletinType/CateShareType/AudioAnalysisTypeSearch/ParamPrivate
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

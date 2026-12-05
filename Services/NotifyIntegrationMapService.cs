@@ -21,7 +21,7 @@ public interface INotifyIntegrationMapService
 {
     Task<List<MapUserInNotifyType>> ListUserNotifiesAsync(string? userCode = null, string? notifyType = null);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<MapUserInNotifyType> Items)> SaveUserNotifyBatchAsync(
-        string userCode, IEnumerable<string>? selectedNotifyTypes, IEnumerable<string>? visibleNotifyTypes, string currentUser);
+        string userCode, IEnumerable<string>? selectedNotifyTypes, IEnumerable<string>? visibleNotifyTypes, string currentUser, bool scoped = false);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<MapUserInNotifyType> Items)> UpdateUserNotifyPartialAsync(
         string userCode, MapUserNotifyBatchReq req, string currentUser);
 
@@ -48,7 +48,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, List<MapUserInNotifyType> Items)> SaveUserNotifyBatchAsync(
-        string userCode, IEnumerable<string>? selectedNotifyTypes, IEnumerable<string>? visibleNotifyTypes, string currentUser)
+        string userCode, IEnumerable<string>? selectedNotifyTypes, IEnumerable<string>? visibleNotifyTypes, string currentUser, bool scoped = false)
     {
         if (string.IsNullOrWhiteSpace(userCode))
             return (false, 400, NotifyIntegrationMapErr.Sys_User_Create_InvalidInput, "UserCode không được trống.", []);
@@ -64,6 +64,9 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim())
             .ToHashSet();
+
+        if (scoped && (scopeSet == null || scopeSet.Count == 0))
+            return (false, 400, NotifyIntegrationMapErr.Sys_User_Update_InvalidInput, "Không có loại thông báo hiển thị trong phạm vi lọc — từ chối lưu để tránh xóa nhầm cấu hình.", []);
 
         var now = NowStr();
         if (scopeSet != null && scopeSet.Count > 0)

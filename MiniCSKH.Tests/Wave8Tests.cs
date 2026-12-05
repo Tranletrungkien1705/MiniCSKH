@@ -298,13 +298,13 @@ public class Wave8Tests
         {
             var svc = new NotifyIntegrationMapService(db);
 
-            // Seeded for ha@cskh.vn: ETicketCreated, ETicketSLARemind, InvoiceIssued
-            // Scoped update with visible = ["ETicketCreated", "ETicketSLARemind"], selected = [] (uncheck-all within visible scope!)
+            // Seeded for ha@cskh.vn: ETicketCreated, ETTicketSLARemind, InvoiceIssued
+            // Scoped update with visible = ["ETicketCreated", "ETTicketSLARemind"], selected = [] (uncheck-all within visible scope!)
             // InvoiceIssued MUST survive (anti-wipe!)
             var uncheckScoped = await svc.SaveUserNotifyBatchAsync(
                 "ha@cskh.vn",
                 selectedNotifyTypes: [],
-                visibleNotifyTypes: ["ETicketCreated", "ETicketSLARemind"],
+                visibleNotifyTypes: ["ETicketCreated", "ETTicketSLARemind"],
                 currentUser: "admin");
             Assert.True(uncheckScoped.Ok);
             Assert.Single(uncheckScoped.Items);

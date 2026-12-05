@@ -43,6 +43,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="userCode" value="@selUser" />
             <input type="hidden" name="filterNotify" value="@filterNotify" />
+            <input type="hidden" name="scoped" value="true" />
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <span class="small fw-semibold">Ma trận thông báo (Map_UserInNotifyType)</span>
                 <button class="btn btn-primary btn-sm" type="submit" disabled="@(visibleTypes.Length == 0)">Lưu cấu hình thông báo</button>

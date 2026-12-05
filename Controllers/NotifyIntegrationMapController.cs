@@ -42,9 +42,9 @@ public class NotifyIntegrationMapController(INotifyIntegrationMapService svc, Ap
     }
 
     [HttpPost("NotifyIntegrationMap/SaveNotifyBatch"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveNotifyBatch(string userCode, List<string>? selectedNotifyTypes, List<string>? visibleNotifyTypes, string? filterNotify)
+    public async Task<IActionResult> SaveNotifyBatch(string userCode, List<string>? selectedNotifyTypes, List<string>? visibleNotifyTypes, string? filterNotify, bool scoped = false)
     {
-        var res = await svc.SaveUserNotifyBatchAsync(userCode, selectedNotifyTypes ?? [], visibleNotifyTypes, await CurrentUserAsync());
+        var res = await svc.SaveUserNotifyBatchAsync(userCode, selectedNotifyTypes ?? [], visibleNotifyTypes, await CurrentUserAsync(), scoped);
         TempData[res.Ok ? "Success" : "Error"] = res.Ok ? res.Message : $"[{res.ErrorCode}] {res.Message}";
         return RedirectToAction(nameof(Index), new { userCode, filterNotify });
     }

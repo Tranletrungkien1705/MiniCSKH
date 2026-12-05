@@ -1,0 +1,157 @@
+@{
+    ViewData["Title"] = "Tổ chức & Gói Inos MasterServer";
+    var curMst = ViewBag.Mst as string;
+    var curNet = ViewBag.NetworkId as string;
+    var invites = ViewBag.Invites as List<MstSvInosOrgInvite> ?? [];
+    var orgUsers = ViewBag.OrgUsers as List<MstSvInosOrgUser> ?? [];
+    var packages = ViewBag.Packages as List<MstSvInosPackage> ?? [];
+    var users = ViewBag.Users as List<MstSvInosUser> ?? [];
+    var networks = ViewBag.Networks as List<MstSvMstNetwork> ?? [];
+}
+@* port 1:1 MstSv_Inos_User.cshtml — MstSv_Inos_OrgInvite / MstSv_Inos_OrgUser / MstSv_Inos_Package / MstSv_Inos_User / MstSv_Mst_Network *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h5 fw-bold mb-0"><i class="bi bi-hdd-network me-2"></i>Tổ chức &amp; Gói Inos MasterServer
+            <span class="text-muted fw-normal" style="font-size:12px">(port 1:1 MstSv_Inos_User.cshtml — MstSv_Inos_OrgInvite / MstSv_Inos_OrgUser / MstSv_Inos_Package / MstSv_Inos_User / MstSv_Mst_Network)</span></h1>
+        <small class="text-muted">@networks.Count network · @users.Count user Inos · @orgUsers.Count org-user · @invites.Count lời mời · @packages.Count gói</small>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateNetwork">+ Network</button>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#mdlCreateInvite">+ Mời Org</button>
+    </div>
+</div>
+
+<form method="get" action="/InosMaster/Index" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">MST (=)</label><input name="mst" value="@curMst" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-5"><label class="form-label small mb-1">NetworkID (=)</label><input name="networkId" value="@curNet" class="form-control form-control-sm font-monospace" /></div>
+        <div class="col-md-2 d-flex gap-1"><button class="btn btn-outline-primary btn-sm flex-fill">Lọc</button><a href="/InosMaster/Index" class="btn btn-outline-secondary btn-sm">Xóa</a></div>
+    </div>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Mạng MasterServer (MstSv_Mst_Network)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>NetworkID</th><th>Tên mạng</th><th>MST</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in networks)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@n.NetworkID</td>
+                                <td class="small">@n.NetworkName<div class="text-muted" style="font-size:11px">@n.CoreAddr</div></td>
+                                <td class="font-monospace small">@n.MST</td>
+                                <td class="small">@n.ActiveText</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header bg-white fw-semibold small">Tài khoản Inos (MstSv_Inos_User) &amp; Tổ chức (MstSv_Inos_OrgUser)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Email</th><th>Tên</th><th>MST</th><th>Admin</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in users)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@u.Email</td>
+                                <td class="small">@u.Name</td>
+                                <td class="font-monospace small">@u.MST</td>
+                                <td class="small">@(u.FlagAdmin == "1" ? "Admin" : "User")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold small">Lời mời Org (MstSv_Inos_OrgInvite)</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Email</th><th>MST</th><th>OrgAdmin</th><th>Active</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                        @foreach (var inv in invites)
+                        {
+                            <tr>
+                                <td class="font-monospace small">@inv.Email</td>
+                                <td class="font-monospace small">@inv.MST</td>
+                                <td class="small">@(inv.OrgAdmin ? "Có" : "Không")</td>
+                                <td class="small">@(inv.Active ? "Active" : "Off")</td>
+                                <td class="text-end">
+                                    <form method="post" action="/InosMaster/DeleteInvite" class="d-inline frm-confirm" data-confirm="Xóa lời mời #@inv.Id?">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@inv.Id" />
+                                        <button class="btn btn-outline-danger btn-sm">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card p-3">
+            <h6 class="fw-bold small mb-2">Gói dịch vụ MST (MstSv_Inos_Package)</h6>
+            <form method="post" action="/InosMaster/CreatePackage" class="row g-2 mb-2">
+                @Html.AntiForgeryToken()
+                <div class="col-5"><input name="MST" class="form-control form-control-sm font-monospace" placeholder="MST" required /></div>
+                <div class="col-5"><input name="PackageId" class="form-control form-control-sm font-monospace" placeholder="PackageId" required /></div>
+                <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">+</button></div>
+            </form>
+            @foreach (var p in packages)
+            {
+                <div class="small py-1 border-top font-monospace">@p.MST → <span class="badge bg-light text-dark border">@p.PackageId</span></div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="mdlCreateNetwork" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/InosMaster/CreateNetwork">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Thêm Network (MstSv_Mst_Network)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">NetworkID *</label><input name="NetworkID" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">NetworkName *</label><input name="NetworkName" class="form-control form-control-sm" required /></div>
+            <div class="row g-2"><div class="col-6"><label class="form-label small mb-0">MST</label><input name="MST" class="form-control form-control-sm font-monospace" /></div><div class="col-6"><label class="form-label small mb-0">CoreAddr</label><input name="CoreAddr" class="form-control form-control-sm" /></div></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mdlCreateInvite" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <form method="post" action="/InosMaster/CreateInvite">
+        @Html.AntiForgeryToken()
+        <div class="modal-header"><h6 class="modal-title fw-bold">Mời thành viên Org (MstSv_Inos_OrgInvite)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-2"><label class="form-label small mb-0">MST *</label><input name="MST" class="form-control form-control-sm font-monospace" required /></div>
+            <div class="mb-2"><label class="form-label small mb-0">Email *</label><input name="Email" type="email" class="form-control form-control-sm" required /></div>
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="OrgAdmin" value="true" id="invAdmin" />
+                <input type="hidden" name="OrgAdmin" value="false" />
+                <label class="form-check-label small" for="invAdmin">Quyền quản trị Org (OrgAdmin)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="Active" value="true" id="invActive" checked />
+                <input type="hidden" name="Active" value="false" />
+                <label class="form-check-label small" for="invActive">Kích hoạt lời mời (Active)</label>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+</div></div></div>
+
+@section Scripts {
+<script>
+document.querySelectorAll('.frm-confirm').forEach(function (frm) {
+    frm.addEventListener('submit', function (e) { if (!confirm(frm.dataset.confirm || 'Xác nhận?')) e.preventDefault(); });
+});
+</script>
+}
