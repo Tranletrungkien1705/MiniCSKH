@@ -3,13 +3,14 @@
  * Hỗ trợ đọc tham số truy vấn ?id= để mở trực tiếp báo cáo từ Command Palette (Ctrl+K).
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportRowsToCsv } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
-import { Flash } from '../components/UiKit'
+import { Flash, Modal, clickableRowProps } from '../components/UiKit'
 
 /** Trung tâm Báo cáo phân tích nghiệp vụ CSKH */
 export default function ReportsHubPage() {
+  const nav = useNavigate()
   const [sp] = useSearchParams()
   const [selectedId, setSelectedId] = useState(sp.get('id') || 'kpi-sla')
   const [search, setSearch] = useState('')
@@ -18,6 +19,7 @@ export default function ReportsHubPage() {
   const [filters, setFilters] = useState({})
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+  const [detailRow, setDetailRow] = useState(null)
 
   useEffect(() => {
     const qId = sp.get('id')
@@ -95,8 +97,8 @@ export default function ReportsHubPage() {
         <div className="card-header">
           <div>
             <h2 className="card-title">{selectedId === 'kpi-sla' ? 'Báo cáo Tổng hợp KPI / SLA CSKH' : activeRpt?.title}</h2>
-            <div className="muted mono" style={{ fontSize: 12 }}>
-              API: /api/v1{selectedId === 'kpi-sla' ? '/reports/kpi-sla' : activeRpt?.path}
+            <div className="muted" style={{ fontSize: 12.5 }}>
+              {selectedId === 'kpi-sla' ? 'Số liệu vận hành tổng hợp theo thời gian thực' : `Mã báo cáo: ${activeRpt?.code || selectedId} · Dữ liệu phân tích trực tuyến`}
             </div>
           </div>
           <div className="row">
@@ -153,13 +155,46 @@ export default function ReportsHubPage() {
               <tbody>
                 {rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length)} className="muted center" style={{ padding: 20 }}>Không có dòng dữ liệu.</td></tr>}
                 {rows.map((r, idx) => (
-                  <tr key={idx}>
+                  <tr key={idx} {...clickableRowProps(() => setDetailRow(r), `Xem chi tiết dòng báo cáo #${idx + 1}`)}>
                     {cols.map(c => <td key={c}>{r[c] === null || r[c] === undefined || r[c] === '' ? '—' : String(r[c])}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        )}
+
+        {detailRow && (
+          <Modal
+            title={`Chi tiết dòng dữ liệu — ${activeRpt?.title || 'Báo cáo'}`}
+            size="wide"
+            onClose={() => setDetailRow(null)}
+            footer={
+              <>
+                {detailRow.customerCode && (
+                  <button type="button" className="btn ghost sm" onClick={() => { setDetailRow(null); nav(`/customers?q=${encodeURIComponent(detailRow.customerCode)}`) }}>
+                    Mở Khách hàng {detailRow.customerCode}
+                  </button>
+                )}
+                {detailRow.ticketID && (
+                  <button type="button" className="btn sm" onClick={() => { setDetailRow(null); nav(`/etickets?ticketId=${encodeURIComponent(detailRow.ticketID)}`) }}>
+                    Mở eTicket {detailRow.ticketID} →
+                  </button>
+                )}
+              </>
+            }
+          >
+            <div className="dl">
+              {Object.entries(detailRow)
+                .filter(([, v]) => v === null || typeof v !== 'object')
+                .map(([k, v]) => (
+                  <div className="dl-item" key={k}>
+                    <span className="k">{k}</span>
+                    <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
+                  </div>
+                ))}
+            </div>
+          </Modal>
         )}
       </div>
     </div>

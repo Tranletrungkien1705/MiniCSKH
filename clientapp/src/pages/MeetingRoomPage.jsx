@@ -229,7 +229,7 @@ export default function MeetingRoomPage({ currentUser }) {
   }
 
   const createRandomRoom = () => {
-    const code = 'skycs-' + Math.random().toString(36).slice(2, 8)
+    const code = 'vinacore-' + Math.random().toString(36).slice(2, 8)
     setRoomId(code)
     setActiveRoom(code)
     setSp({ room: code })

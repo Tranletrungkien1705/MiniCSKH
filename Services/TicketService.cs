@@ -42,7 +42,7 @@ public interface ITicketService
 
 /// <summary>Kết quả xử lý cuộc gọi đến (CTI screen-pop).</summary>
 public record InboundCallResult(int TicketId, string TicketCode, bool TicketIsNew, int CallId,
-    string CustomerName, int HistoryCount, List<TicketBrief> OpenTickets);
+    string CustomerName, int HistoryCount, List<TicketBrief> OpenTickets, string? EtTicketId = null);
 public record TicketBrief(int Id, string Code, string Subject, string StatusText);
 
 public class TicketService(AppDbContext db) : ITicketService
@@ -286,7 +286,64 @@ public class TicketService(AppDbContext db) : ITicketService
             AgentId = agentId, Outcome = CallOutcome.Answered, TicketId = ticket.Id,
             Note = isNew ? "Tự tạo phiếu từ cuộc gọi" : $"Nối vào phiếu {ticket.Code}"
         });
+
+        // Đồng bộ hộp thư eTicket V20 (#/etickets) để chuyên viên mở và xử lý trực tiếp từ CTI Screen-pop
+        string? etTicketId = null;
+        if (!string.IsNullOrWhiteSpace(phone))
+        {
+            var existingEt = await db.EtTickets
+                .Where(x => x.CustomerPhoneNo == phone && x.TicketStatus != "SOLVED" && x.TicketStatus != "CLOSED" && x.TicketStatus != "CANCEL")
+                .OrderByDescending(x => x.Id)
+                .FirstOrDefaultAsync();
+            if (existingEt != null)
+            {
+                etTicketId = existingEt.TicketID;
+            }
+            else
+            {
+                var cust = await db.MstCustomers.FirstOrDefaultAsync(c => c.Phone == phone);
+                var now = DateTime.Now;
+                var candidateId = ticket.Code;
+                if (string.IsNullOrWhiteSpace(candidateId) || await db.EtTickets.AnyAsync(x => x.TicketID == candidateId))
+                {
+                    var cnt = await db.EtTickets.CountAsync() + 1;
+                    candidateId = $"ET{now:yyMMdd}{cnt:D4}";
+                    while (await db.EtTickets.AnyAsync(x => x.TicketID == candidateId))
+                    {
+                        cnt++;
+                        candidateId = $"ET{now:yyMMdd}{cnt:D4}";
+                    }
+                }
+                var et = new EtTicket
+                {
+                    TicketID = candidateId,
+                    TicketName = ticket.Subject,
+                    TicketDetail = ticket.Description,
+                    TicketStatus = EtTicketConst.STATUS_OPEN,
+                    TicketType = "SUPPORT",
+                    TicketPriority = "NORMAL",
+                    TicketSource = "HOTLINE",
+                    ReceptionChannel = "CALL",
+                    ContactChannel = "CALL",
+                    CustomerCodeSys = cust?.CustomerCode ?? $"KH_CALL_{phone}",
+                    CustomerCode = cust?.CustomerCode,
+                    CustomerName = custName,
+                    CustomerPhoneNo = phone,
+                    DepartmentCode = "CSKH",
+                    DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                    AgentCode = "ha@cskh.vn",
+                    AgentName = "Nguyễn Thu Hà",
+                    TicketDeadline = now.AddHours(24).ToString("yyyy-MM-dd HH:mm:ss"),
+                    CreateDTimeUTC = now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    CreateBy = "cti-inbound"
+                };
+                db.EtTickets.Add(et);
+                await db.SaveChangesAsync();
+                etTicketId = et.TicketID;
+            }
+        }
+
         return new InboundCallResult(ticket.Id, ticket.Code, isNew, callId, custName, history.Count,
-            open.Select(t => new TicketBrief(t.Id, t.Code, t.Subject, Ui.StatusName(t.Status))).ToList());
+            open.Select(t => new TicketBrief(t.Id, t.Code, t.Subject, Ui.StatusName(t.Status))).ToList(), etTicketId);
     }
 }

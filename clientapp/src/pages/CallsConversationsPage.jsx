@@ -4,13 +4,15 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
-import { Flash, Modal, PickerField, StatusBadge } from '../components/UiKit'
+import { Flash, Modal, PickerField, StatusBadge, clickableRowProps } from '../components/UiKit'
 
 /** Trang điều phối Tổng đài & Hội thoại đa kênh */
 export default function CallsConversationsPage() {
   const [sp] = useSearchParams()
   const nav = useNavigate()
   const initTab = sp.get('tab') || 'calls'
+  const initPhone = sp.get('phone') || ''
+  const initName = sp.get('name') || ''
   const [tab, setTab] = useState(['calls', 'conversations', 'works'].includes(initTab) ? initTab : 'calls')
 
   useEffect(() => {
@@ -26,27 +28,33 @@ export default function CallsConversationsPage() {
           <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh</button>
           <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc & SLA</button>
         </div>
-        <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>Mở Phòng họp Video & Chat WebRTC →</button>
+        <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>Mở Phòng họp Video & Chat →</button>
       </div>
-      {tab === 'calls' && <CallsPanel />}
+      {tab === 'calls' && <CallsPanel initialPhone={initPhone} initialName={initName} />}
       {tab === 'conversations' && <ConversationsPanel />}
       {tab === 'works' && <WorksSlaPanel />}
     </div>
   )
 }
 
-function CallsPanel() {
+function CallsPanel({ initialPhone = '', initialName = '' }) {
   const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [callCalls, setCallCalls] = useState([])
   const [stats, setStats] = useState(null)
   const [pop, setPop] = useState(null)
   const [cust360, setCust360] = useState(null)
-  const [ctiPhone, setCtiPhone] = useState('0901234567')
-  const [ctiName, setCtiName] = useState('')
+  const [ctiPhone, setCtiPhone] = useState(initialPhone || '0901234567')
+  const [ctiName, setCtiName] = useState(initialName || '')
   const [ctiBusy, setCtiBusy] = useState(false)
   const [showLog, setShowLog] = useState(false)
+  const [selectedCall, setSelectedCall] = useState(null)
   const [msg, setMsg] = useState(null)
+
+  useEffect(() => {
+    if (initialPhone) setCtiPhone(initialPhone)
+    if (initialName) setCtiName(initialName)
+  }, [initialPhone, initialName])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 5000) }
   const load = () => {
@@ -142,7 +150,7 @@ function CallsPanel() {
                 <span className={`badge ${pop.ticketIsNew ? 'success' : 'info'}`}>
                   {pop.ticketIsNew ? 'Tự tạo phiếu từ cuộc gọi' : 'Nối vào ticket đang mở'}
                 </span>
-                <span className="badge primary mono" data-testid="cti-ticket-code">{pop.ticketCode}</span>
+                <span className="badge primary mono" data-testid="cti-ticket-code">{pop.etTicketId || pop.ticketCode}</span>
                 <span className="pill mono">Call #{pop.callId}</span>
               </div>
               <div className="row">
@@ -150,9 +158,11 @@ function CallsPanel() {
                   type="button"
                   id="cti-open-ticket-btn"
                   className="btn sm"
-                  onClick={() => nav(`/etickets?tab=legacy&legacyId=${pop.ticketId}&q=${encodeURIComponent(pop.ticketCode)}`)}
+                  onClick={() => nav(pop.etTicketId
+                    ? `/etickets?ticketId=${encodeURIComponent(pop.etTicketId)}`
+                    : `/etickets?tab=legacy&legacyId=${pop.ticketId}&q=${encodeURIComponent(pop.ticketCode)}`)}
                 >
-                  Mở Ticket {pop.ticketCode} trong #/etickets →
+                  Mở Ticket {pop.etTicketId || pop.ticketCode} trong #/etickets →
                 </button>
                 <button type="button" className="btn gray xs" onClick={() => setPop(null)}>Đóng</button>
               </div>
@@ -161,7 +171,7 @@ function CallsPanel() {
             <div className="dl" style={{ marginBottom: cust360 || (pop.openTickets?.length > 0) ? 12 : 0 }}>
               <div className="dl-item">
                 <span className="k">Mã Ticket tự động</span>
-                <span className="v mono">{pop.ticketCode} (#{pop.ticketId})</span>
+                <span className="v mono">{pop.etTicketId || pop.ticketCode} (#{pop.ticketId})</span>
               </div>
               <div className="dl-item">
                 <span className="k">Lịch sử phiếu theo SĐT</span>
@@ -229,7 +239,7 @@ function CallsPanel() {
           <thead><tr><th>Hướng</th><th>SĐT</th><th>Khách hàng</th><th>Kết quả</th><th>Thời lượng</th><th>Ghi chú</th><th>Thời gian</th></tr></thead>
           <tbody>
             {rows.map(c => (
-              <tr key={c.id}>
+              <tr key={c.id} {...clickableRowProps(() => setSelectedCall({ kind: 'log', item: c }), `Xem chi tiết cuộc gọi ${c.phoneNumber}`)}>
                 <td><span className="pill">{c.dirText}</span></td>
                 <td className="mono">{c.phoneNumber}</td>
                 <td><b>{c.customerName}</b></td>
@@ -245,13 +255,15 @@ function CallsPanel() {
 
       {callCalls.length > 0 && (
         <>
-          <div className="section-h"><span>Dữ liệu Tổng đài Call_Call ({callCalls.length})</span></div>
+          <div className="section-h"><span>Nhật ký Tổng đài chi tiết ({callCalls.length})</span></div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>CallId</th><th>Số gọi</th><th>Số nhận</th><th>Loại</th><th>Thời lượng</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Mã cuộc gọi</th><th>Số gọi</th><th>Số nhận</th><th>Loại</th><th>Thời lượng</th><th>Trạng thái</th></tr></thead>
               <tbody>
                 {callCalls.map(cc => (
-                  <tr key={cc.callId || cc.id}><td className="mono">{cc.callId}</td><td className="mono">{cc.fromNumber}</td><td className="mono">{cc.toNumber}</td><td>{cc.callType}</td><td>{cc.talkTime}s</td><td>{cc.status}</td></tr>
+                  <tr key={cc.callId || cc.id} {...clickableRowProps(() => setSelectedCall({ kind: 'cc', item: cc }), `Xem chi tiết cuộc gọi ${cc.callId}`)}>
+                    <td className="mono">{cc.callId}</td><td className="mono">{cc.fromNumber}</td><td className="mono">{cc.toNumber}</td><td>{cc.callType}</td><td>{cc.talkTime}s</td><td>{cc.status}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -259,9 +271,81 @@ function CallsPanel() {
         </>
       )}
 
+      {selectedCall && (
+        <CallDetailModal
+          entry={selectedCall}
+          onClose={() => setSelectedCall(null)}
+          onAutoTicket={async (phone, name) => {
+            try {
+              const r = await api.ctiInboundCall({ phone, name })
+              setPop(r)
+              setSelectedCall(null)
+              flash(true, `Đã tạo/liên kết Ticket ${r.ticketCode} cho SĐT ${phone}.`)
+              load()
+            } catch (e) {
+              flash(false, e.message)
+            }
+          }}
+        />
+      )}
+
       {showLog && <LogCallModal onClose={() => setShowLog(false)} onSaved={() => { setShowLog(false); flash(true, 'Đã ghi log cuộc gọi.'); load() }} />}
       </div>
     </>
+  )
+}
+
+function CallDetailModal({ entry, onClose, onAutoTicket }) {
+  const nav = useNavigate()
+  const isLog = entry.kind === 'log'
+  const c = entry.item
+  const phone = isLog ? c.phoneNumber : (c.fromNumber || c.toNumber || '')
+  const custName = isLog ? c.customerName : ''
+
+  return (
+    <Modal
+      title={isLog ? `Chi tiết Cuộc gọi #${c.id}` : `Chi tiết Nhật ký Tổng đài ${c.callId}`}
+      size="wide"
+      onClose={onClose}
+      footer={
+        <>
+          {phone && (
+            <button type="button" className="btn ghost sm" onClick={() => { onClose(); nav(`/customers?q=${encodeURIComponent(phone)}`) }}>
+              Tìm Khách hàng
+            </button>
+          )}
+          <button type="button" className="btn ghost sm" onClick={() => { onClose(); nav(`/meeting?room=${encodeURIComponent('call-' + (phone || c.id || 'room'))}`) }}>
+            Mở Phòng họp Video
+          </button>
+          {phone && (
+            <button type="button" className="btn success sm" onClick={() => onAutoTicket(phone, custName)}>
+              Tự tạo / Nối Ticket từ SĐT →
+            </button>
+          )}
+        </>
+      }
+    >
+      {isLog ? (
+        <div className="dl">
+          <div className="dl-item"><span className="k">Hướng cuộc gọi</span><span className="v">{c.dirText}</span></div>
+          <div className="dl-item"><span className="k">Số điện thoại</span><span className="v mono">{c.phoneNumber}</span></div>
+          <div className="dl-item"><span className="k">Khách hàng</span><span className="v">{c.customerName || '—'}</span></div>
+          <div className="dl-item"><span className="k">Kết quả</span><span className="v"><StatusBadge value={c.outcomeText} /></span></div>
+          <div className="dl-item"><span className="k">Thời lượng</span><span className="v">{c.durationSeconds} giây</span></div>
+          <div className="dl-item"><span className="k">Thời điểm</span><span className="v">{fmtDateTime(c.startedAt)}</span></div>
+          <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Ghi chú</span><span className="v">{c.note || '—'}</span></div>
+        </div>
+      ) : (
+        <div className="dl">
+          <div className="dl-item"><span className="k">Mã cuộc gọi</span><span className="v mono">{c.callId}</span></div>
+          <div className="dl-item"><span className="k">Số gọi</span><span className="v mono">{c.fromNumber || '—'}</span></div>
+          <div className="dl-item"><span className="k">Số nhận</span><span className="v mono">{c.toNumber || '—'}</span></div>
+          <div className="dl-item"><span className="k">Loại</span><span className="v">{c.callType || '—'}</span></div>
+          <div className="dl-item"><span className="k">Thời lượng đàm thoại</span><span className="v">{c.talkTime ?? 0} giây</span></div>
+          <div className="dl-item"><span className="k">Trạng thái</span><span className="v">{c.status || '—'}</span></div>
+        </div>
+      )}
+    </Modal>
   )
 }
 
@@ -296,6 +380,7 @@ function LogCallModal({ onClose, onSaved }) {
 }
 
 function ConversationsPanel() {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -325,7 +410,7 @@ function ConversationsPanel() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Hội thoại & Chat đa kênh (SkyCS Conversation)</h2>
+          <h2 className="card-title">Hội thoại & Chat đa kênh</h2>
           <div className="muted">Quản lý luồng hội thoại khách hàng · Nhắn tin & Ghi chú nội bộ · Ghim tin nhắn</div>
         </div>
         <button type="button" className="btn sm" onClick={() => setShowNew(true)}>+ Tạo Hội thoại</button>
@@ -337,7 +422,7 @@ function ConversationsPanel() {
           <table>
             <tbody>
               {rows.map(c => (
-                <tr key={c.id} className="clickable" style={c.id === activeId ? { background: '#f5f3ff' } : undefined} onClick={() => setActiveId(c.id)}>
+                <tr key={c.id} {...clickableRowProps(() => setActiveId(c.id), `Mở hội thoại ${c.title || c.id}`)} style={c.id === activeId ? { background: 'var(--brand-soft)' } : undefined}>
                   <td>
                     <div><b>{c.title || `Hội thoại #${c.id}`}</b></div>
                     <div className="muted" style={{ fontSize: 12 }}>{c.customerName} · PIC: {c.pic || '—'}</div>
@@ -356,6 +441,13 @@ function ConversationsPanel() {
                 <h3 style={{ margin: 0 }}>{detail.title}</h3>
                 <span className="pill">{detail.customer?.name || detail.customerName}</span>
                 <div className="sp" />
+                <button
+                  type="button"
+                  className="btn ghost xs"
+                  onClick={() => nav(`/etickets?createFor=${encodeURIComponent(detail.customer?.code || '')}&name=${encodeURIComponent(detail.customer?.name || detail.customerName || '')}`)}
+                >
+                  + Tạo eTicket
+                </button>
                 <button type="button" className="btn ghost xs" onClick={async () => { await api.conversationMarkRead(detail.id); loadList() }}>Đánh dấu đã đọc</button>
               </div>
               <div className="msg-list">
@@ -419,6 +511,8 @@ function ConvCreateModal({ onClose, onSaved }) {
 function WorksSlaPanel() {
   const [works, setWorks] = useState([])
   const [slas, setSlas] = useState([])
+  const [selectedWork, setSelectedWork] = useState(null)
+  const [selectedSla, setSelectedSla] = useState(null)
   useEffect(() => {
     api.works({}).then(r => setWorks(r.items)).catch(() => {})
     api.slas().then(r => setSlas(r.items)).catch(() => {})
@@ -427,27 +521,64 @@ function WorksSlaPanel() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       <div className="card">
-        <div className="card-header"><h3 className="card-title">Công việc CSKH (Work — {works.length})</h3></div>
+        <div className="card-header"><h3 className="card-title">Công việc xử lý CSKH ({works.length})</h3></div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Tên công việc</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead>
             <tbody>
-              {works.map(w => <tr key={w.id}><td>{w.name}</td><td className="mono">{w.start}</td><td className="mono">{w.end}</td><td>{w.statusDesc || w.status}</td></tr>)}
+              {works.map(w => (
+                <tr key={w.id} {...clickableRowProps(() => setSelectedWork(w), `Xem công việc ${w.name}`)}>
+                  <td><b>{w.name}</b></td><td className="mono">{w.start}</td><td className="mono">{w.end}</td><td>{w.statusDesc || w.status}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </div>
       <div className="card">
-        <div className="card-header"><h3 className="card-title">Cấu hình SLA SkyCS ({slas.length})</h3></div>
+        <div className="card-header"><h3 className="card-title">Cấu hình SLA ({slas.length})</h3></div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Hạng</th><th>Mô tả</th><th>Phản hồi đầu</th><th>Xử lý</th><th>TT</th></tr></thead>
             <tbody>
-              {slas.map(s => <tr key={s.id}><td><b>{s.level}</b></td><td>{s.description}</td><td>{s.firstResponseTimeDesc}</td><td>{s.resolutionTimeDesc}</td><td><StatusBadge value={String(s.isActive)} /></td></tr>)}
+              {slas.map(s => (
+                <tr key={s.id} {...clickableRowProps(() => setSelectedSla(s), `Xem cấu hình SLA ${s.level}`)}>
+                  <td><b>{s.level}</b></td><td>{s.description}</td><td>{s.firstResponseTimeDesc}</td><td>{s.resolutionTimeDesc}</td><td><StatusBadge value={String(s.isActive)} /></td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {selectedWork && (
+        <Modal title={`Chi tiết Công việc — ${selectedWork.name}`} onClose={() => setSelectedWork(null)}>
+          <div className="dl">
+            <div className="dl-item"><span className="k">Tên công việc</span><span className="v">{selectedWork.name}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v">{selectedWork.statusDesc || selectedWork.status}</span></div>
+            <div className="dl-item"><span className="k">Bắt đầu</span><span className="v mono">{selectedWork.start || '—'}</span></div>
+            <div className="dl-item"><span className="k">Kết thúc</span><span className="v mono">{selectedWork.end || '—'}</span></div>
+            <div className="dl-item"><span className="k">Hạn chót</span><span className="v mono">{selectedWork.deadline || '—'}</span></div>
+            <div className="dl-item"><span className="k">Địa điểm</span><span className="v">{selectedWork.workPlace || '—'}</span></div>
+            {selectedWork.description && (
+              <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Mô tả</span><span className="v">{selectedWork.description}</span></div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {selectedSla && (
+        <Modal title={`Chi tiết Cấu hình SLA — ${selectedSla.level}`} onClose={() => setSelectedSla(null)}>
+          <div className="dl">
+            <div className="dl-item"><span className="k">Hạng SLA</span><span className="v">{selectedSla.level}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={String(selectedSla.isActive)} /></span></div>
+            <div className="dl-item"><span className="k">Phản hồi đầu</span><span className="v mono">{selectedSla.firstResponseTimeDesc || '—'}</span></div>
+            <div className="dl-item"><span className="k">Phản hồi tiếp theo</span><span className="v mono">{selectedSla.everyResponseTimeDesc || '—'}</span></div>
+            <div className="dl-item"><span className="k">Thời gian xử lý</span><span className="v mono">{selectedSla.resolutionTimeDesc || '—'}</span></div>
+            <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Mô tả</span><span className="v">{selectedSla.description || '—'}</span></div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

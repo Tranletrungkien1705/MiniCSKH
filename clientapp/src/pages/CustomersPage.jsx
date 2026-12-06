@@ -3,14 +3,17 @@
  * Hỗ trợ tìm kiếm đa tiêu chí, thêm/sửa thông tin, xuất CSV/Excel và xem chi tiết 360° (SĐT, Email, Liên hệ, eTicket, Cuộc gọi).
  */
 import React, { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportRowsToCsv, fmtDateTime } from '../api'
-import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
+import { Flash, Modal, Pager, StatusBadge, clickableRowProps } from '../components/UiKit'
 
 /** Trang quản trị Khách hàng 360° */
 export default function CustomersPage() {
+  const [sp] = useSearchParams()
+  const initialQ = sp.get('q') || ''
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
-  const [filter, setFilter] = useState({ q: '', status: '', page: 1, pageSize: 15 })
+  const [filter, setFilter] = useState({ q: initialQ, status: '', page: 1, pageSize: 15 })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null) // null | { mode: 'create'|'edit', row }
@@ -99,7 +102,7 @@ export default function CustomersPage() {
               {loading && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={8} className="center muted" style={{ padding: 20 }}>Chưa có khách hàng nào.</td></tr>}
               {!loading && rows.map(r => (
-                <tr key={r.customerCode} className="clickable" onClick={() => setView360Code(r.customerCode)}>
+                <tr key={r.customerCode} {...clickableRowProps(() => setView360Code(r.customerCode), `Xem hồ sơ 360 của ${r.customerName}`)}>
                   <td className="mono"><b>{r.customerCode}</b></td>
                   <td><b>{r.customerName}</b></td>
                   <td className="mono">{r.phone || '—'}</td>
@@ -139,6 +142,10 @@ export default function CustomersPage() {
         <Customer360Modal
           customerCode={view360Code}
           onClose={() => setView360Code(null)}
+          onEdit={(cust) => {
+            setView360Code(null)
+            setEditModal({ mode: 'edit', row: cust })
+          }}
         />
       )}
     </div>
@@ -199,7 +206,7 @@ function CustomerFormModal({ mode, initial, onClose, onSaved }) {
 
   return (
     <Modal
-      title={mode === 'create' ? 'Thêm mới Khách hàng (Mst_Customer)' : `Cập nhật Khách hàng ${form.customerCode}`}
+      title={mode === 'create' ? 'Thêm mới Khách hàng' : `Cập nhật Khách hàng ${form.customerCode}`}
       size="wide"
       onClose={onClose}
       footer={
@@ -280,7 +287,7 @@ function CustomerFormModal({ mode, initial, onClose, onSaved }) {
         {mode === 'create' && (
           <>
             <div className="section-h">
-              <span>Số điện thoại bổ sung (Mst_CustomerPhone — đa dòng)</span>
+              <span>Số điện thoại bổ sung</span>
               <button type="button" className="btn ghost xs" onClick={() => setExtraPhones([...extraPhones, { phoneNo: '', flagDefault: false }])}>+ Thêm SĐT</button>
             </div>
             {extraPhones.map((p, i) => (
@@ -294,7 +301,7 @@ function CustomerFormModal({ mode, initial, onClose, onSaved }) {
             ))}
 
             <div className="section-h">
-              <span>Email bổ sung (Mst_CustomerEmail — đa dòng)</span>
+              <span>Email bổ sung</span>
               <button type="button" className="btn ghost xs" onClick={() => setExtraEmails([...extraEmails, { email: '', flagDefault: false }])}>+ Thêm Email</button>
             </div>
             {extraEmails.map((em, i) => (
@@ -313,7 +320,8 @@ function CustomerFormModal({ mode, initial, onClose, onSaved }) {
   )
 }
 
-function Customer360Modal({ customerCode, onClose }) {
+function Customer360Modal({ customerCode, onClose, onEdit }) {
+  const nav = useNavigate()
   const [data, setData] = useState(null)
   const [phones, setPhones] = useState([])
   const [emails, setEmails] = useState([])
@@ -363,7 +371,52 @@ function Customer360Modal({ customerCode, onClose }) {
   }
 
   return (
-    <Modal title={`Hồ sơ Khách hàng 360° — ${customerCode}`} size="xl" onClose={onClose}>
+    <Modal
+      title={`Hồ sơ Khách hàng 360° — ${customerCode}`}
+      size="xl"
+      onClose={onClose}
+      footer={data?.customer && (
+        <>
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => onEdit?.(data.customer)}
+          >
+            Sửa hồ sơ
+          </button>
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => {
+              onClose()
+              const params = new URLSearchParams({
+                phone: data.customer.phone || '',
+                name: data.customer.customerName || ''
+              })
+              nav(`/calls?${params.toString()}`)
+            }}
+          >
+            Gọi tổng đài (CTI)
+          </button>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              onClose()
+              const params = new URLSearchParams({
+                createFor: data.customer.customerCode || '',
+                name: data.customer.customerName || '',
+                phone: data.customer.phone || '',
+                email: data.customer.email || ''
+              })
+              nav(`/etickets?${params.toString()}`)
+            }}
+          >
+            + Tạo eTicket cho Khách này
+          </button>
+        </>
+      )}
+    >
       {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
       {!data && !err && <div className="muted">Đang tải hồ sơ 360°...</div>}
       {data && (
@@ -378,8 +431,8 @@ function Customer360Modal({ customerCode, onClose }) {
           </div>
 
           <div className="tabs">
-            <button type="button" className={`tab-btn ${tab === 'etickets' ? 'active' : ''}`} onClick={() => setTab('etickets')}>eTicket V20 ({data.etTickets?.length || 0})</button>
-            <button type="button" className={`tab-btn ${tab === 'tickets' ? 'active' : ''}`} onClick={() => setTab('tickets')}>Ticket nhanh ({data.tickets?.length || 0})</button>
+            <button type="button" className={`tab-btn ${tab === 'etickets' ? 'active' : ''}`} onClick={() => setTab('etickets')}>eTicket ({data.etTickets?.length || 0})</button>
+            <button type="button" className={`tab-btn ${tab === 'tickets' ? 'active' : ''}`} onClick={() => setTab('tickets')}>Phiếu nhanh ({data.tickets?.length || 0})</button>
             <button type="button" className={`tab-btn ${tab === 'calls' ? 'active' : ''}`} onClick={() => setTab('calls')}>Cuộc gọi ({data.calls?.length || 0})</button>
             <button type="button" className={`tab-btn ${tab === 'contacts' ? 'active' : ''}`} onClick={() => setTab('contacts')}>Liên hệ, SĐT & Email ({phones.length + emails.length + contacts.length})</button>
           </div>
@@ -387,12 +440,12 @@ function Customer360Modal({ customerCode, onClose }) {
           {tab === 'etickets' && (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Mã Ticket</th><th>Tiêu đề</th><th>Loại</th><th>Ưu tiên</th><th>Agent</th><th>Trạng thái</th><th>Hạn</th></tr></thead>
+                <thead><tr><th>Mã Ticket</th><th>Tiêu đề</th><th>Loại</th><th>Ưu tiên</th><th>Chuyên viên</th><th>Trạng thái</th><th>Hạn</th></tr></thead>
                 <tbody>
                   {(data.etTickets || []).length === 0 && <tr><td colSpan={7} className="muted center">Chưa có eTicket.</td></tr>}
                   {(data.etTickets || []).map(t => (
-                    <tr key={t.ticketID}>
-                      <td className="mono">{t.ticketID}</td><td>{t.ticketName}</td><td>{t.ticketType}</td>
+                    <tr key={t.ticketID} {...clickableRowProps(() => { onClose(); nav(`/etickets?ticketId=${encodeURIComponent(t.ticketID)}`) }, `Mở eTicket ${t.ticketID}`)}>
+                      <td className="mono"><b>{t.ticketID}</b></td><td>{t.ticketName}</td><td>{t.ticketType}</td>
                       <td><StatusBadge value={t.ticketPriority} /></td><td>{t.agentName || t.agentCode}</td>
                       <td><StatusBadge value={t.ticketStatus} /></td><td className="mono">{t.ticketDeadline || '—'}</td>
                     </tr>
@@ -405,11 +458,13 @@ function Customer360Modal({ customerCode, onClose }) {
           {tab === 'tickets' && (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Danh mục</th><th>Ưu tiên</th><th>Agent</th><th>Trạng thái</th></tr></thead>
+                <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Danh mục</th><th>Ưu tiên</th><th>Chuyên viên</th><th>Trạng thái</th></tr></thead>
                 <tbody>
                   {(data.tickets || []).length === 0 && <tr><td colSpan={6} className="muted center">Chưa có Ticket.</td></tr>}
                   {(data.tickets || []).map(t => (
-                    <tr key={t.id}><td className="mono">{t.code}</td><td>{t.subject}</td><td>{t.category || '—'}</td><td>{t.priority}</td><td>{t.agent || '—'}</td><td>{t.status}</td></tr>
+                    <tr key={t.id} {...clickableRowProps(() => { onClose(); nav(`/etickets?tab=legacy&legacyId=${t.id}&q=${encodeURIComponent(t.code)}`) }, `Mở phiếu ${t.code}`)}>
+                      <td className="mono"><b>{t.code}</b></td><td>{t.subject}</td><td>{t.category || '—'}</td><td>{t.priority}</td><td>{t.agent || '—'}</td><td>{t.status}</td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -423,7 +478,9 @@ function Customer360Modal({ customerCode, onClose }) {
                 <tbody>
                   {(data.calls || []).length === 0 && <tr><td colSpan={6} className="muted center">Chưa có cuộc gọi.</td></tr>}
                   {(data.calls || []).map(c => (
-                    <tr key={c.id}><td>{c.direction}</td><td className="mono">{c.phoneNumber}</td><td>{c.outcome}</td><td>{c.durationSeconds}s</td><td>{c.note || '—'}</td><td>{fmtDateTime(c.startedAt)}</td></tr>
+                    <tr key={c.id} {...clickableRowProps(() => { onClose(); nav(`/calls?phone=${encodeURIComponent(c.phoneNumber || '')}`) }, `Xem cuộc gọi ${c.phoneNumber}`)}>
+                      <td>{c.direction}</td><td className="mono">{c.phoneNumber}</td><td>{c.outcome}</td><td>{c.durationSeconds}s</td><td>{c.note || '—'}</td><td>{fmtDateTime(c.startedAt)}</td>
+                    </tr>
                   ))}
                 </tbody>
               </table>

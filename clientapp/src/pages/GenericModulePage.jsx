@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, exportRowsToCsv } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
-import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 
 /** Xác định loại Popup Picker tương ứng với tên trường dữ liệu */
 function detectPickerType(fieldName = '') {
@@ -36,6 +36,7 @@ export default function GenericModulePage() {
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [editModal, setEditModal] = useState(null)
+  const [detailRow, setDetailRow] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
@@ -100,7 +101,7 @@ export default function GenericModulePage() {
       <div className="card-header">
         <div>
           <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">API: <span className="mono">/api/v1{mod.path}</span> · Nhóm: {mod.group}</div>
+          <div className="muted">Phân hệ: <span className="mono">{mod.code}</span> · Nhóm: {mod.group}</div>
         </div>
         <div className="row">
           <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows)}>Xuất CSV</button>
@@ -157,7 +158,7 @@ export default function GenericModulePage() {
             {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
-              <tr key={getRowKey(row) + '_' + idx}>
+              <tr key={getRowKey(row) + '_' + idx} {...clickableRowProps(() => setDetailRow(row), `Xem chi tiết ${getRowKey(row)}`)}>
                 {cols.map(c => {
                   const val = row[c]
                   if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
@@ -169,10 +170,10 @@ export default function GenericModulePage() {
                   <td>
                     <div className="row">
                       {mod.canEdit && (
-                        <button type="button" className="btn ghost xs" onClick={() => setEditModal({ mode: 'edit', row, key: getRowKey(row) })}>Sửa</button>
+                        <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setEditModal({ mode: 'edit', row, key: getRowKey(row) }) }}>Sửa</button>
                       )}
                       {mod.canDelete && (
-                        <button type="button" className="btn danger xs" onClick={() => doDelete(row)}>Xóa</button>
+                        <button type="button" className="btn danger xs" onClick={e => { e.stopPropagation(); doDelete(row) }}>Xóa</button>
                       )}
                     </div>
                   </td>
@@ -183,6 +184,35 @@ export default function GenericModulePage() {
         </table>
       </div>
       <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+
+      {detailRow && (
+        <Modal
+          title={`Chi tiết bản ghi — ${mod.title}`}
+          size="wide"
+          onClose={() => setDetailRow(null)}
+          footer={
+            <>
+              {mod.canDelete && (
+                <button type="button" className="btn danger sm" onClick={() => { const r = detailRow; setDetailRow(null); doDelete(r) }}>Xóa bản ghi</button>
+              )}
+              {mod.canEdit && (
+                <button type="button" className="btn sm" onClick={() => { const r = detailRow; setDetailRow(null); setEditModal({ mode: 'edit', row: r, key: getRowKey(r) }) }}>Chỉnh sửa</button>
+              )}
+            </>
+          }
+        >
+          <div className="dl">
+            {Object.entries(detailRow)
+              .filter(([, v]) => v === null || typeof v !== 'object')
+              .map(([k, v]) => (
+                <div className="dl-item" key={k}>
+                  <span className="k">{k}</span>
+                  <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
+                </div>
+              ))}
+          </div>
+        </Modal>
+      )}
 
       {editModal && (
         <GenericEditModal

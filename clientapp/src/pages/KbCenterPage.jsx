@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
-import { Flash, Modal, Pager, PickerField } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, clickableRowProps } from '../components/UiKit'
 
 /** Trang quản trị Kho tri thức CSKH */
 export default function KbCenterPage() {
@@ -53,7 +53,7 @@ export default function KbCenterPage() {
           <thead><tr><th>Mã bài</th><th>Tiêu đề</th><th>Danh mục</th><th>Lượt xem</th><th>Xuất bản</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
           <tbody>
             {rows.map(p => (
-              <tr key={p.postId} className="clickable" onClick={() => api.kbPostGet(p.postId).then(setViewPost)}>
+              <tr key={p.postId} {...clickableRowProps(() => api.kbPostGet(p.postId).then(setViewPost), `Xem bài viết ${p.title}`)}>
                 <td className="mono"><b>{p.postId}</b></td>
                 <td><b>{p.title}</b><div className="muted" style={{ fontSize: 12 }}>{p.summary || ''}</div></td>
                 <td><span className="pill">{p.categoryCode}</span></td>
@@ -80,10 +80,51 @@ export default function KbCenterPage() {
       <Pager page={page} pageSize={15} total={total} onPage={setPage} />
 
       {viewPost && (
-        <Modal title={viewPost.title} size="wide" onClose={() => setViewPost(null)}>
-          <div className="muted" style={{ marginBottom: 8 }}>Mã: {viewPost.postId} · Danh mục: {viewPost.categoryCode} · Lượt xem: {viewPost.viewCount}</div>
-          {viewPost.summary && <div className="card" style={{ background: '#f8fafc' }}>{viewPost.summary}</div>}
-          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{viewPost.content}</div>
+        <Modal
+          title={viewPost.title}
+          size="wide"
+          onClose={() => setViewPost(null)}
+          footer={
+            <>
+              <a
+                className="btn ghost sm"
+                href={`/Portal?q=${encodeURIComponent(viewPost.title || '')}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Xem trên Cổng Khách hàng ↗
+              </a>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={async () => {
+                  const res = await api.kbPostTogglePublish(viewPost.postId)
+                  setViewPost(res?.data || { ...viewPost, isPublished: !viewPost.isPublished })
+                  flash(true, 'Đã cập nhật trạng thái xuất bản.')
+                  load(page)
+                }}
+              >
+                {viewPost.isPublished ? 'Ẩn bài viết' : 'Xuất bản ngay'}
+              </button>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  const p = viewPost
+                  setViewPost(null)
+                  setEditPost({ mode: 'edit', row: p })
+                }}
+              >
+                Chỉnh sửa bài viết
+              </button>
+            </>
+          }
+        >
+          <div className="muted" style={{ marginBottom: 10 }}>
+            Mã: <span className="mono">{viewPost.postId}</span> · Danh mục: <b>{viewPost.categoryCode}</b> · Lượt xem: <b>{viewPost.viewCount}</b> · {viewPost.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
+          </div>
+          {viewPost.summary && <div className="card" style={{ background: '#f8fafc', padding: 12 }}>{viewPost.summary}</div>}
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>{viewPost.content}</div>
         </Modal>
       )}
 

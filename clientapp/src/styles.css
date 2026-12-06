@@ -1,5 +1,5 @@
 /* ============================================================================
-   idocNet eCore+ 2-Level Enterprise Layout — SkyCS Contact Center 360°
+   2-Level Enterprise Layout — VinaCore CSKH 360° (SkyCS Contact Center)
    - Solid Brand Top Navbar (56px) with 5 clear top-level module tabs
    - Clean Light White Collapsible Left Sub-Sidebar (236px) showing ONLY active module items
    - Spacious Crisp Workspace (#f6f8fb) + Executive Cards, SVG Charts, Workflow Stepper
@@ -219,7 +219,9 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 thead th { position: sticky; top: 0; background: #f8fafc; color: #334155; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: var(--text); vertical-align: middle; }
 tbody tr:hover { background: #f8fafc; }
-tbody tr.clickable { cursor: pointer; }
+tbody tr.clickable { cursor: pointer; transition: background .12s; }
+tbody tr.clickable:hover { background: var(--brand-soft); }
+tbody tr.clickable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; background: var(--brand-soft); }
 .right { text-align: right !important; }
 .center { text-align: center !important; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -294,7 +296,7 @@ tbody tr.clickable { cursor: pointer; }
   color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px;
   box-shadow: 0 4px 12px rgba(0, 112, 60, 0.28);
 }
-.quick-demos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.quick-accounts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
 .msg-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .msg-item { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; }

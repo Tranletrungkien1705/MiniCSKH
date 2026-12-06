@@ -1,5 +1,5 @@
 /**
- * App.jsx — Khung ứng dụng chính SkyCS Contact Center 360° theo kiến trúc 2 tầng eCore+.
+ * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo kiến trúc điều hướng 2 tầng.
  * - Tầng 1: Solid Brand Top Navbar (56px) gồm 5 phân hệ chính + Ctrl+K + Cổng Khách hàng.
  * - Tầng 2: Clean Light White Collapsible Left Sub-Sidebar (236px) chỉ hiển thị sub-item của tab đang chọn.
  */
@@ -42,8 +42,8 @@ const TOP_TABS = [
     icon: 'ticket',
     defaultPath: '/etickets',
     coreItems: [
-      { to: '/etickets', label: 'Phiếu hỗ trợ eTicket V20', icon: 'ticket', end: true },
-      { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh (Legacy)', icon: 'order' },
+      { to: '/etickets', label: 'Phiếu hỗ trợ eTicket', icon: 'ticket', end: true },
+      { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: 'order' },
       { to: '/customers', label: 'Khách hàng 360°', icon: 'users' },
     ],
     catalogGroups: [
@@ -62,7 +62,7 @@ const TOP_TABS = [
       { to: '/calls?tab=conversations', label: 'Hội thoại đa kênh', icon: 'users' },
       { to: '/calls?tab=works', label: 'Công việc & SLA', icon: 'wrench' },
       { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { href: '/Call/WebRtc', label: 'Gọi trình duyệt Classic', icon: 'phone', external: true },
+      { href: '/Call/WebRtc', label: 'Phòng Tư vấn Âm thanh', icon: 'phone', external: true },
     ],
     catalogGroups: [
       '5. Tổng đài, Cuộc gọi & Âm thanh'
@@ -133,7 +133,7 @@ function inferTabFromRoute(pathname) {
 }
 
 /**
- * Khung giao diện eCore+ 2 tầng: Brand Topbar + White Collapsible Sub-Sidebar + Workspace.
+ * Khung giao diện 2 tầng: Brand Topbar + White Collapsible Sub-Sidebar + Workspace.
  */
 function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   const loc = useLocation()
@@ -233,7 +233,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
       const mod = CATALOG_REGISTRY.find(m => m.id === id)
       if (mod) return { section: mod.group, title: mod.title }
     }
-    return { section: 'SkyCS 360°', title: 'Phân hệ Nghiệp vụ' }
+    return { section: 'VinaCore CSKH', title: 'Phân hệ Nghiệp vụ' }
   }, [loc.pathname, loc.search])
 
   const q = navQuery.trim().toLowerCase()
@@ -265,8 +265,8 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
             <Icon name="headset" size={18} />
           </div>
           <div>
-            <div className="ecore-brand-name">SkyCS 360°</div>
-            <div className="ecore-brand-sub">Contact Center</div>
+            <div className="ecore-brand-name">VinaCore CSKH</div>
+            <div className="ecore-brand-sub">Contact Center 360°</div>
           </div>
         </a>
 
@@ -302,10 +302,10 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
           </a>
           <a
             className="ecore-top-btn"
-            href="https://minisso.onrender.com/customer.html"
+            href="https://minisso.onrender.com/customer"
             target="_blank"
             rel="noreferrer"
-            title="Cổng Khách hàng MiniSSO"
+            title="Cổng Khách hàng VinaCore"
           >
             Customer SSO ↗
           </a>
@@ -410,7 +410,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
           </nav>
 
           <div className="ecore-sidebar-foot">
-            <a href="/Legacy">Classic MVC</a>
+            <a href="/Portal" target="_blank" rel="noreferrer">Cổng Hỗ trợ</a>
             <button type="button" onClick={onLogout}>Đăng xuất</button>
           </div>
         </aside>
@@ -419,7 +419,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
         <div className="ecore-main">
           <div className="ecore-subbar">
             <div className="breadcrumb" aria-label="Đường dẫn trang hiện tại">
-              <span>SkyCS 360°</span>
+              <span>VinaCore CSKH</span>
               <span>/</span>
               <span>{breadcrumb.section}</span>
               <span>/</span>
@@ -489,7 +489,7 @@ export default function App() {
   }
 
   if (checking) {
-    return <div className="center muted" style={{ padding: 48 }}>Đang khởi tạo không gian làm việc SkyCS Contact Center 360°...</div>
+    return <div className="center muted" style={{ padding: 48 }}>Đang khởi tạo không gian làm việc VinaCore CSKH 360°...</div>
   }
 
   if (!user) {

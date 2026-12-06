@@ -1,5 +1,5 @@
 /**
- * LoginPage.jsx — Màn hình đăng nhập SkyCS Contact Center 360°.
+ * LoginPage.jsx — Màn hình đăng nhập VinaCore CSKH 360°.
  * Hỗ trợ chọn đơn vị tổ chức (Multi-tenant) và đăng nhập nhanh bằng tài khoản mẫu.
  */
 import React, { useEffect, useState } from 'react'
@@ -50,7 +50,7 @@ export default function LoginPage({ onSuccess }) {
             <Icon name="headset" size={20} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>SkyCS Contact Center 360°</h1>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>VinaCore CSKH 360°</h1>
             <div className="muted" style={{ fontSize: 12 }}>Nền tảng Chăm sóc Khách hàng Đa kênh Doanh nghiệp</div>
           </div>
         </div>
@@ -98,7 +98,7 @@ export default function LoginPage({ onSuccess }) {
 
         <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div className="muted" style={{ fontSize: 11.5 }}>Truy cập nhanh theo vai trò:</div>
-          <div className="quick-demos">
+          <div className="quick-accounts">
             <button type="button" className="btn gray xs" onClick={() => { setEmail('ha@cskh.vn'); setPassword('123456') }}>Nguyễn Thu Hà (Trưởng nhóm)</button>
             <button type="button" className="btn gray xs" onClick={() => { setEmail('minh@cskh.vn'); setPassword('123456') }}>Trần Văn Minh (Kỹ thuật)</button>
             <button type="button" className="btn gray xs" onClick={() => { setEmail('admin@cskh.vn'); setPassword('123456') }}>Quản trị viên CSKH</button>

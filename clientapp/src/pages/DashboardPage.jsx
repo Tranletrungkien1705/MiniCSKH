@@ -12,11 +12,21 @@ import {
   EnterpriseBarChart,
   EnterpriseDonutChart,
   Icon,
-  SkeletonRows
+  SkeletonRows,
+  WorkflowStepper
 } from '../components/EnterprisePrimitives'
-import { StatusBadge } from '../components/UiKit'
+import { Flash, Modal, StatusBadge, clickableRowProps } from '../components/UiKit'
 
 const PRIORITY_RANK = { URGENT: 0, HIGH: 1, NORMAL: 2, LOW: 3 }
+const STEP_LABELS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
+const stepIdxFor = (s) => {
+  const u = String(s || '').toUpperCase()
+  if (u === 'PROCESSING') return 1
+  if (u === 'ONHOLD' || u === 'PENDING') return 2
+  if (u === 'SOLVED') return 3
+  if (u === 'CLOSED' || u === 'CANCEL') return 4
+  return 0
+}
 
 /**
  * Trang tổng quan điều hành SkyCS Contact Center 360°.
@@ -25,8 +35,10 @@ export default function DashboardPage() {
   const nav = useNavigate()
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
+  const [selectedTicket, setSelectedTicket] = useState(null)
+  const [actionMsg, setActionMsg] = useState(null)
 
-  useEffect(() => {
+  const loadDashboard = () => {
     Promise.allSettled([
       api.eticketSummary(),
       api.dashboard(),
@@ -51,7 +63,20 @@ export default function DashboardPage() {
         etickets: ok(etList)?.items ?? [],
       })
     }).catch(e => setErr(e.message))
-  }, [])
+  }
+
+  useEffect(() => { loadDashboard() }, [])
+
+  const quickUpdateStatus = async (ticketID, ticketStatus) => {
+    try {
+      await api.eticketChangeStatus(ticketID, { ticketStatus })
+      setActionMsg({ ok: true, text: `Đã cập nhật phiếu ${ticketID} sang ${ticketStatus}.` })
+      setSelectedTicket(prev => prev ? { ...prev, ticketStatus } : null)
+      loadDashboard()
+    } catch (e) {
+      setActionMsg({ ok: false, text: e.message })
+    }
+  }
 
   const et = data?.et
   const dash = data?.dash
@@ -190,7 +215,15 @@ export default function DashboardPage() {
 
       <div className="kpi-grid">
         {kpiCards.map((c, i) => (
-          <div className="kpi" key={i} onClick={() => nav(c.to)}>
+          <div
+            className="kpi"
+            key={i}
+            style={{ cursor: 'pointer' }}
+            tabIndex={0}
+            role="button"
+            onClick={() => nav(c.to)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nav(c.to) } }}
+          >
             <div className="kpi-top">
               <span className="kpi-label">{c.label}</span>
               <span className="kpi-icon"><Icon name={c.icon} size={16} /></span>
@@ -261,7 +294,7 @@ export default function DashboardPage() {
                 <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Không có phiếu đang chờ xử lý.</td></tr>
               )}
               {data && priorityQueue.map(t => (
-                <tr key={t.ticketID} className="clickable" onClick={() => nav(`/etickets?ticketId=${encodeURIComponent(t.ticketID)}`)}>
+                <tr key={t.ticketID} {...clickableRowProps(() => { setActionMsg(null); setSelectedTicket(t) }, `Xem chi tiết phiếu ${t.ticketID}`)}>
                   <td className="mono"><b>{t.ticketID}</b></td>
                   <td>
                     <b>{t.ticketName}</b>
@@ -297,6 +330,38 @@ export default function DashboardPage() {
           <button type="button" className="btn ghost sm" onClick={() => nav('/reports')}>6. Báo cáo Điều hành KPI</button>
         </div>
       </div>
+
+      {selectedTicket && (
+        <Modal
+          title={`${selectedTicket.ticketID} — ${selectedTicket.ticketName}`}
+          size="wide"
+          onClose={() => setSelectedTicket(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost" onClick={() => nav(`/customers?q=${encodeURIComponent(selectedTicket.customerCode || selectedTicket.customerName || '')}`)}>
+                Hồ sơ Khách hàng
+              </button>
+              <button type="button" className="btn" onClick={() => nav(`/etickets?ticketId=${encodeURIComponent(selectedTicket.ticketID)}`)}>
+                Mở xử lý chi tiết →
+              </button>
+            </>
+          }
+        >
+          <Flash msg={actionMsg} onClose={() => setActionMsg(null)} />
+          <WorkflowStepper steps={STEP_LABELS} currentIdx={stepIdxFor(selectedTicket.ticketStatus)} />
+          <div className="dl">
+            <div className="dl-item"><span className="k">Khách hàng</span><span className="v">{selectedTicket.customerName || selectedTicket.customerCodeSys}</span></div>
+            <div className="dl-item"><span className="k">Chuyên viên</span><span className="v">{selectedTicket.agentName || selectedTicket.agentCode || 'Chưa phân công'}</span></div>
+            <div className="dl-item"><span className="k">Ưu tiên</span><span className="v"><StatusBadge value={selectedTicket.ticketPriority} /></span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={selectedTicket.ticketStatus} /></span></div>
+            <div className="dl-item"><span className="k">Hạn SLA</span><span className="v mono">{selectedTicket.ticketDeadline || '—'}</span></div>
+          </div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button type="button" className="btn ghost sm" onClick={() => quickUpdateStatus(selectedTicket.ticketID, 'PROCESSING')}>Tiếp nhận xử lý</button>
+            <button type="button" className="btn success sm" onClick={() => quickUpdateStatus(selectedTicket.ticketID, 'SOLVED')}>Đánh dấu Đã giải quyết</button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -11,7 +11,7 @@ import {
   LEGACY_CHANNELS, LEGACY_PRIORITY, LEGACY_STATUS
 } from '../api'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
-import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 
 const ET_WORKFLOW_STEPS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
 
@@ -36,6 +36,12 @@ export default function EticketsPage({ currentUser }) {
   const initialTicketId = sp.get('ticketId')
   const initialLegacyId = sp.get('legacyId') ? Number(sp.get('legacyId')) : null
   const initialQuery = sp.get('q') || ''
+  const createFor = sp.get('createFor') ? {
+    customerCode: sp.get('createFor'),
+    customerName: sp.get('name') || '',
+    customerPhoneNo: sp.get('phone') || '',
+    customerEmail: sp.get('email') || '',
+  } : null
 
   useEffect(() => {
     setTab(sp.get('tab') === 'legacy' ? 'legacy' : 'v20')
@@ -52,24 +58,28 @@ export default function EticketsPage({ currentUser }) {
         </button>
       </div>
       {tab === 'v20'
-        ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} />
+        ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} createFor={createFor} />
         : <LegacyTicketsPanel initialLegacyId={initialLegacyId} initialQuery={initialQuery} />}
     </div>
   )
 }
 
 /** Bảng danh sách & điều phối eTicket Đa kênh */
-function EticketV20Panel({ currentUser, initialTicketId = null }) {
+function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null }) {
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ TicketID: '', TicketName: '', TicketStatus: '', TicketPriority: '', DepartmentCode: '', AgentCode: '' })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
-  const [showCreate, setShowCreate] = useState(false)
+  const [showCreate, setShowCreate] = useState(Boolean(createFor))
   const [detailId, setDetailId] = useState(initialTicketId)
 
   useEffect(() => {
     if (initialTicketId) setDetailId(initialTicketId)
   }, [initialTicketId])
+
+  useEffect(() => {
+    if (createFor) setShowCreate(true)
+  }, [createFor?.customerCode])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
@@ -88,12 +98,12 @@ function EticketV20Panel({ currentUser, initialTicketId = null }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Quản lý Phiếu eTicket V20 (ET_Ticket)</h2>
-          <div className="muted">Popup chọn Khách hàng / Phòng ban / Agent / SLA · Bảng đa dòng Follower & File đính kèm · Trao đổi, Merge & Split</div>
+          <h2 className="card-title">Quản lý Phiếu hỗ trợ eTicket</h2>
+          <div className="muted">Chọn Khách hàng / Phòng ban / Chuyên viên / SLA · Theo dõi tiến trình, trao đổi, gộp & tách phiếu</div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('eticket-v20.csv', rows)}>Xuất CSV</button>
-          <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo eTicket V20</button>
+          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('eticket.csv', rows)}>Xuất CSV</button>
+          <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo eTicket</button>
         </div>
       </div>
 
@@ -152,9 +162,9 @@ function EticketV20Panel({ currentUser, initialTicketId = null }) {
           </thead>
           <tbody>
             {loading && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có phiếu eTicket V20.</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có phiếu eTicket.</td></tr>}
             {!loading && rows.map(r => (
-              <tr key={r.ticketID} className="clickable" onClick={() => setDetailId(r.ticketID)}>
+              <tr key={r.ticketID} {...clickableRowProps(() => setDetailId(r.ticketID), `Mở chi tiết phiếu ${r.ticketID}`)}>
                 <td className="mono"><b>{r.ticketID}</b></td>
                 <td>
                   <b>{r.ticketName}</b>
@@ -184,6 +194,7 @@ function EticketV20Panel({ currentUser, initialTicketId = null }) {
       {showCreate && (
         <EticketCreateModal
           currentUser={currentUser}
+          initialCustomer={createFor}
           onClose={() => setShowCreate(false)}
           onSaved={(created) => {
             setShowCreate(false)
@@ -205,7 +216,7 @@ function EticketV20Panel({ currentUser, initialTicketId = null }) {
   )
 }
 
-function EticketCreateModal({ currentUser, onClose, onSaved }) {
+function EticketCreateModal({ currentUser, initialCustomer = null, onClose, onSaved }) {
   const [form, setForm] = useState({
     ticketName: '',
     ticketDetail: '',
@@ -215,11 +226,11 @@ function EticketCreateModal({ currentUser, onClose, onSaved }) {
     receptionChannel: 'PORTAL',
     contactChannel: 'CALL',
     ticketSource: 'AGENT',
-    customerCodeSys: 'KH0001',
-    customerCode: 'KH0001',
-    customerName: 'Cửa hàng Minh Anh',
-    customerPhoneNo: '0901234567',
-    customerEmail: 'minhanh@shop.vn',
+    customerCodeSys: initialCustomer?.customerCode || 'KH0001',
+    customerCode: initialCustomer?.customerCode || 'KH0001',
+    customerName: initialCustomer?.customerName || 'Cửa hàng Minh Anh',
+    customerPhoneNo: initialCustomer?.customerPhoneNo || '0901234567',
+    customerEmail: initialCustomer?.customerEmail || 'minhanh@shop.vn',
     departmentCode: 'CSKH',
     departmentName: 'Phòng Tiếp nhận & Tổng đài',
     agentCode: currentUser?.email || 'ha@cskh.vn',
@@ -267,7 +278,7 @@ function EticketCreateModal({ currentUser, onClose, onSaved }) {
 
   return (
     <Modal
-      title="Tạo mới Phiếu eTicket V20 (ET_Ticket — Đa dòng & Popup)"
+      title="Tạo mới Phiếu hỗ trợ eTicket"
       size="xl"
       onClose={onClose}
       footer={
@@ -283,7 +294,7 @@ function EticketCreateModal({ currentUser, onClose, onSaved }) {
         {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
         <div className="form-grid">
           <div style={{ gridColumn: '1 / -1' }}>
-            <label htmlFor="et-name">Tiêu đề phiếu hỗ trợ (TicketName) *</label>
+            <label htmlFor="et-name">Tiêu đề phiếu hỗ trợ *</label>
             <input
               id="et-name"
               name="ticketName"
@@ -464,6 +475,8 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
   const [selectedMsgs, setSelectedMsgs] = useState([])
   const [mergePick, setMergePick] = useState(false)
   const [followerPick, setFollowerPick] = useState(false)
+  const [assignPick, setAssignPick] = useState(false)
+  const [splitModal, setSplitModal] = useState(null)
 
   const load = async () => {
     try {
@@ -510,11 +523,18 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
             <span className="pill">{t.ticketType}</span>
             {t.flagOutOfDate && <span className="badge danger">Quá hạn SLA</span>}
             <div className="sp" />
-            <select style={{ width: 170 }} value={t.ticketStatus} onChange={e => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: e.target.value }), `Đã chuyển trạng thái sang ${e.target.value}`)}>
+            <select aria-label="Trạng thái phiếu" style={{ width: 160 }} value={t.ticketStatus} onChange={e => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: e.target.value }), `Đã chuyển trạng thái sang ${e.target.value}`)}>
               {ET_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
+            <button type="button" className="btn ghost sm" onClick={() => setAssignPick(true)}>Phân công chuyên viên</button>
+            {t.ticketStatus !== 'SOLVED' && t.ticketStatus !== 'CLOSED' && (
+              <button type="button" className="btn success sm" onClick={() => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: 'SOLVED' }), 'Đã giải quyết phiếu eTicket.')}>Giải quyết</button>
+            )}
+            {t.ticketStatus !== 'CLOSED' && (
+              <button type="button" className="btn gray sm" onClick={() => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: 'CLOSED' }), 'Đã đóng phiếu eTicket.')}>Đóng phiếu</button>
+            )}
             <button type="button" className="btn ghost sm" onClick={() => act(() => api.eticketCalcSla(ticketId, t.slaid), 'Đã tính lại thời gian xử lý SLA.')}>Tính SLA</button>
-            <button type="button" className="btn ghost sm" onClick={() => setMergePick(true)}>Gộp phiếu (Merge)</button>
+            <button type="button" className="btn ghost sm" onClick={() => setMergePick(true)}>Gộp phiếu</button>
             <button type="button" className="btn danger sm" onClick={async () => {
               if (!window.confirm(`Xóa eTicket ${ticketId}?`)) return
               await api.eticketDelete(ticketId, true)
@@ -539,12 +559,9 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
           <div className="section-h">
             <span>Lịch sử trao đổi & Ghi chú ({t.messages?.length || 0})</span>
             {selectedMsgs.length > 0 && (
-              <button type="button" className="btn warning xs" onClick={async () => {
-                const name = window.prompt('Tiêu đề phiếu mới sau khi tách:', `${t.ticketName} (Tách)`)
-                if (!name) return
-                await act(() => api.eticketSplit(ticketId, selectedMsgs, name), 'Đã tách thành phiếu eTicket mới!')
-                setSelectedMsgs([])
-              }}>Tách {selectedMsgs.length} tin sang Ticket mới (Split)</button>
+              <button type="button" className="btn warning xs" onClick={() => setSplitModal({ name: `${t.ticketName} (Tách)` })}>
+                Tách {selectedMsgs.length} tin sang Ticket mới
+              </button>
             )}
           </div>
           <div className="msg-list">
@@ -619,6 +636,54 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
         />
       )}
 
+      {assignPick && (
+        <PopupPickerModal
+          type="sysUser"
+          title={`Phân công chuyên viên xử lý ${ticketId}`}
+          onClose={() => setAssignPick(false)}
+          onSelect={(u) => {
+            const agentCode = getPropCI(u, 'userCode')
+            const agentName = getPropCI(u, 'userName')
+            const departmentCode = getPropCI(u, 'departmentCode') || t?.departmentCode
+            act(() => api.eticketUpdate(ticketId, { agentCode, agentName, departmentCode }), `Đã phân công chuyên viên ${agentName || agentCode}.`)
+          }}
+        />
+      )}
+
+      {splitModal && (
+        <Modal
+          title="Tách tin nhắn sang Phiếu eTicket mới"
+          top
+          onClose={() => setSplitModal(null)}
+          footer={
+            <>
+              <button type="button" className="btn gray" onClick={() => setSplitModal(null)}>Hủy</button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!splitModal.name?.trim()}
+                onClick={async () => {
+                  const newName = splitModal.name.trim()
+                  setSplitModal(null)
+                  await act(() => api.eticketSplit(ticketId, selectedMsgs, newName), 'Đã tách thành phiếu eTicket mới!')
+                  setSelectedMsgs([])
+                }}
+              >
+                Xác nhận tách phiếu
+              </button>
+            </>
+          }
+        >
+          <label htmlFor="split-ticket-name">Tiêu đề phiếu eTicket mới *</label>
+          <input
+            id="split-ticket-name"
+            value={splitModal.name}
+            onChange={e => setSplitModal({ ...splitModal, name: e.target.value })}
+            autoFocus
+          />
+        </Modal>
+      )}
+
       {mergePick && (
         <PopupPickerModal
           type="eticket"
@@ -664,8 +729,8 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Phiếu hỗ trợ nhanh (Ticket Legacy)</h2>
-          <div className="muted">Tiếp nhận nhanh đa kênh Web / Email / Zalo / Điện thoại · Popup chọn Khách hàng</div>
+          <h2 className="card-title">Phiếu hỗ trợ nhanh</h2>
+          <div className="muted">Tiếp nhận nhanh đa kênh Web / Email / Zalo / Điện thoại · Tra cứu & phân công xử lý</div>
         </div>
         <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu nhanh</button>
       </div>
@@ -690,7 +755,7 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="muted center" style={{ padding: 20 }}>Chưa có phiếu hỗ trợ.</td></tr>}
             {rows.map(t => (
-              <tr key={t.id} className="clickable" onClick={() => setOpenId(t.id)}>
+              <tr key={t.id} {...clickableRowProps(() => setOpenId(t.id), `Mở phiếu ${t.code}`)}>
                 <td className="mono"><b>{t.code}</b></td>
                 <td>{t.subject} {t.overdue && <span className="badge danger">SLA</span>}</td>
                 <td>{t.customerName}</td>
@@ -801,9 +866,15 @@ function LegacyTicketDetailModal({ id, onClose, onChanged }) {
             <div className="dl-item"><span className="k">Hạn SLA</span><span className="v">{fmtDateTime(t.dueAt)}</span></div>
           </div>
           <div className="row" style={{ marginBottom: 12 }}>
-            <select value={t.status} onChange={e => act(() => api.ticketSetStatus(id, Number(e.target.value)))}>{LEGACY_STATUS.map((s, i) => <option key={i} value={i}>{s}</option>)}</select>
-            <select value={t.priority} onChange={e => act(() => api.ticketSetPriority(id, Number(e.target.value)))}>{LEGACY_PRIORITY.map((p, i) => <option key={i} value={i}>{p}</option>)}</select>
-            <select value={t.agentId || ''} onChange={e => act(() => api.ticketAssign(id, e.target.value ? Number(e.target.value) : null))}><option value="">— Gán agent —</option>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+            <select aria-label="Trạng thái" value={t.status} onChange={e => act(() => api.ticketSetStatus(id, Number(e.target.value)))}>{LEGACY_STATUS.map((s, i) => <option key={i} value={i}>{s}</option>)}</select>
+            <select aria-label="Mức ưu tiên" value={t.priority} onChange={e => act(() => api.ticketSetPriority(id, Number(e.target.value)))}>{LEGACY_PRIORITY.map((p, i) => <option key={i} value={i}>{p}</option>)}</select>
+            <select aria-label="Chuyên viên xử lý" value={t.agentId || ''} onChange={e => act(() => api.ticketAssign(id, e.target.value ? Number(e.target.value) : null))}><option value="">— Phân công chuyên viên —</option>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+            {t.status !== 3 && t.status !== 4 && (
+              <button type="button" className="btn success sm" onClick={() => act(() => api.ticketSetStatus(id, 3))}>Giải quyết</button>
+            )}
+            {t.status !== 4 && (
+              <button type="button" className="btn gray sm" onClick={() => act(() => api.ticketSetStatus(id, 4))}>Đóng phiếu</button>
+            )}
           </div>
           <div className="msg-list">
             {(t.comments || []).map((c, i) => (

@@ -45,9 +45,33 @@ export function StatusBadge({ value }) {
   return <span className={`badge ${css}`}>{text}</span>
 }
 
+/** Props dùng chung giúp hàng bảng mở chi tiết bằng click chuột và phím Enter/Space */
+export function clickableRowProps(onOpen, label) {
+  return {
+    className: 'clickable',
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: onOpen,
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onOpen()
+      }
+    }
+  }
+}
+
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose?.()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
-    <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose}>
+    <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
@@ -85,7 +109,7 @@ export function getPropCI(obj, key) {
 
 export const PICKER_CONFIGS = {
   customer: {
-    title: 'Chọn Khách hàng (Mst_Customer)',
+    title: 'Chọn Khách hàng',
     fetch: lookups.customers,
     keyField: 'customerCode',
     labelField: 'customerName',
@@ -98,12 +122,12 @@ export const PICKER_CONFIGS = {
     ]
   },
   sysUser: {
-    title: 'Chọn Nhân viên / Agent (Sys_User)',
+    title: 'Chọn Chuyên viên phụ trách',
     fetch: lookups.sysUsers,
     keyField: 'userCode',
     labelField: 'userName',
     cols: [
-      { k: 'userCode', l: 'Mã User / Email' },
+      { k: 'userCode', l: 'Mã chuyên viên' },
       { k: 'userName', l: 'Họ tên' },
       { k: 'departmentCode', l: 'Phòng ban' },
       { k: 'position', l: 'Chức vụ' },
@@ -111,7 +135,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   department: {
-    title: 'Chọn Phòng ban (Mst_Department)',
+    title: 'Chọn Phòng ban',
     fetch: lookups.departments,
     keyField: 'departmentCode',
     labelField: 'departmentName',
@@ -123,7 +147,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   sla: {
-    title: 'Chọn Cấu hình SLA V20 (Mst_SLA)',
+    title: 'Chọn Cấu hình SLA',
     fetch: lookups.slas,
     keyField: 'slaid',
     labelField: 'slaLevel',
@@ -136,19 +160,19 @@ export const PICKER_CONFIGS = {
     ]
   },
   ticketType: {
-    title: 'Chọn Loại eTicket (Mst_TicketType)',
+    title: 'Chọn Loại phiếu hỗ trợ',
     fetch: lookups.ticketTypes,
     keyField: 'ticketType',
     labelField: 'agentTicketTypeName',
     cols: [
       { k: 'ticketType', l: 'Mã loại' },
-      { k: 'agentTicketTypeName', l: 'Tên (Agent)' },
-      { k: 'customerTicketTypeName', l: 'Tên (Khách)' },
+      { k: 'agentTicketTypeName', l: 'Tên nội bộ' },
+      { k: 'customerTicketTypeName', l: 'Tên hiển thị KH' },
       { k: 'flagActive', l: 'TT' },
     ]
   },
   campaign: {
-    title: 'Chọn Chiến dịch CSKH (CpnCampaign)',
+    title: 'Chọn Chiến dịch CSKH',
     fetch: lookups.campaigns,
     keyField: 'campaignCode',
     labelField: 'campaignName',
@@ -160,7 +184,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   surveyForm: {
-    title: 'Chọn Mẫu khảo sát (St_SurveyForm)',
+    title: 'Chọn Mẫu khảo sát',
     fetch: lookups.surveyForms,
     keyField: 'frmSurveyCode',
     labelField: 'frmSurveyName',
@@ -171,7 +195,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   tag: {
-    title: 'Chọn Nhãn / Tag (Mst_Tag)',
+    title: 'Chọn Nhãn phân loại',
     fetch: lookups.tags,
     keyField: 'tagCode',
     labelField: 'tagName',
@@ -182,7 +206,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   kbCategory: {
-    title: 'Chọn Danh mục Tri thức (KB_Category)',
+    title: 'Chọn Danh mục Tri thức',
     fetch: lookups.kbCategories,
     keyField: 'categoryCode',
     labelField: 'categoryName',
@@ -193,7 +217,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   province: {
-    title: 'Chọn Tỉnh / Thành phố (Mst_Province)',
+    title: 'Chọn Tỉnh / Thành phố',
     fetch: lookups.provinces,
     keyField: 'provinceCode',
     labelField: 'provinceName',
@@ -204,7 +228,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   dealer: {
-    title: 'Chọn Đại lý (Mst_Dealer)',
+    title: 'Chọn Đại lý / Đối tác',
     fetch: lookups.dealers,
     keyField: 'dlCode',
     labelField: 'dlName',
@@ -216,7 +240,7 @@ export const PICKER_CONFIGS = {
     ]
   },
   eticket: {
-    title: 'Chọn Phiếu eTicket (ET_Ticket)',
+    title: 'Chọn Phiếu hỗ trợ eTicket',
     fetch: lookups.etickets,
     keyField: 'ticketID',
     labelField: 'ticketName',
@@ -225,7 +249,7 @@ export const PICKER_CONFIGS = {
       { k: 'ticketName', l: 'Tiêu đề' },
       { k: 'customerName', l: 'Khách hàng' },
       { k: 'ticketStatus', l: 'Trạng thái' },
-      { k: 'agentName', l: 'Agent' },
+      { k: 'agentName', l: 'Chuyên viên' },
     ]
   }
 }
@@ -303,13 +327,13 @@ export function PopupPickerModal({ type, multi = false, onSelect, onClose, title
             </tr>
           </thead>
           <tbody>
-            {loading && rows.length === 0 && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Đang tải dữ liệu thực từ API...</td></tr>}
+            {loading && rows.length === 0 && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Đang tải dữ liệu...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={cfg.cols.length + 1} className="muted center" style={{ padding: 18 }}>Không có dữ liệu phù hợp.</td></tr>}
             {rows.map((row, idx) => {
               const kv = String(getPropCI(row, cfg.keyField) ?? idx)
               const isSel = Boolean(picked[kv])
               return (
-                <tr key={kv + '_' + idx} className="clickable" onClick={() => multi ? toggle(row) : (onSelect(row), onClose())}>
+                <tr key={kv + '_' + idx} {...clickableRowProps(() => multi ? toggle(row) : (onSelect(row), onClose()), `Chọn ${kv}`)}>
                   {multi && <td className="center"><input type="checkbox" checked={isSel} onChange={() => toggle(row)} onClick={e => e.stopPropagation()} /></td>}
                   {cfg.cols.map(c => <td key={c.k} className={c.k === cfg.keyField ? 'mono' : ''}>{String(getPropCI(row, c.k) ?? '—')}</td>)}
                   {!multi && (

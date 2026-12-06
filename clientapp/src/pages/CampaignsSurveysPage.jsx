@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDaysIso, api, exportRowsToCsv, fmtDate, todayIso, ET_TYPES } from '../api'
-import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 
 /** Trang quản lý Chiến dịch CSKH & Khảo sát đa kênh */
 export default function CampaignsSurveysPage() {
@@ -73,7 +73,7 @@ function CpnCampaignPanel() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="muted center" style={{ padding: 20 }}>Chưa có chiến dịch.</td></tr>}
             {rows.map(c => (
-              <tr key={c.campaignCode} className="clickable" onClick={() => setDetailCode(c.campaignCode)}>
+              <tr key={c.campaignCode} {...clickableRowProps(() => setDetailCode(c.campaignCode), `Xem chiến dịch ${c.campaignName}`)}>
                 <td className="mono"><b>{c.campaignCode}</b></td>
                 <td><b>{c.campaignName}</b></td>
                 <td><span className="pill">{c.campaignType}</span></td>
@@ -150,7 +150,7 @@ function CpnCampaignCreateModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Tạo Chiến dịch CSKH (CpnCampaign — Đa dòng Khách hàng)" size="xl" onClose={onClose} footer={
+    <Modal title="Tạo Chiến dịch CSKH" size="xl" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="cpn-form" className="btn" disabled={saving}>{saving ? 'Đang lưu...' : 'Tạo chiến dịch'}</button>
@@ -202,6 +202,48 @@ function CpnCampaignCreateModal({ onClose, onSaved }) {
         </div>
       </form>
 
+      {surveyModal && (
+        <Modal
+          title={`Ghi nhận ý kiến khảo sát CSAT — ${surveyModal.customerName || surveyModal.customerCode}`}
+          top
+          onClose={() => setSurveyModal(null)}
+          footer={
+            <>
+              <button type="button" className="btn gray" onClick={() => setSurveyModal(null)}>Hủy</button>
+              <button type="submit" form="cpn-survey-modal-form" className="btn">Lưu đánh giá ({surveyModal.score}★)</button>
+            </>
+          }
+        >
+          <form id="cpn-survey-modal-form" onSubmit={submitSurvey}>
+            <div style={{ marginBottom: 12 }}>
+              <label>Điểm hài lòng (1 - 5 sao)</label>
+              <div className="row">
+                {[1, 2, 3, 4, 5].map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`btn sm ${surveyModal.score === s ? '' : 'ghost'}`}
+                    onClick={() => setSurveyModal({ ...surveyModal, score: s })}
+                  >
+                    {s} ★
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label htmlFor="cpn-survey-note">Ý kiến nhận xét của khách hàng</label>
+              <textarea
+                id="cpn-survey-note"
+                rows={3}
+                value={surveyModal.note}
+                onChange={e => setSurveyModal({ ...surveyModal, note: e.target.value })}
+                autoFocus
+              />
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {pickCust && (
         <PopupPickerModal
           type="customer"
@@ -227,23 +269,52 @@ function CpnCampaignDetailModal({ campaignCode, onClose, onChanged }) {
   const [data, setData] = useState(null)
   const [pickCust, setPickCust] = useState(false)
   const [agentCode, setAgentCode] = useState('ha@cskh.vn')
+  const [surveyModal, setSurveyModal] = useState(null)
   const [msg, setMsg] = useState(null)
 
   const load = () => api.cpnCampaignGet(campaignCode).then(setData).catch(e => setMsg({ ok: false, text: e.message }))
   useEffect(() => { load() }, [campaignCode])
 
-  const recordScore = async (custCode, score) => {
-    const note = window.prompt(`Nhập ý kiến khảo sát cho khách ${custCode} (${score} sao):`, 'Hỗ trợ nhiệt tình, nhanh chóng.')
-    if (note === null) return
+  const submitSurvey = async (e) => {
+    e.preventDefault()
+    if (!surveyModal) return
     try {
-      await api.cpnCampaignSurvey(campaignCode, custCode, { callStatus: 1, surveyScore: score, surveyComment: note })
-      setMsg({ ok: true, text: `Đã ghi nhận ${score} sao cho ${custCode}.` })
+      await api.cpnCampaignSurvey(campaignCode, surveyModal.customerCode, {
+        callStatus: 1,
+        surveyScore: surveyModal.score,
+        surveyComment: surveyModal.note.trim() || 'Hỗ trợ nhiệt tình, nhanh chóng.'
+      })
+      setMsg({ ok: true, text: `Đã ghi nhận ${surveyModal.score} sao cho ${surveyModal.customerCode}.` })
+      setSurveyModal(null)
+      load(); onChanged()
+    } catch (ex) { setMsg({ ok: false, text: ex.message }) }
+  }
+
+  const updateStatus = async (status) => {
+    try {
+      await api.cpnCampaignUpdate(campaignCode, { status })
+      setMsg({ ok: true, text: status === 1 ? 'Đã khởi chạy chiến dịch!' : 'Đã tạm dừng chiến dịch.' })
       load(); onChanged()
     } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
 
   return (
-    <Modal title={`Chi tiết Chiến dịch — ${campaignCode}`} size="xl" onClose={onClose}>
+    <Modal
+      title={`Chi tiết Chiến dịch — ${campaignCode}`}
+      size="xl"
+      onClose={onClose}
+      footer={data?.campaign && (
+        <>
+          {data.campaign.status !== 1 && (
+            <button type="button" className="btn success sm" onClick={() => updateStatus(1)}>Khởi chạy chiến dịch</button>
+          )}
+          {data.campaign.status === 1 && (
+            <button type="button" className="btn warning sm" onClick={() => updateStatus(2)}>Tạm dừng</button>
+          )}
+          <button type="button" className="btn ghost sm" onClick={() => setPickCust(true)}>+ Phân bổ Khách hàng</button>
+        </>
+      )}
+    >
       <Flash msg={msg} onClose={() => setMsg(null)} />
       {data && (
         <>
@@ -277,7 +348,17 @@ function CpnCampaignDetailModal({ campaignCode, onClose, onChanged }) {
                     <td>
                       <div className="row">
                         {[1, 2, 3, 4, 5].map(s => (
-                          <button key={s} type="button" className="btn ghost xs" onClick={() => recordScore(c.customerCode, s)}>{s}★</button>
+                          <button
+                            key={s}
+                            type="button"
+                            className="btn ghost xs"
+                            onClick={() => setSurveyModal({
+                              customerCode: c.customerCode,
+                              customerName: c.customerName,
+                              score: s,
+                              note: 'Hỗ trợ nhiệt tình, nhanh chóng.'
+                            })}
+                          >{s}★</button>
                         ))}
                       </div>
                     </td>
@@ -287,6 +368,48 @@ function CpnCampaignDetailModal({ campaignCode, onClose, onChanged }) {
             </table>
           </div>
         </>
+      )}
+
+      {surveyModal && (
+        <Modal
+          title={`Ghi nhận ý kiến khảo sát CSAT — ${surveyModal.customerName || surveyModal.customerCode}`}
+          top
+          onClose={() => setSurveyModal(null)}
+          footer={
+            <>
+              <button type="button" className="btn gray" onClick={() => setSurveyModal(null)}>Hủy</button>
+              <button type="submit" form="cpn-survey-modal-form" className="btn">Lưu đánh giá ({surveyModal.score}★)</button>
+            </>
+          }
+        >
+          <form id="cpn-survey-modal-form" onSubmit={submitSurvey}>
+            <div style={{ marginBottom: 12 }}>
+              <label>Điểm hài lòng (1 - 5 sao)</label>
+              <div className="row">
+                {[1, 2, 3, 4, 5].map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`btn sm ${surveyModal.score === s ? '' : 'ghost'}`}
+                    onClick={() => setSurveyModal({ ...surveyModal, score: s })}
+                  >
+                    {s} ★
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label htmlFor="cpn-survey-note">Ý kiến nhận xét của khách hàng</label>
+              <textarea
+                id="cpn-survey-note"
+                rows={3}
+                value={surveyModal.note}
+                onChange={e => setSurveyModal({ ...surveyModal, note: e.target.value })}
+                autoFocus
+              />
+            </div>
+          </form>
+        </Modal>
       )}
 
       {pickCust && (
@@ -327,7 +450,7 @@ function SurveyTicketPanel() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Chiến dịch Khảo sát eTicket (Cpn_SurveyTicket)</h2>
+          <h2 className="card-title">Chiến dịch Khảo sát eTicket</h2>
           <div className="muted">Khảo sát chất lượng xử lý eTicket · Duyệt phát hành · Nhập câu trả lời đa câu hỏi</div>
         </div>
         <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Chiến dịch Khảo sát</button>
@@ -339,7 +462,7 @@ function SurveyTicketPanel() {
           <tbody>
             {rows.length === 0 && <tr><td colSpan={8} className="muted center" style={{ padding: 20 }}>Chưa có chiến dịch khảo sát.</td></tr>}
             {rows.map(r => (
-              <tr key={r.cpnSvTicketCode} className="clickable" onClick={() => setDetailCode(r.cpnSvTicketCode)}>
+              <tr key={r.cpnSvTicketCode} {...clickableRowProps(() => setDetailCode(r.cpnSvTicketCode), `Xem khảo sát ${r.cpnSvTicketName}`)}>
                 <td className="mono"><b>{r.cpnSvTicketCode}</b></td>
                 <td><b>{r.cpnSvTicketName}</b></td>
                 <td>{r.surveyScope}</td>
@@ -489,6 +612,8 @@ function SurveyFormsPanel() {
   const [callSurveys, setCallSurveys] = useState([])
   const [csat, setCsat] = useState(null)
   const [showBuilder, setShowBuilder] = useState(false)
+  const [detailForm, setDetailForm] = useState(null)
+  const [detailCallSurvey, setDetailCallSurvey] = useState(null)
   const [msg, setMsg] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
@@ -499,11 +624,18 @@ function SurveyFormsPanel() {
   }
   useEffect(() => { load() }, [])
 
+  const parseQuestions = (frm) => {
+    try {
+      const q = JSON.parse(frm?.remark || '[]')
+      return Array.isArray(q) ? q : []
+    } catch { return [] }
+  }
+
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Mẫu Khảo sát đa câu hỏi (St_SurveyForm) & Khảo sát Cuộc gọi</h2>
+          <h2 className="card-title">Mẫu Khảo sát đa câu hỏi & Khảo sát Cuộc gọi</h2>
           <div className="muted">
             {csat ? `CSAT Tổng: ${csat.avgScore}/5 (${csat.responded}/${csat.sent} phản hồi)` : 'Thiết kế mẫu câu hỏi khảo sát nhiều dòng và áp dụng cho eTicket'}
           </div>
@@ -517,18 +649,20 @@ function SurveyFormsPanel() {
           <thead><tr><th>Mã mẫu</th><th>Tên mẫu khảo sát</th><th>Mô tả / Bộ câu hỏi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {forms.map(f => (
-              <tr key={f.frmSurveyCode}>
+              <tr key={f.frmSurveyCode} {...clickableRowProps(() => setDetailForm(f), `Xem mẫu khảo sát ${f.frmSurveyName}`)}>
                 <td className="mono"><b>{f.frmSurveyCode}</b></td>
                 <td><b>{f.frmSurveyName}</b></td>
                 <td style={{ maxWidth: 420 }}>{f.frmSurveyDesc || '—'}</td>
                 <td><StatusBadge value={f.flagActive} /></td>
                 <td>
                   <div className="row">
-                    <button type="button" className="btn ghost xs" onClick={async () => {
+                    <button type="button" className="btn ghost xs" onClick={async e => {
+                      e.stopPropagation()
                       await api.surveyFormEtSet(f.frmSurveyCode)
                       flash(true, `Đã cấu hình mẫu ${f.frmSurveyCode} làm mặc định cho eTicket.`)
                     }}>Đặt mặc định ET</button>
-                    <button type="button" className="btn danger xs" onClick={async () => {
+                    <button type="button" className="btn danger xs" onClick={async e => {
+                      e.stopPropagation()
                       await api.surveyFormDelete(f.frmSurveyCode); load()
                     }}>Xóa</button>
                   </div>
@@ -539,31 +673,90 @@ function SurveyFormsPanel() {
         </table>
       </div>
 
-      <div className="section-h"><span>Khảo sát chất lượng cuộc gọi (Sv_CallSurvey — {callSurveys.length})</span></div>
+      <div className="section-h"><span>Khảo sát chất lượng cuộc gọi ({callSurveys.length})</span></div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Mã KS</th><th>Tên khảo sát</th><th>Agent</th><th>Ngày</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Mã KS</th><th>Tên khảo sát</th><th>Chuyên viên</th><th>Ngày</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {callSurveys.map(s => (
-              <tr key={s.surveyCode}>
+              <tr key={s.surveyCode} {...clickableRowProps(() => setDetailCallSurvey(s), `Xem khảo sát cuộc gọi ${s.surveyCode}`)}>
                 <td className="mono">{s.surveyCode}</td>
                 <td>{s.surveyName}</td>
                 <td>{s.agentNameSurvey || s.agentCodeSurvey}</td>
                 <td className="mono">{s.surveyDate}</td>
                 <td><StatusBadge value={s.surveyStatus} /></td>
                 <td>
-                  <button type="button" className="btn ghost xs" onClick={async () => {
-                    const score = window.prompt('Nhập điểm đánh giá cuộc gọi (1-5):', '5')
-                    if (!score) return
-                    await api.callSurveyRespond(s.surveyCode, { jsonSurveyInfo: JSON.stringify({ score: Number(score) }) })
-                    flash(true, `Đã ghi nhận kết quả khảo sát ${s.surveyCode}`); load()
-                  }}>Chấm điểm</button>
+                  <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setDetailCallSurvey(s) }}>Chấm điểm</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {detailForm && (
+        <Modal
+          title={`Chi tiết Mẫu Khảo sát — ${detailForm.frmSurveyName}`}
+          size="wide"
+          onClose={() => setDetailForm(null)}
+          footer={
+            <>
+              <button type="button" className="btn ghost sm" onClick={async () => {
+                await api.surveyFormEtSet(detailForm.frmSurveyCode)
+                flash(true, `Đã đặt mẫu ${detailForm.frmSurveyCode} làm mặc định cho eTicket.`)
+                setDetailForm(null)
+              }}>Đặt mặc định cho eTicket</button>
+            </>
+          }
+        >
+          <div className="dl">
+            <div className="dl-item"><span className="k">Mã mẫu</span><span className="v mono">{detailForm.frmSurveyCode}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={detailForm.flagActive} /></span></div>
+            <div className="dl-item" style={{ gridColumn: '1 / -1' }}><span className="k">Mô tả</span><span className="v">{detailForm.frmSurveyDesc || '—'}</span></div>
+          </div>
+          {parseQuestions(detailForm).length > 0 && (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Mã</th><th>Câu hỏi</th><th>Kiểu trả lời</th><th>Bắt buộc</th></tr></thead>
+                <tbody>
+                  {parseQuestions(detailForm).map((q, idx) => (
+                    <tr key={idx}><td className="mono">{q.code}</td><td>{q.label}</td><td>{q.type}</td><td>{q.required ? 'Có' : 'Không'}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {detailCallSurvey && (
+        <Modal title={`Khảo sát Cuộc gọi — ${detailCallSurvey.surveyCode}`} onClose={() => setDetailCallSurvey(null)}>
+          <div className="dl">
+            <div className="dl-item"><span className="k">Tên khảo sát</span><span className="v">{detailCallSurvey.surveyName}</span></div>
+            <div className="dl-item"><span className="k">Chuyên viên</span><span className="v">{detailCallSurvey.agentNameSurvey || detailCallSurvey.agentCodeSurvey}</span></div>
+            <div className="dl-item"><span className="k">Ngày khảo sát</span><span className="v mono">{detailCallSurvey.surveyDate}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={detailCallSurvey.surveyStatus} /></span></div>
+          </div>
+          <div className="section-h"><span>Chấm điểm hài lòng nhanh (1 - 5 sao)</span></div>
+          <div className="row">
+            {[1, 2, 3, 4, 5].map(score => (
+              <button
+                key={score}
+                type="button"
+                className="btn ghost sm"
+                onClick={async () => {
+                  await api.callSurveyRespond(detailCallSurvey.surveyCode, { jsonSurveyInfo: JSON.stringify({ score }) })
+                  flash(true, `Đã ghi nhận ${score} sao cho ${detailCallSurvey.surveyCode}.`)
+                  setDetailCallSurvey(null)
+                  load()
+                }}
+              >
+                {score} ★
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
 
       {showBuilder && <SurveyFormBuilderModal onClose={() => setShowBuilder(false)} onSaved={() => { setShowBuilder(false); flash(true, 'Đã tạo mẫu khảo sát đa câu hỏi!'); load() }} />}
     </div>
@@ -596,7 +789,7 @@ function SurveyFormBuilderModal({ onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Thiết kế Mẫu Khảo sát đa câu hỏi (St_SurveyForm)" size="xl" onClose={onClose} footer={
+    <Modal title="Thiết kế Mẫu Khảo sát đa câu hỏi" size="xl" onClose={onClose} footer={
       <>
         <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
         <button type="submit" form="sfb-form" className="btn">Lưu mẫu khảo sát</button>
@@ -645,6 +838,8 @@ function ZaloEmailPanel() {
   const [emailRows, setEmailRows] = useState([])
   const [showCreate, setShowCreate] = useState(false)
   const [pickForCode, setPickForCode] = useState(null)
+  const [zaloDetail, setZaloDetail] = useState(null)
+  const [emailDetail, setEmailDetail] = useState(null)
   const [msg, setMsg] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
@@ -654,12 +849,19 @@ function ZaloEmailPanel() {
   }
   useEffect(() => { load() }, [])
 
+  const openZaloDetail = async (code) => {
+    try {
+      const d = await api.zaloCampaignGet(code)
+      setZaloDetail(d)
+    } catch (e) { flash(false, e.message) }
+  }
+
   return (
     <div className="card">
       <div className="card-header">
         <div>
           <h2 className="card-title">Chiến dịch Zalo OA/ZNS & Email hàng loạt</h2>
-          <div className="muted">Chọn nhiều Khách hàng từ Popup → Thêm người nhận → Duyệt & Gửi hàng loạt</div>
+          <div className="muted">Chọn nhiều Khách hàng → Thêm người nhận → Duyệt & Gửi hàng loạt</div>
         </div>
         <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Chiến dịch Zalo</button>
       </div>
@@ -670,7 +872,7 @@ function ZaloEmailPanel() {
           <thead><tr><th>Mã CD Zalo</th><th>Tên chiến dịch</th><th>Loại gửi</th><th>SL tin</th><th>Thành công</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {zaloRows.map(z => (
-              <tr key={z.zaloCpnCode}>
+              <tr key={z.zaloCpnCode} {...clickableRowProps(() => openZaloDetail(z.zaloCpnCode), `Xem chiến dịch Zalo ${z.zaloCpnName}`)}>
                 <td className="mono"><b>{z.zaloCpnCode}</b></td>
                 <td>{z.zaloCpnName}</td>
                 <td>{z.zaloSendType}</td>
@@ -679,10 +881,11 @@ function ZaloEmailPanel() {
                 <td><StatusBadge value={z.zaloCpnStatus} /></td>
                 <td>
                   <div className="row">
-                    <button type="button" className="btn ghost xs" onClick={() => setPickForCode(z.zaloCpnCode)}>+ Người nhận (Popup)</button>
-                    <button type="button" className="btn success xs" onClick={async () => {
+                    <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setPickForCode(z.zaloCpnCode) }}>+ Người nhận</button>
+                    <button type="button" className="btn success xs" onClick={async e => {
+                      e.stopPropagation()
                       try { await api.zaloCampaignSend(z.zaloCpnCode); flash(true, `Đã gửi chiến dịch ${z.zaloCpnCode}`); load() }
-                      catch (e) { flash(false, e.message) }
+                      catch (ex) { flash(false, ex.message) }
                     }}>Duyệt & Gửi</button>
                   </div>
                 </td>
@@ -692,20 +895,21 @@ function ZaloEmailPanel() {
         </table>
       </div>
 
-      <div className="section-h"><span>Lô gửi Email hàng loạt (Email_BatchSendEmail — {emailRows.length})</span></div>
+      <div className="section-h"><span>Lô gửi Email hàng loạt ({emailRows.length})</span></div>
       <div className="table-wrap">
         <table>
           <thead><tr><th>Mã lô</th><th>Tiêu đề</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
           <tbody>
             {emailRows.map(em => (
-              <tr key={em.batchCode || em.id}>
+              <tr key={em.batchCode || em.id} {...clickableRowProps(() => setEmailDetail(em), `Xem lô email ${em.batchCode}`)}>
                 <td className="mono">{em.batchCode}</td>
                 <td>{em.subject || em.title}</td>
                 <td><StatusBadge value={em.status} /></td>
                 <td>
-                  <button type="button" className="btn success xs" onClick={async () => {
+                  <button type="button" className="btn success xs" onClick={async e => {
+                    e.stopPropagation()
                     try { await api.emailBatchSend(em.batchCode); flash(true, `Đã gửi lô email ${em.batchCode}`); load() }
-                    catch (e) { flash(false, e.message) }
+                    catch (ex) { flash(false, ex.message) }
                   }}>Gửi ngay</button>
                 </td>
               </tr>
@@ -713,6 +917,67 @@ function ZaloEmailPanel() {
           </tbody>
         </table>
       </div>
+
+      {zaloDetail && (
+        <Modal
+          title={`Chiến dịch Zalo — ${zaloDetail.campaign?.zaloCpnCode || ''}`}
+          size="wide"
+          onClose={() => setZaloDetail(null)}
+          footer={zaloDetail.campaign && (
+            <>
+              <button type="button" className="btn ghost sm" onClick={() => { const code = zaloDetail.campaign.zaloCpnCode; setZaloDetail(null); setPickForCode(code) }}>
+                + Thêm người nhận
+              </button>
+              <button type="button" className="btn success sm" onClick={async () => {
+                const code = zaloDetail.campaign.zaloCpnCode
+                await api.zaloCampaignSend(code)
+                flash(true, `Đã duyệt và gửi chiến dịch ${code}`)
+                setZaloDetail(null)
+                load()
+              }}>Duyệt & Gửi ngay</button>
+            </>
+          )}
+        >
+          <div className="dl">
+            <div className="dl-item"><span className="k">Tên chiến dịch</span><span className="v">{zaloDetail.campaign?.zaloCpnName}</span></div>
+            <div className="dl-item"><span className="k">Hình thức</span><span className="v">{zaloDetail.campaign?.zaloSendType}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={zaloDetail.campaign?.zaloCpnStatus} /></span></div>
+          </div>
+          <div className="section-h"><span>Danh sách người nhận ({(zaloDetail.recipients || []).length})</span></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Mã KH</th><th>Khách hàng</th><th>SĐT</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                {(zaloDetail.recipients || []).length === 0 && <tr><td colSpan={4} className="muted center">Chưa có người nhận.</td></tr>}
+                {(zaloDetail.recipients || []).map((r, i) => (
+                  <tr key={r.id || i}><td className="mono">{r.customerCode}</td><td>{r.customerName}</td><td className="mono">{r.customerPhone}</td><td><StatusBadge value={r.status || 'PENDING'} /></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
+
+      {emailDetail && (
+        <Modal
+          title={`Chi tiết Lô Email — ${emailDetail.batchCode}`}
+          onClose={() => setEmailDetail(null)}
+          footer={
+            <button type="button" className="btn success sm" onClick={async () => {
+              await api.emailBatchSend(emailDetail.batchCode)
+              flash(true, `Đã gửi lô email ${emailDetail.batchCode}`)
+              setEmailDetail(null)
+              load()
+            }}>Gửi ngay</button>
+          }
+        >
+          <div className="dl">
+            <div className="dl-item"><span className="k">Mã lô</span><span className="v mono">{emailDetail.batchCode}</span></div>
+            <div className="dl-item"><span className="k">Tiêu đề</span><span className="v">{emailDetail.subject || emailDetail.title}</span></div>
+            <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={emailDetail.status} /></span></div>
+          </div>
+        </Modal>
+      )}
 
       {showCreate && (
         <ZaloCreateModal onClose={() => setShowCreate(false)} onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo chiến dịch Zalo.'); load() }} />
