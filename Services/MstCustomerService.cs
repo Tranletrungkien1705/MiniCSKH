@@ -5,10 +5,13 @@ using MiniCSKH.Models;
 
 namespace MiniCSKH.Services;
 
+/// <summary>Kết quả thao tác CRUD Khách hàng 360° kèm mã HTTP và mã lỗi nghiệp vụ.</summary>
 public record MstCustomerResult(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomer? Data = null);
 
+/// <summary>Trang kết quả tìm kiếm Khách hàng 360°.</summary>
 public record MstCustomerPage(List<MstCustomer> Items, int Total, int Page, int PageSize);
 
+/// <summary>Yêu cầu cập nhật từng phần thông tin Khách hàng 360° (bỏ qua các trường null).</summary>
 public record MstCustomerUpdateReq(
     string? CustomerName = null,
     string? Phone = null,
@@ -16,6 +19,7 @@ public record MstCustomerUpdateReq(
     string? Address = null,
     int? Status = null);
 
+/// <summary>Góc nhìn hợp nhất Khách hàng 360° gồm hồ sơ gốc, eTicket, phiếu hỗ trợ, cuộc gọi và hội thoại.</summary>
 public record MstCustomer360View(
     MstCustomer Customer,
     List<EtTicket> EtTickets,
@@ -23,14 +27,30 @@ public record MstCustomer360View(
     List<CallLog> Calls,
     List<Conversation> Conversations);
 
+/// <summary>
+/// Hợp đồng dịch vụ nghiệp vụ Khách hàng 360° (<c>Mst_Customer</c>).
+/// </summary>
 public interface IMstCustomerService
 {
+    /// <summary>Tìm kiếm danh sách khách hàng có phân trang theo mã, số điện thoại, trạng thái hoặc từ khóa tổng hợp.</summary>
     Task<MstCustomerPage> SearchAsync(string? customerCode = null, string? phone = null, int? status = null, string? q = null, int page = 1, int pageSize = 20);
+
+    /// <summary>Tra cứu khách hàng theo mã nghiệp vụ <paramref name="customerCode"/>.</summary>
     Task<MstCustomer?> GetByCodeAsync(string customerCode);
+
+    /// <summary>Tra cứu khách hàng theo khóa chính nội bộ.</summary>
     Task<MstCustomer?> GetByIdAsync(int id);
+
+    /// <summary>Tổng hợp góc nhìn Khách hàng 360° gồm eTicket, Ticket, cuộc gọi và hội thoại liên quan.</summary>
     Task<MstCustomer360View?> Get360Async(string customerCode);
+
+    /// <summary>Tạo mới khách hàng sau khi kiểm tra hợp lệ mã, tên, SĐT, email và trùng lặp.</summary>
     Task<MstCustomerResult> CreateAsync(MstCustomer model, string currentUser);
+
+    /// <summary>Cập nhật từng phần thông tin khách hàng mà không ghi đè mất các trường bỏ trống.</summary>
     Task<MstCustomerResult> UpdateAsync(string customerCode, MstCustomerUpdateReq req, string currentUser);
+
+    /// <summary>Xóa hồ sơ khách hàng theo mã nghiệp vụ.</summary>
     Task<MstCustomerResult> DeleteAsync(string customerCode);
 }
 
@@ -61,6 +81,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return EmailRegex().IsMatch(email.Trim()) ? null : "Email không đúng định dạng.";
     }
 
+    /// <inheritdoc />
     public async Task<MstCustomerPage> SearchAsync(
         string? customerCode = null, string? phone = null, int? status = null, string? q = null,
         int page = 1, int pageSize = 20)
@@ -102,6 +123,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return new MstCustomerPage(items, total, page, pageSize);
     }
 
+    /// <inheritdoc />
     public Task<MstCustomer?> GetByCodeAsync(string customerCode)
     {
         if (string.IsNullOrWhiteSpace(customerCode)) return Task.FromResult<MstCustomer?>(null);
@@ -109,9 +131,11 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return db.MstCustomers.FirstOrDefaultAsync(x => x.CustomerCode == code);
     }
 
+    /// <inheritdoc />
     public Task<MstCustomer?> GetByIdAsync(int id) =>
         db.MstCustomers.FirstOrDefaultAsync(x => x.Id == id);
 
+    /// <inheritdoc />
     public async Task<MstCustomer360View?> Get360Async(string customerCode)
     {
         var c = await GetByCodeAsync(customerCode);
@@ -151,6 +175,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return new MstCustomer360View(c, etTickets, tickets, calls, convs);
     }
 
+    /// <inheritdoc />
     public async Task<MstCustomerResult> CreateAsync(MstCustomer model, string currentUser)
     {
         if (model == null)
@@ -194,6 +219,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return new(true, 200, null, $"Đã tạo khách hàng '{model.CustomerCode}'.", model);
     }
 
+    /// <inheritdoc />
     public async Task<MstCustomerResult> UpdateAsync(string customerCode, MstCustomerUpdateReq req, string currentUser)
     {
         if (string.IsNullOrWhiteSpace(customerCode))
@@ -237,6 +263,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         return new(true, 200, null, $"Đã cập nhật khách hàng '{existing.CustomerCode}'.", existing);
     }
 
+    /// <inheritdoc />
     public async Task<MstCustomerResult> DeleteAsync(string customerCode)
     {
         var existing = await GetByCodeAsync(customerCode);

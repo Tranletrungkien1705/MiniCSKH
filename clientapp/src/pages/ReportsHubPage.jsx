@@ -1,16 +1,28 @@
+/**
+ * ReportsHubPage.jsx — Trung tâm Báo cáo Điều hành & Phân tích KPI/SLA CSKH.
+ * Hỗ trợ đọc tham số truy vấn ?id= để mở trực tiếp báo cáo từ Command Palette (Ctrl+K).
+ */
 import React, { useEffect, useMemo, useState } from 'react'
-import { api, downloadCsv, exportRowsToCsv, extractList } from '../api'
+import { useSearchParams } from 'react-router-dom'
+import { api, downloadCsv, exportRowsToCsv } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { Flash } from '../components/UiKit'
 
+/** Trung tâm Báo cáo phân tích nghiệp vụ CSKH */
 export default function ReportsHubPage() {
-  const [selectedId, setSelectedId] = useState('kpi-sla')
+  const [sp] = useSearchParams()
+  const [selectedId, setSelectedId] = useState(sp.get('id') || 'kpi-sla')
   const [search, setSearch] = useState('')
   const [kpi, setKpi] = useState(null)
   const [rows, setRows] = useState([])
   const [filters, setFilters] = useState({})
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
+
+  useEffect(() => {
+    const qId = sp.get('id')
+    if (qId) setSelectedId(qId)
+  }, [sp])
 
   const visibleReports = useMemo(() => {
     const q = search.trim().toLowerCase()

@@ -1,3 +1,8 @@
+/**
+ * EticketsPage.jsx — Quản lý Phiếu hỗ trợ eTicket Đa kênh và Phiếu hỗ trợ nhanh.
+ * Bao gồm bộ lọc nhiều tiêu chí, bảng danh sách, biểu mẫu tạo đa dòng (người theo dõi & đính kèm),
+ * thanh tiến trình xử lý WorkflowStepper và thao tác gộp/tách phiếu.
+ */
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -5,34 +10,58 @@ import {
   ET_CHANNELS, ET_PRIORITIES, ET_SOURCES, ET_STATUSES, ET_TYPES,
   LEGACY_CHANNELS, LEGACY_PRIORITY, LEGACY_STATUS
 } from '../api'
+import { WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
+const ET_WORKFLOW_STEPS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
+
+/** Quy đổi trạng thái eTicket sang chỉ số bước trên WorkflowStepper */
+function resolveEtStepIndex(status) {
+  const s = String(status || '').toUpperCase()
+  if (s === 'NEW' || s === 'OPEN') return 0
+  if (s === 'PROCESSING') return 1
+  if (s === 'ONHOLD' || s === 'PENDING') return 2
+  if (s === 'SOLVED') return 3
+  if (s === 'CLOSED' || s === 'CANCEL') return 4
+  return 0
+}
+
+/**
+ * Trang quản lý Phiếu hỗ trợ eTicket Đa kênh.
+ * @param {{ currentUser?: object }} props
+ */
 export default function EticketsPage({ currentUser }) {
   const [sp] = useSearchParams()
   const [tab, setTab] = useState(sp.get('tab') === 'legacy' ? 'legacy' : 'v20')
+  const initialTicketId = sp.get('ticketId')
 
   return (
     <div>
       <div className="tabs">
         <button type="button" className={`tab-btn ${tab === 'v20' ? 'active' : ''}`} onClick={() => setTab('v20')}>
-          eTicket V20 Đa kênh (ET_Ticket)
+          Phiếu hỗ trợ eTicket Đa kênh
         </button>
         <button type="button" className={`tab-btn ${tab === 'legacy' ? 'active' : ''}`} onClick={() => setTab('legacy')}>
-          Phiếu hỗ trợ nhanh (Ticket)
+          Phiếu hỗ trợ nhanh
         </button>
       </div>
-      {tab === 'v20' ? <EticketV20Panel currentUser={currentUser} /> : <LegacyTicketsPanel />}
+      {tab === 'v20' ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} /> : <LegacyTicketsPanel />}
     </div>
   )
 }
 
-function EticketV20Panel({ currentUser }) {
+/** Bảng danh sách & điều phối eTicket Đa kênh */
+function EticketV20Panel({ currentUser, initialTicketId = null }) {
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState({ TicketID: '', TicketName: '', TicketStatus: '', TicketPriority: '', DepartmentCode: '', AgentCode: '' })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
-  const [detailId, setDetailId] = useState(null)
+  const [detailId, setDetailId] = useState(initialTicketId)
+
+  useEffect(() => {
+    if (initialTicketId) setDetailId(initialTicketId)
+  }, [initialTicketId])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4500) }
 
@@ -463,8 +492,10 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
       onClose={onClose}
     >
       <Flash msg={msg} onClose={() => setMsg(null)} />
-      {!t ? <div className="muted">Đang tải chi tiết eTicket...</div> : (
+      {!t ? <div className="muted">Đang tải chi tiết phiếu hỗ trợ...</div> : (
         <>
+          <WorkflowStepper steps={ET_WORKFLOW_STEPS} currentIdx={resolveEtStepIndex(t.ticketStatus)} />
+
           <div className="row" style={{ flexWrap: 'wrap', marginBottom: 10 }}>
             <StatusBadge value={t.ticketStatus} />
             <StatusBadge value={t.ticketPriority} />

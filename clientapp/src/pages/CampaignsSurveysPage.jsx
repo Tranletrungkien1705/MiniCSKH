@@ -1,8 +1,12 @@
+/**
+ * CampaignsSurveysPage.jsx — Quản lý Chiến dịch CSKH, Khảo sát hài lòng CSAT, Mẫu câu hỏi và Gửi tin Zalo OA / Email.
+ */
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDaysIso, api, exportRowsToCsv, fmtDate, todayIso, ET_TYPES } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, getPropCI } from '../components/UiKit'
 
+/** Trang quản lý Chiến dịch CSKH & Khảo sát đa kênh */
 export default function CampaignsSurveysPage() {
   const [sp] = useSearchParams()
   const initTab = sp.get('tab') || 'cpn'
@@ -11,8 +15,8 @@ export default function CampaignsSurveysPage() {
   return (
     <div>
       <div className="tabs">
-        <button type="button" className={`tab-btn ${tab === 'cpn' ? 'active' : ''}`} onClick={() => setTab('cpn')}>Chiến dịch gọi / CSKH (CpnCampaign)</button>
-        <button type="button" className={`tab-btn ${tab === 'survey-ticket' ? 'active' : ''}`} onClick={() => setTab('survey-ticket')}>Khảo sát eTicket (Cpn_SurveyTicket)</button>
+        <button type="button" className={`tab-btn ${tab === 'cpn' ? 'active' : ''}`} onClick={() => setTab('cpn')}>Chiến dịch gọi / CSKH</button>
+        <button type="button" className={`tab-btn ${tab === 'survey-ticket' ? 'active' : ''}`} onClick={() => setTab('survey-ticket')}>Khảo sát eTicket</button>
         <button type="button" className={`tab-btn ${tab === 'forms' ? 'active' : ''}`} onClick={() => setTab('forms')}>Mẫu Khảo sát đa câu hỏi & CSAT</button>
         <button type="button" className={`tab-btn ${tab === 'zalo' ? 'active' : ''}`} onClick={() => setTab('zalo')}>Zalo OA & Email hàng loạt</button>
       </div>
@@ -47,7 +51,7 @@ function CpnCampaignPanel() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Chiến dịch CSKH & Gọi ra (CpnCampaign)</h2>
+          <h2 className="card-title">Chiến dịch CSKH & Gọi ra</h2>
           <div className="muted">Tạo chiến dịch · Phân bổ đa khách hàng & Agent qua Popup · Chấm điểm CSAT 1-5 sao</div>
         </div>
         <div className="row">

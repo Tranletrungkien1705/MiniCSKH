@@ -1,9 +1,14 @@
+/**
+ * GenericModulePage.jsx — Màn hình quản trị danh mục & phân hệ nghiệp vụ động (210+ phân hệ SkyCS).
+ * Tự động dựng bộ lọc, bảng dữ liệu, phân trang, nút nghiệp vụ và biểu mẫu thêm/sửa kèm Popup Picker.
+ */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, exportRowsToCsv } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, getPropCI } from '../components/UiKit'
 
+/** Xác định loại Popup Picker tương ứng với tên trường dữ liệu */
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
   if (n === 'customercode' || n === 'customercodesys') return 'customer'

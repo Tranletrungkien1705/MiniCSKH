@@ -1,8 +1,12 @@
+/**
+ * CallsConversationsPage.jsx — Quản lý Tổng đài, Nhật ký Cuộc gọi, CTI Screen-pop, Hội thoại đa kênh và Công việc SLA.
+ */
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, PickerField, StatusBadge } from '../components/UiKit'
 
+/** Trang điều phối Tổng đài & Hội thoại đa kênh */
 export default function CallsConversationsPage() {
   const [sp] = useSearchParams()
   const initTab = sp.get('tab') || 'calls'
@@ -12,8 +16,8 @@ export default function CallsConversationsPage() {
     <div>
       <div className="tabs">
         <button type="button" className={`tab-btn ${tab === 'calls' ? 'active' : ''}`} onClick={() => setTab('calls')}>Tổng đài, Cuộc gọi & CTI Screen-pop</button>
-        <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh (Conversation)</button>
-        <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc (Work) & SLA</button>
+        <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh</button>
+        <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc & SLA</button>
       </div>
       {tab === 'calls' && <CallsPanel />}
       {tab === 'conversations' && <ConversationsPanel />}

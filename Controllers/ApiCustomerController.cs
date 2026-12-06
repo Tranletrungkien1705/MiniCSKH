@@ -15,6 +15,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
     private string CurrentUser() =>
         User?.Identity?.Name ?? User?.FindFirst("email")?.Value ?? User?.FindFirst("sub")?.Value ?? "agent@cskh.vn";
 
+    /// <summary>Tìm kiếm danh sách khách hàng có phân trang.</summary>
     [HttpGet]
     public async Task<IActionResult> Search(
         [FromQuery] string? customerCode,
@@ -34,6 +35,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
         });
     }
 
+    /// <summary>Lấy chi tiết khách hàng theo mã nghiệp vụ.</summary>
     [HttpGet("{customerCode}")]
     public async Task<IActionResult> GetByCode(string customerCode)
     {
@@ -43,6 +45,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
         return Ok(ToDto(item));
     }
 
+    /// <summary>Lấy hồ sơ Khách hàng 360° gồm lịch sử eTicket, phiếu hỗ trợ, cuộc gọi và hội thoại.</summary>
     [HttpGet("{customerCode}/360")]
     public async Task<IActionResult> Get360(string customerCode)
     {
@@ -75,6 +78,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
         });
     }
 
+    /// <summary>Tạo mới hồ sơ khách hàng.</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MstCustomerCreateDto? r)
     {
@@ -97,6 +101,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
+    /// <summary>Cập nhật từng phần thông tin khách hàng theo mã.</summary>
     [HttpPut("{customerCode}")]
     public async Task<IActionResult> Update(string customerCode, [FromBody] MstCustomerUpdateReq? r)
     {
@@ -109,6 +114,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
+    /// <summary>Xóa hồ sơ khách hàng theo mã.</summary>
     [HttpDelete("{customerCode}")]
     public async Task<IActionResult> Delete(string customerCode)
     {
@@ -135,6 +141,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
     };
 }
 
+/// <summary>Dữ liệu đầu vào khi tạo mới hồ sơ khách hàng.</summary>
 public class MstCustomerCreateDto
 {
     public string? CustomerCode { get; set; }

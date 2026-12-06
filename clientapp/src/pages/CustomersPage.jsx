@@ -1,7 +1,12 @@
+/**
+ * CustomersPage.jsx — Quản lý Hồ sơ Khách hàng 360° hợp nhất.
+ * Hỗ trợ tìm kiếm đa tiêu chí, thêm/sửa thông tin, xuất CSV/Excel và xem chi tiết 360° (SĐT, Email, Liên hệ, eTicket, Cuộc gọi).
+ */
 import React, { useEffect, useState } from 'react'
 import { api, downloadCsv, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, Pager, StatusBadge } from '../components/UiKit'
 
+/** Trang quản trị Khách hàng 360° */
 export default function CustomersPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -39,7 +44,7 @@ export default function CustomersPage() {
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Quản lý Khách hàng 360° (Mst_Customer)</h2>
+            <h2 className="card-title">Quản lý Hồ sơ Khách hàng 360°</h2>
             <div className="muted">Hồ sơ khách hàng hợp nhất · Đa dòng SĐT / Email / Người liên hệ · Lịch sử Ticket & Cuộc gọi</div>
           </div>
           <div className="row">

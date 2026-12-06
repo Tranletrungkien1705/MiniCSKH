@@ -1,7 +1,12 @@
+/**
+ * KbCenterPage.jsx — Trung tâm Tri thức CSKH (Knowledge Base).
+ * Hỗ trợ tạo, chỉnh sửa, xuất bản/ẩn bài viết hướng dẫn và tra cứu nhanh khi xử lý yêu cầu khách hàng.
+ */
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, Pager, PickerField } from '../components/UiKit'
 
+/** Trang quản trị Kho tri thức CSKH */
 export default function KbCenterPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
@@ -25,7 +30,7 @@ export default function KbCenterPage() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Trung tâm Tri thức CSKH (KB_Post)</h2>
+          <h2 className="card-title">Kho Tri thức CSKH</h2>
           <div className="muted">Quản lý bài viết hướng dẫn, chính sách, tra cứu nhanh khi xử lý eTicket</div>
         </div>
         <div className="row">

@@ -4,9 +4,19 @@ using MiniCSKH.Services;
 
 namespace MiniCSKH.Data;
 
+/// <summary>
+/// Bộ khởi tạo dữ liệu mẫu và nâng cấp schema tự động cho MiniCSKH (SQLite và Neon Postgres).
+/// Đảm bảo idempotent tuyệt đối: chạy lặp lại nhiều lần không sinh trùng bản ghi.
+/// </summary>
 public static class Seeder
 {
-    public static async Task SeedAsync(AppDbContext db)
+    /// <summary>
+    /// Khởi tạo schema (SQLite/Postgres) và nạp dữ liệu nền tảng SkyCS.
+    /// Khi <paramref name="includeRichEnterpriseDemo"/> bằng <c>true</c>, hệ thống nạp bổ sung bộ dữ liệu doanh nghiệp phong phú.
+    /// </summary>
+    /// <param name="db">Ngữ cảnh EF Core của tổ chức hiện tại.</param>
+    /// <param name="includeRichEnterpriseDemo">Bật nạp dữ liệu doanh nghiệp mở rộng (khởi động web/demo).</param>
+    public static async Task SeedAsync(AppDbContext db, bool includeRichEnterpriseDemo = false)
     {
         await db.Database.EnsureCreatedAsync();
         await MigrateSqliteAuto.EnsureSchemaAsync(db); // vá bẫy #28: tạo bảng/cột còn thiếu trên DB SQLite cũ
@@ -99,6 +109,9 @@ public static class Seeder
         }
 
         await SeedSkyCsAsync(db);
+
+        if (includeRichEnterpriseDemo)
+            await SeedRichEnterpriseDemoAsync(db);
     }
 
     /// <summary>
@@ -2680,6 +2693,342 @@ public static class Seeder
             db.EltsKbPostIndices.Add(new EltsKbPostIndex { PostCode = "KB_001", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", Title = "Hướng dẫn tích hợp Tổng đài & Zalo OA", CategoryCode = "HUONG_DAN", TagList = "tong-dai,zalo,sla", FlagActive = "1", SyncStatus = "INDEXED", LastSyncDTimeUTC = nowStr });
         if (!await db.OmniSendLogs.AnyAsync())
             db.OmniSendLogs.Add(new OmniSendLog { SendType = "ZNS", TicketID = "ET26120001", Recipient = "0901234567", SubFormCode = "SF_ZNS_01", TemplateId = "245678", Status = "SENT", ResultJson = "{\"error\":0}", SendDTimeUTC = nowStr });
+
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Nạp bổ sung dữ liệu doanh nghiệp Việt Nam phong phú cho Contact Center 360° (idempotent theo khóa nghiệp vụ).
+    /// An toàn cho cả Neon Postgres và SQLite: kiểm tra từng mã nghiệp vụ trước khi thêm, không ghi trùng khi DB đã có dữ liệu nền.
+    /// </summary>
+    /// <param name="db">Ngữ cảnh EF Core của tổ chức hiện tại.</param>
+    public static async Task SeedRichEnterpriseDemoAsync(AppDbContext db)
+    {
+        var now = DateTime.Now;
+        var today = DateTime.Today;
+        const string fmt = SkyCsService.DangThoiGian;
+        var nowStr = now.ToString(fmt);
+
+        var agents = await db.Agents.OrderBy(a => a.Id).ToListAsync();
+        var ag0 = agents.ElementAtOrDefault(0);
+        var ag1 = agents.ElementAtOrDefault(1);
+        var ag2 = agents.ElementAtOrDefault(2);
+        var slas = await db.Slas.OrderBy(s => s.Id).ToListAsync();
+        var slaA = slas.ElementAtOrDefault(0);
+        var slaB = slas.ElementAtOrDefault(1) ?? slaA;
+        var slaC = slas.ElementAtOrDefault(2) ?? slaB;
+
+        // 1. Tỉnh / Thành phố (Mst_Province) — bổ sung đủ 3 miền
+        var existingProvinces = (await db.MstProvinces.Select(x => x.ProvinceCode).ToListAsync()).ToHashSet();
+        var extraProvinces = new[]
+        {
+            new MstProvince { ProvinceCode = "DN", ProvinceName = "Thành phố Đà Nẵng", PostCode = "550000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new MstProvince { ProvinceCode = "HP", ProvinceName = "Thành phố Hải Phòng", PostCode = "180000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new MstProvince { ProvinceCode = "CT", ProvinceName = "Thành phố Cần Thơ", PostCode = "900000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new MstProvince { ProvinceCode = "BD", ProvinceName = "Tỉnh Bình Dương", PostCode = "820000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new MstProvince { ProvinceCode = "KH", ProvinceName = "Tỉnh Khánh Hòa", PostCode = "650000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new MstProvince { ProvinceCode = "NA", ProvinceName = "Tỉnh Nghệ An", PostCode = "460000", CountryCode = "VN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+        };
+        foreach (var p in extraProvinces)
+        {
+            if (existingProvinces.Add(p.ProvinceCode))
+                db.MstProvinces.Add(p);
+        }
+
+        // 2. Khách hàng 360° (Mst_Customer: 16 hồ sơ chuẩn Việt Nam + CsCustomers tương ứng)
+        var existingCustCodes = (await db.MstCustomers.Select(x => x.CustomerCode).ToListAsync()).ToHashSet();
+        var richCustomers = new[]
+        {
+            new MstCustomer { CustomerCode = "KH0005", CustomerName = "Công ty TNHH Thương mại Hoàng Gia", Phone = "0903456789", Email = "ketoan@hoanggia.vn", Address = "215 Hai Bà Trưng, Quận 3, TP.HCM", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-18) },
+            new MstCustomer { CustomerCode = "KH0006", CustomerName = "Chuỗi Nhà thuốc An Khang Phát", Phone = "0914567890", Email = "cskh@ankhangphat.vn", Address = "56 Nguyễn Văn Linh, Hải Châu, Đà Nẵng", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-16) },
+            new MstCustomer { CustomerCode = "KH0007", CustomerName = "Công ty Cổ phần Logistics Biển Đông", Phone = "0938112233", Email = "vanhanh@biendonglog.vn", Address = "18 Lê Hồng Phong, Ngô Quyền, Hải Phòng", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-15) },
+            new MstCustomer { CustomerCode = "KH0008", CustomerName = "Siêu thị Nội thất Gia Hưng", Phone = "0945667788", Email = "lienhe@giahungdecor.vn", Address = "120 Đại lộ Bình Dương, Thủ Dầu Một, Bình Dương", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-14) },
+            new MstCustomer { CustomerCode = "KH0009", CustomerName = "Công ty CP Công nghệ Tân Tiến", Phone = "0962334455", Email = "it@tantien.com.vn", Address = "Tòa nhà TTC, Duy Tân, Cầu Giấy, Hà Nội", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-12) },
+            new MstCustomer { CustomerCode = "KH0010", CustomerName = "Hợp tác xã Nông sản Miền Tây", Phone = "0973889900", Email = "banhang@nongsanmientay.vn", Address = "74 Đường 30/4, Ninh Kiều, Cần Thơ", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-11) },
+            new MstCustomer { CustomerCode = "KH0011", CustomerName = "Khách sạn Hải Âu Nha Trang", Phone = "0981223344", Email = "letan@haiaunhatrang.vn", Address = "40 Trần Phú, Lộc Thọ, Nha Trang, Khánh Hòa", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-9) },
+            new MstCustomer { CustomerCode = "KH0012", CustomerName = "Công ty TNHH Dược phẩm Bảo Minh", Phone = "0886554433", Email = "kinhdoanh@duocbaominh.vn", Address = "92 Nguyễn Thị Minh Khai, TP. Vinh, Nghệ An", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-8) },
+            new MstCustomer { CustomerCode = "KH0013", CustomerName = "Nhà hàng Sen Việt", Phone = "0703998877", Email = "quanly@senvietfood.vn", Address = "27 Phan Đình Phùng, Ba Đình, Hà Nội", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-6) },
+            new MstCustomer { CustomerCode = "KH0014", CustomerName = "Công ty Xây dựng Nam Á", Phone = "0356778899", Email = "duan@nama-cons.vn", Address = "310 Điện Biên Phủ, Bình Thạnh, TP.HCM", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-5) },
+            new MstCustomer { CustomerCode = "KH0015", CustomerName = "Phòng khám Đa khoa Tâm Đức", Phone = "0907665544", Email = "tuvan@tamducclinic.vn", Address = "65 Bạch Đằng, Hải Châu, Đà Nẵng", Status = MstCustomerConst.STATUS_ACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-4) },
+            new MstCustomer { CustomerCode = "KH0016", CustomerName = "Cửa hàng Điện máy Tuấn Kiệt", Phone = "0918990011", Email = "tuankiet.dm@gmail.com", Address = "19 Quang Trung, Hà Đông, Hà Nội", Status = MstCustomerConst.STATUS_INACTIVE, CreatedBy = "system", CreatedDate = now.AddDays(-3) },
+        };
+        foreach (var c in richCustomers)
+        {
+            if (existingCustCodes.Add(c.CustomerCode))
+                db.MstCustomers.Add(c);
+        }
+
+        var existingCsCodes = (await db.CsCustomers.Where(x => x.Code != null).Select(x => x.Code!).ToListAsync()).ToHashSet();
+        var baseCsSeed = new (string Code, string Name, string Phone, string Email, string Addr)[]
+        {
+            ("KH0002", "Công ty ABC", "0912345678", "ketoan@abc.vn", "88 Trần Hưng Đạo, Hà Nội"),
+            ("KH0003", "Đại lý Phương Nam", "0934567890", "sales@phuongnam.vn", "45 Nguyễn Huệ, Quận 1, TP.HCM"),
+            ("KH0004", "Shop thời trang Hà", "0987654321", "ha.shop@gmail.com", "102 Cầu Giấy, Hà Nội"),
+        };
+        foreach (var (code, name, phone, email, addr) in baseCsSeed)
+        {
+            if (existingCsCodes.Add(code))
+                db.CsCustomers.Add(new CsCustomer { Code = code, Name = name, PhoneNo = phone, Email = email, Address = addr });
+        }
+        foreach (var c in richCustomers)
+        {
+            if (existingCsCodes.Add(c.CustomerCode))
+                db.CsCustomers.Add(new CsCustomer { Code = c.CustomerCode, Name = c.CustomerName, PhoneNo = c.Phone, Email = c.Email, Address = c.Address });
+        }
+
+        // 3. Phiếu hỗ trợ eTicket V20 (tổng 17 phiếu phủ đủ Mới/Mở/Đang xử lý/Chờ KH/Đã giải quyết/Đã đóng + SLA)
+        var existingEtIds = (await db.EtTickets.Select(x => x.TicketID).ToListAsync()).ToHashSet();
+        EtTicket MakeEt(
+            string id, string status, string name, string detail, string type, string pri,
+            string channel, string src, string custCode, string custName, string phone, string email,
+            string deptCode, string deptName, Agent? ag, Sla? sla, int deadlineOffsetHours, int createdAgoHours,
+            int firstResMin, int procMin, string tags)
+        {
+            var closedOrSolved = status is EtTicketConst.STATUS_SOLVED or EtTicketConst.STATUS_CLOSED;
+            return new EtTicket
+            {
+                TicketID = id,
+                ETScrTplCodeSys = "TPL_CSKH_DEFAULT",
+                TicketStatus = status,
+                TicketName = name,
+                TicketDetail = detail,
+                TicketType = type,
+                TicketPriority = pri,
+                TicketSource = src,
+                ReceptionChannel = channel,
+                ContactChannel = channel,
+                Tags = tags,
+                CustomerCodeSys = $"CUS_SYS_{custCode}",
+                CustomerCode = custCode,
+                CustomerName = custName,
+                CustomerPhoneNo = phone,
+                CustomerEmail = email,
+                TicketPhoneNo = phone,
+                DepartmentCode = deptCode,
+                DepartmentName = deptName,
+                AgentCode = ag?.Email ?? "ha@cskh.vn",
+                AgentName = ag?.Name ?? "Nguyễn Thu Hà",
+                SLAID = sla?.Id,
+                SLALevel = sla?.Level ?? "B",
+                ResolutionTime = sla?.ResolutionTime ?? 240,
+                FirstResTime = firstResMin,
+                ProcessTime = procMin,
+                TicketDeadline = now.AddHours(deadlineOffsetHours).ToString(fmt),
+                ReceptionDTimeUTC = now.AddHours(-createdAgoHours).ToString(fmt),
+                CreateDTimeUTC = now.AddHours(-createdAgoHours).ToString(fmt),
+                CreateBy = ag?.Email ?? "ha@cskh.vn",
+                ProcessDTimeUTC = status != EtTicketConst.STATUS_NEW ? now.AddHours(-(createdAgoHours - 1)).ToString(fmt) : null,
+                ProcessBy = status != EtTicketConst.STATUS_NEW ? (ag?.Email ?? "ha@cskh.vn") : null,
+                CloseDTimeUTC = closedOrSolved ? now.AddHours(-1).ToString(fmt) : null,
+                CloseBy = closedOrSolved ? (ag?.Email ?? "ha@cskh.vn") : null,
+                OrgIDCreate = "ORG_DEFAULT",
+                DepartmentCodeCreate = deptCode,
+                ChannelId = channel,
+                MsgDTime = now.AddMinutes(-20).ToString(fmt),
+                Description = $"Xử lý yêu cầu cho {custName}.",
+                FistTicketMessage = detail
+            };
+        }
+
+        var extraTickets = new[]
+        {
+            MakeEt("ETDEMO260004", EtTicketConst.STATUS_OPEN, "Yêu cầu kích hoạt chữ ký số HSM cho chi nhánh Đà Nẵng", "Doanh nghiệp cần cấp quyền ký số đồng thời cho 3 kế toán viên.", "SUPPORT", EtTicketConst.PRIORITY_HIGH, "CALL", "HOTLINE", "KH0006", "Chuỗi Nhà thuốc An Khang Phát", "0914567890", "cskh@ankhangphat.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag0, slaA, 2, 2, 10, 0, "chu ky so,vip"),
+            MakeEt("ETDEMO260005", EtTicketConst.STATUS_PROCESSING, "Lỗi đồng bộ cuộc gọi ghi âm từ tổng đài VoIP Hải Phòng", "File ghi âm nhánh 104 không hiển thị trên màn hình tra cứu từ sáng nay.", "INCIDENT", EtTicketConst.PRIORITY_URGENT, "PORTAL", "WEB_PORTAL", "KH0007", "Công ty Cổ phần Logistics Biển Đông", "0938112233", "vanhanh@biendonglog.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, -1, 5, 14, 180, "voip,ghi am,khan"),
+            MakeEt("ETDEMO260006", EtTicketConst.STATUS_ONHOLD, "Chờ khách hàng bổ sung biên bản điều chỉnh hóa đơn sai MST", "Đã gửi mẫu biên bản 04/SS-HĐĐT qua email, đang chờ khách ký số gửi lại.", "BILLING", EtTicketConst.PRIORITY_NORMAL, "EMAIL", "EMAIL", "KH0005", "Công ty TNHH Thương mại Hoàng Gia", "0903456789", "ketoan@hoanggia.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 10, 8, 22, 45, "hoa don,dieu chinh"),
+            MakeEt("ETDEMO260007", EtTicketConst.STATUS_SOLVED, "Hướng dẫn cấu hình mẫu ZNS nhắc lịch giao hàng", "Đã kết nối thành công mẫu ZNS #284910 với hệ thống đơn hàng.", "SUPPORT", EtTicketConst.PRIORITY_NORMAL, "ZALO", "ZALO_OA", "KH0008", "Siêu thị Nội thất Gia Hưng", "0945667788", "lienhe@giahungdecor.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaB, 6, 12, 16, 110, "zalo,zns"),
+            MakeEt("ETDEMO260008", EtTicketConst.STATUS_CLOSED, "Cấp lại tài khoản quản trị cổng Khách hàng 360°", "Đã đặt lại mật khẩu và xác nhận khách hàng đăng nhập thành công.", "SUPPORT", EtTicketConst.PRIORITY_LOW, "CHAT", "WEB_PORTAL", "KH0010", "Hợp tác xã Nông sản Miền Tây", "0973889900", "banhang@nongsanmientay.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaC, 24, 36, 19, 40, "tai khoan,portal"),
+            MakeEt("ETDEMO260009", EtTicketConst.STATUS_OPEN, "Yêu cầu tích hợp Webhook trạng thái eTicket sang ERP nội bộ", "Khách hàng cần tài liệu API và token sandbox để tích hợp.", "CONSULT", EtTicketConst.PRIORITY_HIGH, "EMAIL", "EMAIL", "KH0009", "Công ty CP Công nghệ Tân Tiến", "0962334455", "it@tantien.com.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, 3, 1, 8, 0, "api,webhook"),
+            MakeEt("ETDEMO260010", EtTicketConst.STATUS_NEW, "Đăng ký thêm 10 máy nhánh tổng đài cho mùa cao điểm du lịch", "Khách sạn Hải Âu đề xuất mở rộng tổng đài lễ tân và đặt phòng.", "CONSULT", EtTicketConst.PRIORITY_NORMAL, "CALL", "HOTLINE", "KH0011", "Khách sạn Hải Âu Nha Trang", "0981223344", "letan@haiaunhatrang.vn", "VIP", "Tổ Chăm sóc Khách hàng VIP", ag0, slaB, 16, 1, 0, 0, "mo rong,tong dai"),
+            MakeEt("ETDEMO260011", EtTicketConst.STATUS_PROCESSING, "Kiểm tra cảnh báo trễ phản hồi kênh Facebook Fanpage", "Tin nhắn từ Fanpage chưa tự đẩy về hàng đợi phân bổ tự động.", "INCIDENT", EtTicketConst.PRIORITY_HIGH, "FACEBOOK", "FANPAGE", "KH0013", "Nhà hàng Sen Việt", "0703998877", "quanly@senvietfood.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, -3, 7, 28, 260, "facebook,omnichannel"),
+            MakeEt("ETDEMO260012", EtTicketConst.STATUS_PENDING, "Chờ xác nhận danh sách số điện thoại gửi chiến dịch ZNS", "Đang chờ phòng Marketing khách hàng chốt file Excel danh sách 500 số.", "SUPPORT", EtTicketConst.PRIORITY_NORMAL, "ZALO", "ZALO_OA", "KH0012", "Công ty TNHH Dược phẩm Bảo Minh", "0886554433", "kinhdoanh@duocbaominh.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 18, 10, 20, 60, "chien dich,zns"),
+            MakeEt("ETDEMO260013", EtTicketConst.STATUS_SOLVED, "Xử lý sai lệch công nợ gói cước tháng 11/2026", "Đã đối soát và xuất hóa đơn điều chỉnh giảm 1.200.000 VNĐ.", "BILLING", EtTicketConst.PRIORITY_HIGH, "EMAIL", "EMAIL", "KH0014", "Công ty Xây dựng Nam Á", "0356778899", "duan@nama-cons.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag0, slaB, 8, 20, 15, 130, "cong no,hoa don"),
+            MakeEt("ETDEMO260014", EtTicketConst.STATUS_CLOSED, "Đào tạo sử dụng báo cáo KPI/SLA cho trưởng ca tổng đài", "Đã hoàn tất buổi hướng dẫn trực tuyến 60 phút và gửi tài liệu PDF.", "CONSULT", EtTicketConst.PRIORITY_LOW, "PORTAL", "AGENT", "KH0015", "Phòng khám Đa khoa Tâm Đức", "0907665544", "tuvan@tamducclinic.vn", "VIP", "Tổ Chăm sóc Khách hàng VIP", ag0, slaC, 30, 48, 25, 90, "dao tao,kpi"),
+            MakeEt("ETDEMO260015", EtTicketConst.STATUS_NEW, "Hỗ trợ gia hạn gói bảo trì phần mềm CSKH năm 2027", "Khách hàng yêu cầu báo giá gia hạn hợp đồng trước ngày 20/12.", "BILLING", EtTicketConst.PRIORITY_NORMAL, "CALL", "HOTLINE", "KH0001", "Cửa hàng Minh Anh", "0901234567", "minhanh@shop.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 20, 1, 0, 0, "gia han,hop dong"),
+            MakeEt("ETDEMO260016", EtTicketConst.STATUS_PROCESSING, "Khiếu nại chất lượng âm thanh cuộc gọi ra giờ cao điểm", "Agent phản ánh có tiếng vọng nhẹ khi gọi qua đầu số SIP Trunk 02.", "COMPLAINT", EtTicketConst.PRIORITY_URGENT, "CALL", "HOTLINE", "KH0009", "Công ty CP Công nghệ Tân Tiến", "0962334455", "it@tantien.com.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, 1, 3, 9, 95, "khiếu nại,sip trunk"),
+            MakeEt("ETDEMO260017", EtTicketConst.STATUS_ONHOLD, "Chờ khách hàng cung cấp mã thiết bị máy in hóa đơn", "Cần ảnh tem serial mặt dưới máy in để kiểm tra bảo hành chính hãng.", "WARRANTY", EtTicketConst.PRIORITY_LOW, "ZALO", "ZALO_OA", "KH0016", "Cửa hàng Điện máy Tuấn Kiệt", "0918990011", "tuankiet.dm@gmail.com", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaC, 36, 15, 30, 50, "bao hanh,may in"),
+        };
+
+        foreach (var tk in extraTickets)
+        {
+            if (!existingEtIds.Add(tk.TicketID)) continue;
+            db.EtTickets.Add(tk);
+            db.EtTicketCustomers.Add(new EtTicketCustomer
+            {
+                TicketID = tk.TicketID,
+                CustomerCodeSys = tk.CustomerCodeSys,
+                CustomerCode = tk.CustomerCode,
+                CustomerName = tk.CustomerName ?? "",
+                CustomerPhoneNo = tk.CustomerPhoneNo,
+                CustomerEmail = tk.CustomerEmail,
+                CustomerCompany = tk.CustomerName,
+                CustomerType = "TOCHUC",
+                FlagActive = true,
+                CreateDTimeUTC = tk.CreateDTimeUTC,
+                CreateBy = tk.CreateBy
+            });
+            db.EtTicketMessages.Add(new EtTicketMessage
+            {
+                TicketID = tk.TicketID,
+                ConvMessageType = tk.ReceptionChannel == "ZALO" ? EtTicketConst.MSG_ZALO : tk.ReceptionChannel == "CALL" ? EtTicketConst.MSG_CALL : EtTicketConst.MSG_EMAIL,
+                ChannelId = tk.ReceptionChannel,
+                ObjectSenderId = tk.CustomerPhoneNo ?? tk.CustomerEmail,
+                ObjectReceiveId = "support@cskh.vn",
+                Description = tk.TicketName,
+                Detail = tk.TicketDetail ?? tk.TicketName,
+                IsIncoming = true,
+                Status = "RECEIVED",
+                MsgDTime = tk.CreateDTimeUTC,
+                CreateDTimeUTC = tk.CreateDTimeUTC,
+                CreateBy = tk.CreateBy
+            });
+        }
+
+        // 4. Nhật ký cuộc gọi tổng đài (CallLog: tối thiểu 14 cuộc gọi + CallCall: 12 cuộc gọi)
+        var existingPhonesAndNotes = (await db.Calls.Select(x => new { x.PhoneNumber, x.Note }).ToListAsync())
+            .Select(x => $"{x.PhoneNumber}|{x.Note}")
+            .ToHashSet();
+
+        var extraCalls = new[]
+        {
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0903456789", CustomerName = "Công ty TNHH Thương mại Hoàng Gia", AgentId = ag0?.Id, StartedAt = now.AddMinutes(-25), DurationSeconds = 195, Outcome = CallOutcome.Answered, Note = "Hỏi thủ tục điều chỉnh hóa đơn GTGT." },
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0914567890", CustomerName = "Chuỗi Nhà thuốc An Khang Phát", AgentId = ag2?.Id, StartedAt = now.AddMinutes(-42), DurationSeconds = 260, Outcome = CallOutcome.Answered, Note = "Kích hoạt chữ ký số HSM chi nhánh." },
+            new CallLog { Direction = CallDirection.Outbound, PhoneNumber = "0938112233", CustomerName = "Công ty Cổ phần Logistics Biển Đông", AgentId = ag1?.Id, StartedAt = now.AddMinutes(-65), DurationSeconds = 310, Outcome = CallOutcome.Answered, Note = "Xác nhận cấu hình ghi âm VoIP." },
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0945667788", CustomerName = "Siêu thị Nội thất Gia Hưng", AgentId = ag0?.Id, StartedAt = now.AddMinutes(-90), DurationSeconds = 0, Outcome = CallOutcome.Missed, Note = "Cuộc gọi nhỡ giờ cao điểm trưa." },
+            new CallLog { Direction = CallDirection.Outbound, PhoneNumber = "0962334455", CustomerName = "Công ty CP Công nghệ Tân Tiến", AgentId = ag1?.Id, StartedAt = now.AddMinutes(-120), DurationSeconds = 175, Outcome = CallOutcome.Answered, Note = "Hỗ trợ kiểm tra chất lượng SIP Trunk." },
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0973889900", CustomerName = "Hợp tác xã Nông sản Miền Tây", AgentId = ag2?.Id, StartedAt = now.AddMinutes(-145), DurationSeconds = 140, Outcome = CallOutcome.Answered, Note = "Cấp lại mật khẩu Portal khách hàng." },
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0981223344", CustomerName = "Khách sạn Hải Âu Nha Trang", AgentId = ag0?.Id, StartedAt = now.AddMinutes(-180), DurationSeconds = 285, Outcome = CallOutcome.Answered, Note = "Tư vấn mở rộng 10 máy nhánh lễ tân." },
+            new CallLog { Direction = CallDirection.Outbound, PhoneNumber = "0886554433", CustomerName = "Công ty TNHH Dược phẩm Bảo Minh", AgentId = ag2?.Id, StartedAt = now.AddMinutes(-210), DurationSeconds = 0, Outcome = CallOutcome.Busy, Note = "Thuê bao bận, hẹn gọi lại sau 15h." },
+            new CallLog { Direction = CallDirection.Inbound, PhoneNumber = "0703998877", CustomerName = "Nhà hàng Sen Việt", AgentId = ag1?.Id, StartedAt = now.AddHours(-4), DurationSeconds = 220, Outcome = CallOutcome.Answered, Note = "Báo lỗi đồng bộ tin nhắn Fanpage." },
+            new CallLog { Direction = CallDirection.Outbound, PhoneNumber = "0356778899", CustomerName = "Công ty Xây dựng Nam Á", AgentId = ag0?.Id, StartedAt = now.AddHours(-5), DurationSeconds = 165, Outcome = CallOutcome.Answered, Note = "Thông báo hoàn tất hóa đơn điều chỉnh." },
+        };
+        foreach (var call in extraCalls)
+        {
+            var key = $"{call.PhoneNumber}|{call.Note}";
+            if (existingPhonesAndNotes.Add(key))
+                db.Calls.Add(call);
+        }
+
+        var existingCallIds = (await db.CallCalls.Select(x => x.CallId).ToListAsync()).ToHashSet();
+        for (int i = 2; i <= 12; i++)
+        {
+            var cid = $"CALL_2026_{i:D3}";
+            if (!existingCallIds.Add(cid)) continue;
+            var cust = richCustomers[(i - 2) % richCustomers.Length];
+            var ag = i % 3 == 0 ? ag1 : (i % 2 == 0 ? ag0 : ag2);
+            var isMissed = i is 5 or 10;
+            db.CallCalls.Add(new CallCall
+            {
+                CallId = cid,
+                SrcOrgID = "ORG_DEFAULT",
+                NetworkID = "NW_DEFAULT",
+                CustomerCodeSys = $"CUS_SYS_{cust.CustomerCode}",
+                CustomerName = cust.CustomerName,
+                CallType = i % 3 == 0 ? "OUTBOUND" : "INBOUND",
+                ExtId = i % 3 == 0 ? "102" : "101",
+                AgentUserId = ag?.Email ?? "ha@cskh.vn",
+                RemoteNumber = cust.Phone,
+                State = isMissed ? "MISSED" : "ANSWERED",
+                FromExtId = cust.Phone,
+                ToExtId = "101",
+                FromNumber = cust.Phone,
+                ToNumber = "19001000",
+                HoldTime = isMissed ? 0 : 4,
+                RingTime = isMissed ? 25 : 5,
+                WaitTime = isMissed ? 25 : 8,
+                TalkTime = isMissed ? 0 : 120 + i * 18,
+                TalkTimeToMinutes = isMissed ? 0m : Math.Round((120 + i * 18) / 60m, 2),
+                TalkDTime = nowStr,
+                StartDTime = nowStr,
+                EndReason = isMissed ? "NO_ANSWER" : "NORMAL_CLEARING",
+                suag_UserCode = ag?.Email ?? "ha@cskh.vn",
+                suag_UserName = ag?.Name ?? "Nguyễn Thu Hà",
+                QueueNumber = "1",
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+        }
+
+        // 5. Chiến dịch CSKH (6 chiến dịch) & Khảo sát CSAT / Mẫu khảo sát
+        var existingCpnCodes = (await db.CpnCampaigns.Select(x => x.CampaignCode).ToListAsync()).ToHashSet();
+        var extraCampaigns = new[]
+        {
+            new CpnCampaign { CampaignCode = "CPN2612003", CampaignName = "Tri ân khách hàng VIP dịp cuối năm 2026", CampaignType = "ZALO", StartDate = today.AddDays(-5), EndDate = today.AddDays(20), Status = CpnCampaignConst.STATUS_RUNNING, Description = "Gửi thông điệp tri ân và ưu đãi gia hạn dịch vụ qua Zalo ZNS.", CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-5) },
+            new CpnCampaign { CampaignCode = "CPN2612004", CampaignName = "Gọi xác nhận mức độ hài lòng sau triển khai Tổng đài", CampaignType = "CALL", StartDate = today.AddDays(-10), EndDate = today.AddDays(5), Status = CpnCampaignConst.STATUS_RUNNING, Description = "Đội CSKH gọi kiểm tra chất lượng vận hành tuần đầu sau go-live.", CreatedBy = "lan@cskh.vn", CreatedDate = now.AddDays(-10) },
+            new CpnCampaign { CampaignCode = "CPN2612005", CampaignName = "Thông báo nâng cấp tính năng Báo cáo SLA mới", CampaignType = "EMAIL", StartDate = today.AddDays(-20), EndDate = today.AddDays(-2), Status = CpnCampaignConst.STATUS_DONE, Description = "Chiến dịch email thông báo phát hành bảng điều khiển SLA thế hệ mới.", CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-20) },
+            new CpnCampaign { CampaignCode = "CPN2612006", CampaignName = "Khảo sát nhu cầu tích hợp Omni-Channel Q1/2027", CampaignType = "SURVEY", StartDate = today.AddDays(3), EndDate = today.AddDays(35), Status = CpnCampaignConst.STATUS_DRAFT, Description = "Thu thập ý kiến khách hàng doanh nghiệp về nhu cầu kênh Zalo OA & Facebook.", CreatedBy = "minh@cskh.vn", CreatedDate = now.AddDays(-1) },
+        };
+        foreach (var cpn in extraCampaigns)
+        {
+            if (existingCpnCodes.Add(cpn.CampaignCode))
+                db.CpnCampaigns.Add(cpn);
+        }
+
+        var existingCpnCusts = (await db.CpnCampaignCustomers.Select(x => new { x.CampaignCode, x.CustomerCode }).ToListAsync())
+            .Select(x => $"{x.CampaignCode}|{x.CustomerCode}")
+            .ToHashSet();
+        var extraCpnCusts = new[]
+        {
+            new CpnCampaignCustomer { CampaignCode = "CPN2612001", CustomerCode = "KH0005", CustomerName = "Công ty TNHH Thương mại Hoàng Gia", Phone = "0903456789", Email = "ketoan@hoanggia.vn", AgentCode = ag2?.Email ?? "lan@cskh.vn", AgentName = ag2?.Name ?? "Lê Thị Lan", CallStatus = CpnCampaignConst.CALL_CONTACTED, SurveyScore = 5, SurveyComment = "Nhân viên hỗ trợ nhiệt tình, giải quyết dứt điểm.", AssignedDate = now.AddDays(-2), SurveyedDate = now.AddDays(-1) },
+            new CpnCampaignCustomer { CampaignCode = "CPN2612003", CustomerCode = "KH0006", CustomerName = "Chuỗi Nhà thuốc An Khang Phát", Phone = "0914567890", Email = "cskh@ankhangphat.vn", AgentCode = ag0?.Email ?? "ha@cskh.vn", AgentName = ag0?.Name ?? "Nguyễn Thu Hà", CallStatus = CpnCampaignConst.CALL_CONTACTED, SurveyScore = 4, SurveyComment = "Tốc độ phản hồi tốt, mong bổ sung hướng dẫn video.", AssignedDate = now.AddDays(-3), SurveyedDate = now.AddDays(-1) },
+            new CpnCampaignCustomer { CampaignCode = "CPN2612004", CustomerCode = "KH0007", CustomerName = "Công ty Cổ phần Logistics Biển Đông", Phone = "0938112233", Email = "vanhanh@biendonglog.vn", AgentCode = ag1?.Email ?? "minh@cskh.vn", AgentName = ag1?.Name ?? "Trần Văn Minh", CallStatus = CpnCampaignConst.CALL_CONTACTED, SurveyScore = 5, SurveyComment = "Hệ thống tổng đài ổn định, chất lượng cuộc gọi rõ.", AssignedDate = now.AddDays(-4), SurveyedDate = now.AddDays(-2) },
+            new CpnCampaignCustomer { CampaignCode = "CPN2612005", CustomerCode = "KH0009", CustomerName = "Công ty CP Công nghệ Tân Tiến", Phone = "0962334455", Email = "it@tantien.com.vn", AgentCode = ag0?.Email ?? "ha@cskh.vn", AgentName = ag0?.Name ?? "Nguyễn Thu Hà", CallStatus = CpnCampaignConst.CALL_CONTACTED, SurveyScore = 5, SurveyComment = "Báo cáo SLA rất trực quan.", AssignedDate = now.AddDays(-6), SurveyedDate = now.AddDays(-4) },
+        };
+        foreach (var cc in extraCpnCusts)
+        {
+            if (existingCpnCusts.Add($"{cc.CampaignCode}|{cc.CustomerCode}"))
+                db.CpnCampaignCustomers.Add(cc);
+        }
+
+        // Phiếu khảo sát CSAT tổng hợp (Surveys -> nuôi KPI CSAT Dashboard)
+        var existingSurveyCodes = (await db.Surveys.Select(x => x.Code).ToListAsync()).ToHashSet();
+        var demoSurveys = new[]
+        {
+            new SurveyResponse { Code = "CSAT261201", TicketId = 1, CustomerName = "Cửa hàng Minh Anh", CustomerPhone = "0901234567", Score = 5, Comment = "Xử lý lỗi hóa đơn PDF rất nhanh chóng.", CreatedAt = now.AddDays(-3), RespondedAt = now.AddDays(-3).AddHours(2) },
+            new SurveyResponse { Code = "CSAT261202", TicketId = 2, CustomerName = "Công ty ABC", CustomerPhone = "0912345678", Score = 4, Comment = "Thái độ phục vụ tốt, cập nhật tiến độ rõ ràng.", CreatedAt = now.AddDays(-2), RespondedAt = now.AddDays(-2).AddHours(3) },
+            new SurveyResponse { Code = "CSAT261203", TicketId = 3, CustomerName = "Đại lý Phương Nam", CustomerPhone = "0934567890", Score = 5, Comment = "Báo giá chi tiết, chuyên viên tư vấn chuyên nghiệp.", CreatedAt = now.AddDays(-2), RespondedAt = now.AddDays(-1) },
+            new SurveyResponse { Code = "CSAT261204", TicketId = 4, CustomerName = "Công ty TNHH Thương mại Hoàng Gia", CustomerPhone = "0903456789", Score = 5, Comment = "Rất hài lòng với quy trình chăm sóc đa kênh.", CreatedAt = now.AddDays(-1), RespondedAt = now.AddHours(-10) },
+            new SurveyResponse { Code = "CSAT261205", TicketId = 5, CustomerName = "Chuỗi Nhà thuốc An Khang Phát", CustomerPhone = "0914567890", Score = 4, Comment = "Hỗ trợ kỹ thuật tận tình ngoài giờ hành chính.", CreatedAt = now.AddHours(-16), RespondedAt = now.AddHours(-6) },
+            new SurveyResponse { Code = "CSAT261206", TicketId = 6, CustomerName = "Công ty CP Công nghệ Tân Tiến", CustomerPhone = "0962334455", Score = 0, Comment = null, CreatedAt = now.AddHours(-2), RespondedAt = null },
+        };
+        foreach (var sv in demoSurveys)
+        {
+            if (existingSurveyCodes.Add(sv.Code))
+                db.Surveys.Add(sv);
+        }
+
+        // Mẫu khảo sát (St_SurveyForm -> tổng 6 mẫu)
+        var existingFormCodes = (await db.StSurveyForms.Select(x => x.FrmSurveyCode).ToListAsync()).ToHashSet();
+        var extraForms = new[]
+        {
+            new StSurveyForm { FrmSurveyCode = "FRM_CSAT_ZALO", OrgID = "ORG_DEFAULT", FrmSurveyName = "Mẫu khảo sát nhanh qua Zalo ZNS", FrmSurveyDesc = "Đánh giá 1 chạm sau khi hoàn tất tư vấn Zalo OA", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new StSurveyForm { FrmSurveyCode = "FRM_NPS_Q4", OrgID = "ORG_DEFAULT", FrmSurveyName = "Khảo sát chỉ số NPS khách hàng doanh nghiệp", FrmSurveyDesc = "Thang điểm 0-10 đo lường mức độ sẵn sàng giới thiệu", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new StSurveyForm { FrmSurveyCode = "FRM_ONBOARDING", OrgID = "ORG_DEFAULT", FrmSurveyName = "Đánh giá chất lượng triển khai ban đầu", FrmSurveyDesc = "Áp dụng cho khách hàng mới sau 14 ngày sử dụng", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+            new StSurveyForm { FrmSurveyCode = "FRM_WARRANTY", OrgID = "ORG_DEFAULT", FrmSurveyName = "Khảo sát hài lòng dịch vụ bảo hành", FrmSurveyDesc = "Đo thời gian xử lý và chất lượng linh kiện thay thế", FlagActive = "1", CreateDTimeUTC = nowStr, CreateBy = "system", LUDTimeUTC = nowStr, LUBy = "system", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+        };
+        foreach (var frm in extraForms)
+        {
+            if (existingFormCodes.Add(frm.FrmSurveyCode))
+                db.StSurveyForms.Add(frm);
+        }
+
+        // 6. Kho tri thức Knowledge Base (KB_Post -> tổng 12 bài viết chuẩn CSKH)
+        var existingKbIds = (await db.KbPosts.Select(x => x.PostId).ToListAsync()).ToHashSet();
+        var extraKb = new[]
+        {
+            new KbPost { PostId = "KB26120005", Title = "Quy trình lập biên bản điều chỉnh hóa đơn điện tử theo Nghị định 123", Summary = "Các bước xử lý khi hóa đơn đã phát hành bị sai tên công ty, địa chỉ hoặc mã số thuế.", Content = "1. Xác định trạng thái hóa đơn trên cổng CQT.\n2. Lập biên bản thỏa thuận 04/SS-HĐĐT có chữ ký số hai bên.\n3. Phát hành hóa đơn điều chỉnh hoặc thay thế và gửi lại khách hàng.", CategoryCode = "HOA_DON", IsPublished = true, ViewCount = 415, CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-14) },
+            new KbPost { PostId = "KB26120006", Title = "Cấu hình cam kết SLA theo hạng khách hàng VIP và Tiêu chuẩn", Summary = "Hướng dẫn thiết lập thời gian phản hồi đầu và thời gian giải quyết tối đa cho từng loại phiếu.", Content = "SLA Hạng A (VIP): Phản hồi đầu 15-30 phút, giải quyết trong 4 giờ.\nSLA Hạng B (Tiêu chuẩn): Phản hồi đầu 2 giờ, giải quyết trong 24 giờ.\nHệ thống tự động gửi cảnh báo trước 30 phút khi sắp chạm ngưỡng.", CategoryCode = "CHUNG", IsPublished = true, ViewCount = 289, CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-11) },
+            new KbPost { PostId = "KB26120007", Title = "Khắc phục lỗi không nghe được âm thanh hoặc mất kết nối tổng đài WebRTC", Summary = "Kiểm tra quyền micro trình duyệt, cổng tường lửa WSS/UDP và thiết bị tai nghe.", Content = "Bước 1: Kiểm tra biểu tượng ổ khóa trên trình duyệt và cho phép quyền Microphone.\nBước 2: Đảm bảo cổng 443 (WSS) và dải RTP không bị chặn bởi VPN.\nBước 3: Đăng xuất và kết nối lại máy nhánh (Extension).", CategoryCode = "KY_THUAT", IsPublished = true, ViewCount = 196, CreatedBy = "minh@cskh.vn", CreatedDate = now.AddDays(-9) },
+            new KbPost { PostId = "KB26120008", Title = "Hướng dẫn đăng ký và duyệt mẫu tin nhắn Zalo ZNS chăm sóc khách hàng", Summary = "Quy chuẩn nội dung, tham số biến động và thời gian kiểm duyệt mẫu ZNS từ Zalo OA.", Content = "Mẫu tin ZNS cần nêu rõ tên thương hiệu, mục đích thông báo/CSAT và không chứa nội dung quảng cáo thuần túy khi gửi ở nhóm giao dịch.", CategoryCode = "CHINH_SACH", IsPublished = true, ViewCount = 264, CreatedBy = "lan@cskh.vn", CreatedDate = now.AddDays(-7) },
+            new KbPost { PostId = "KB26120009", Title = "Quy định tiếp nhận và phân cấp xử lý khiếu nại khẩn cấp", Summary = "Tiêu chí phân loại mức độ URGENT và thời hạn chuyển cấp lên Tổ Kỹ thuật / Ban Giám đốc.", Content = "Các sự cố ảnh hưởng trực tiếp đến xuất hóa đơn hàng loạt hoặc gián đoạn tổng đài trên 15 phút phải gắn nhãn URGENT và chuyển cấp ngay cho Kỹ thuật.", CategoryCode = "CHINH_SACH", IsPublished = true, ViewCount = 312, CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-6) },
+            new KbPost { PostId = "KB26120010", Title = "Tích hợp Webhook sự kiện eTicket và Hội thoại vào hệ thống ERP doanh nghiệp", Summary = "Đặc tả payload JSON, chữ ký HMAC-SHA256 và cơ chế retry tự động khi nhận lỗi 5xx.", Content = "Hệ thống gửi sự kiện TicketCreated, TicketStatusChanged, TicketSolved qua HTTP POST với header X-SkyCS-Signature.", CategoryCode = "KY_THUAT", IsPublished = true, ViewCount = 178, CreatedBy = "minh@cskh.vn", CreatedDate = now.AddDays(-4) },
+            new KbPost { PostId = "KB26120011", Title = "Thủ tục hoàn tiền và bù trừ công nợ khi hủy gói dịch vụ", Summary = "Hồ sơ cần chuẩn bị và thời gian hoàn tất đối soát kế toán trong 3-5 ngày làm việc.", Content = "Chuyên viên CSKH tiếp nhận phiếu BILLING, kiểm tra ngày hiệu lực còn lại và chuyển bộ phận Kế toán duyệt chi.", CategoryCode = "CHINH_SACH", IsPublished = true, ViewCount = 153, CreatedBy = "lan@cskh.vn", CreatedDate = now.AddDays(-3) },
+            new KbPost { PostId = "KB26120012", Title = "Hướng dẫn tra cứu lịch sử chăm sóc Khách hàng 360° cho chuyên viên mới", Summary = "Cách đọc dòng thời gian hợp nhất gồm cuộc gọi, hội thoại Zalo, phiếu hỗ trợ và điểm CSAT.", Content = "Tại màn hình Khách hàng 360°, chọn một hồ sơ bất kỳ để xem toàn bộ eTicket, nhật ký cuộc gọi và hội thoại liên quan theo thời gian thực.", CategoryCode = "CHUNG", IsPublished = true, ViewCount = 241, CreatedBy = "ha@cskh.vn", CreatedDate = now.AddDays(-2) },
+        };
+        foreach (var kb in extraKb)
+        {
+            if (existingKbIds.Add(kb.PostId))
+                db.KbPosts.Add(kb);
+        }
 
         await db.SaveChangesAsync();
     }

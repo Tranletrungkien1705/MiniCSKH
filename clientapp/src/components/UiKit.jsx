@@ -1,6 +1,10 @@
+/**
+ * UiKit.jsx — Thư viện thành phần UI nghiệp vụ dùng chung (Flash, StatusBadge, Modal, Pager, PopupPickerModal, PickerField).
+ */
 import React, { useEffect, useState } from 'react'
 import { lookups } from '../api'
 
+/** Thông báo trạng thái thao tác (Thành công / Lỗi) */
 export function Flash({ msg, onClose }) {
   if (!msg) return null
   return (

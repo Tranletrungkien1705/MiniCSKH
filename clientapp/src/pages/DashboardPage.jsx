@@ -1,10 +1,26 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * DashboardPage.jsx — Bảng điều hành Trung tâm Chăm sóc Khách hàng SkyCS 360°.
+ * Hiển thị các chỉ số KPI điều hành, biểu đồ cột khối lượng xử lý theo Chuyên viên,
+ * biểu đồ Donut phân bổ trạng thái SLA và hàng đợi eTicket ưu tiên trực tiếp.
+ */
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmtNum, LEGACY_STATUS } from '../api'
+import { api, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
+import {
+  EnterpriseBarChart,
+  EnterpriseDonutChart,
+  Icon,
+  SkeletonRows
+} from '../components/EnterprisePrimitives'
 import { StatusBadge } from '../components/UiKit'
 
+const PRIORITY_RANK = { URGENT: 0, HIGH: 1, NORMAL: 2, LOW: 3 }
+
+/**
+ * Trang tổng quan điều hành SkyCS Contact Center 360°.
+ */
 export default function DashboardPage() {
   const nav = useNavigate()
   const [data, setData] = useState(null)
@@ -20,7 +36,8 @@ export default function DashboardPage() {
       api.csat(),
       api.conversations({}),
       api.surveyForms({ page: 1, pageSize: 1 }),
-    ]).then(([et, dash, cust, cpn, call, csat, conv, frm]) => {
+      api.etickets({}),
+    ]).then(([et, dash, cust, cpn, call, csat, conv, frm, etList]) => {
       const ok = r => r.status === 'fulfilled' ? r.value : null
       setData({
         et: ok(et),
@@ -31,108 +48,253 @@ export default function DashboardPage() {
         csat: ok(csat),
         convTotal: ok(conv)?.total ?? 0,
         surveyFormsTotal: ok(frm)?.total ?? 0,
+        etickets: ok(etList)?.items ?? [],
       })
     }).catch(e => setErr(e.message))
   }, [])
 
   const et = data?.et
   const dash = data?.dash
-  const cards = [
-    { label: 'Tổng eTicket V20 (ET_Ticket)', val: et?.total, to: '/etickets', hint: `Đang mở ${et?.open ?? 0} · Đang xử lý ${et?.processing ?? 0}` },
-    { label: 'eTicket Quá hạn / Vi phạm SLA', val: (et?.overdue ?? 0) + (et?.slaBreached ?? 0), to: '/etickets', hint: 'Theo dõi SLA & Nhắc việc', danger: true },
-    { label: 'Phiếu hỗ trợ nhanh (Ticket)', val: dash?.open, to: '/etickets?tab=legacy', hint: `Quá hạn: ${dash?.overdue ?? 0} · Chưa gán: ${dash?.unassignedOpen ?? 0}` },
-    { label: 'Khách hàng 360° (Mst_Customer)', val: data?.customersTotal, to: '/customers', hint: 'Hồ sơ 360° · SĐT · Email · Liên hệ' },
-    { label: 'Chiến dịch CSKH (CpnCampaign)', val: data?.campaignsTotal, to: '/campaigns', hint: 'Gọi ra · Phân bổ · Khảo sát' },
-    { label: 'Mẫu Khảo sát & CSAT', val: data?.surveyFormsTotal, to: '/campaigns?tab=forms', hint: `Điểm TB CSAT: ${data?.csat?.avgScore ?? 0}/5 (${data?.csat?.responded ?? 0} lượt)` },
-    { label: 'Cuộc gọi hôm nay (CallLog)', val: data?.callStats?.todayTotal, to: '/calls', hint: `Nhỡ: ${data?.callStats?.missed ?? 0} · TB ${data?.callStats?.avgSeconds ?? 0}s` },
-    { label: 'Hội thoại đa kênh (Conversation)', val: data?.convTotal, to: '/calls?tab=conversations', hint: 'Chat · Pin · Gán PIC' },
-    { label: 'Danh mục & Phân hệ nghiệp vụ', val: CATALOG_REGISTRY.length, to: '/catalog/mst-ticket-type', hint: 'Phủ 100% Mst* / Sys* / ET_Meta* / Inos*' },
-    { label: 'Trung tâm Báo cáo (Rpt*)', val: REPORTS_CATALOG.length + 1, to: '/reports', hint: 'KPI/SLA · Cuộc gọi · Chiến dịch · CSV' },
+  const slaBreachTotal = (et?.overdue ?? 0) + (et?.slaBreached ?? 0)
+  const csatScore = data?.csat?.avgScore ?? 0
+
+  const kpiCards = [
+    {
+      label: 'Tổng phiếu eTicket',
+      val: et?.total ?? 0,
+      icon: 'ticket',
+      to: '/etickets',
+      hint: `Mở ${et?.open ?? 0} · Đang xử lý ${et?.processing ?? 0}`,
+      delta: `${et?.solved ?? 0} đã xong`,
+      deltaUp: true,
+    },
+    {
+      label: 'Cảnh báo vi phạm SLA',
+      val: slaBreachTotal,
+      icon: 'shield',
+      to: '/etickets',
+      hint: 'Phiếu quá hạn hoặc sắp đến hạn',
+      delta: slaBreachTotal > 0 ? 'Cần ưu tiên' : 'Đạt chuẩn',
+      deltaUp: slaBreachTotal === 0,
+      danger: slaBreachTotal > 0,
+    },
+    {
+      label: 'Khách hàng 360°',
+      val: data?.customersTotal ?? 0,
+      icon: 'users',
+      to: '/customers',
+      hint: 'Hồ sơ hợp nhất đa kênh',
+      delta: `${data?.convTotal ?? 0} hội thoại`,
+      deltaUp: true,
+    },
+    {
+      label: 'Cuộc gọi tổng đài hôm nay',
+      val: data?.callStats?.todayTotal ?? 0,
+      icon: 'phone',
+      to: '/calls',
+      hint: `Cuộc gọi nhỡ: ${data?.callStats?.missed ?? 0} · TB ${data?.callStats?.avgSeconds ?? 0}s`,
+      delta: (data?.callStats?.missed ?? 0) > 0 ? `${data?.callStats?.missed} nhỡ` : 'Ổn định',
+      deltaUp: (data?.callStats?.missed ?? 0) === 0,
+    },
+    {
+      label: 'Chiến dịch & Khảo sát CSAT',
+      val: data?.campaignsTotal ?? 0,
+      icon: 'megaphone',
+      to: '/campaigns',
+      hint: `${data?.surveyFormsTotal ?? 0} mẫu · ${data?.csat?.responded ?? 0} lượt đánh giá`,
+      delta: `CSAT ${csatScore}/5`,
+      deltaUp: csatScore >= 4 || csatScore === 0,
+    },
+    {
+      label: 'Phân hệ & Báo cáo CSKH',
+      val: CATALOG_REGISTRY.length + REPORTS_CATALOG.length + 1,
+      icon: 'chart',
+      to: '/reports',
+      hint: `${CATALOG_REGISTRY.length} danh mục · ${REPORTS_CATALOG.length + 1} báo cáo`,
+      delta: 'Sẵn sàng',
+      deltaUp: true,
+    },
   ]
 
-  const byAgent = dash?.byAgent || []
-  const maxAgent = Math.max(1, ...byAgent.map(a => a.open || 0))
-  const byEtStatus = Object.entries(et?.byStatus || {})
+  // Dữ liệu biểu đồ cột: Khối lượng eTicket theo Chuyên viên xử lý
+  const agentChartData = useMemo(() => {
+    const entries = Object.entries(et?.byAgent || {})
+    if (entries.length > 0) {
+      return entries
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 7)
+        .map(([label, value], idx) => ({
+          label,
+          value,
+          color: idx === 0 ? '#0f766e' : idx === 1 ? '#14b8a6' : '#0d9488'
+        }))
+    }
+    return (dash?.byAgent || []).slice(0, 7).map(a => ({
+      label: a.agent,
+      value: a.open || 0,
+      color: '#0f766e'
+    }))
+  }, [et, dash])
+
+  // Dữ liệu biểu đồ Donut: Phân bổ trạng thái & SLA eTicket
+  const slaDonutSlices = useMemo(() => {
+    const st = et?.byStatus || {}
+    const openCnt = (st.NEW || 0) + (st.OPEN || 0)
+    const procCnt = st.PROCESSING || 0
+    const waitCnt = (st.ONHOLD || 0) + (st.PENDING || 0)
+    const solvedCnt = st.SOLVED || 0
+    const closedCnt = st.CLOSED || 0
+    return [
+      { label: 'Mới / Đang mở', value: openCnt, color: '#0f766e' },
+      { label: 'Đang xử lý', value: procCnt, color: '#d97706' },
+      { label: 'Chờ khách hàng', value: waitCnt, color: '#0284c7' },
+      { label: 'Đã giải quyết', value: solvedCnt, color: '#059669' },
+      { label: 'Đã đóng', value: closedCnt, color: '#64748b' },
+    ]
+  }, [et])
+
+  // Hàng đợi SLA ưu tiên trực tiếp (phiếu chưa đóng, sắp xếp quá hạn & khẩn cấp lên đầu)
+  const priorityQueue = useMemo(() => {
+    const list = (data?.etickets || []).filter(
+      t => !['CLOSED', 'CANCEL'].includes(String(t.ticketStatus || '').toUpperCase())
+    )
+    return [...list]
+      .sort((a, b) => {
+        if (Boolean(a.flagOutOfDate) !== Boolean(b.flagOutOfDate)) return a.flagOutOfDate ? -1 : 1
+        const ra = PRIORITY_RANK[String(a.ticketPriority || '').toUpperCase()] ?? 9
+        const rb = PRIORITY_RANK[String(b.ticketPriority || '').toUpperCase()] ?? 9
+        if (ra !== rb) return ra - rb
+        return String(a.ticketDeadline || '9999').localeCompare(String(b.ticketDeadline || '9999'))
+      })
+      .slice(0, 8)
+  }, [data?.etickets])
 
   return (
     <div>
       <div className="card">
-        <div className="card-header">
+        <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>
-            <h2 className="card-title">Tổng quan Trung tâm CSKH Đa kênh (MiniCSKH — SkyCS React SPA)</h2>
+            <h2 className="card-title">Bảng điều hành Trung tâm CSKH Đa kênh</h2>
             <div className="muted" style={{ marginTop: 4 }}>
-              Kết nối trực tiếp 264 nhóm REST API (/api/v1/*) · 302 bảng nghiệp vụ SkyCS · Form đa dòng & Popup chọn Khách hàng / Nhân viên / SLA.
+              Giám sát thời gian thực phiếu hỗ trợ eTicket, cam kết SLA, tổng đài hợp nhất và chất lượng phục vụ CSAT.
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn sm" onClick={() => nav('/etickets')}>+ Tạo eTicket CSKH</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>+ Thêm Khách hàng</button>
-            <button type="button" className="btn ghost sm" onClick={() => nav('/campaigns')}>Chiến dịch & Khảo sát</button>
+            <button type="button" className="btn ghost sm" onClick={() => nav('/calls')}>Tổng đài & Hội thoại</button>
+            <button type="button" className="btn sm" onClick={() => nav('/etickets')}>+ Tiếp nhận eTicket</button>
           </div>
         </div>
-        {err && <div className="flash err">{err}</div>}
+        {err && <div className="flash err" style={{ marginTop: 12 }}>{err}</div>}
       </div>
 
       <div className="kpi-grid">
-        {cards.map((c, i) => (
+        {kpiCards.map((c, i) => (
           <div className="kpi" key={i} onClick={() => nav(c.to)}>
-            <div className="l">{c.label}</div>
-            <div className="v" style={c.danger && (c.val || 0) > 0 ? { color: 'var(--danger)' } : undefined}>
-              {data ? fmtNum(c.val ?? 0) : '…'}
+            <div className="kpi-top">
+              <span className="kpi-label">{c.label}</span>
+              <span className="kpi-icon"><Icon name={c.icon} size={16} /></span>
             </div>
-            <div className="s">{c.hint} →</div>
+            <div className="kpi-val" style={c.danger ? { color: 'var(--err)' } : undefined}>
+              {data ? fmtNum(c.val) : '…'}
+            </div>
+            <div className="kpi-sub">
+              <span>{c.hint}</span>
+              <span className={c.deltaUp ? 'delta-up' : 'delta-down'}>{c.delta}</span>
+            </div>
           </div>
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 16 }}>
+      <div className="charts-grid">
         <div className="card">
-          <div className="card-header"><h3 className="card-title">Phân bố eTicket V20 theo trạng thái</h3></div>
-          <table>
-            <thead><tr><th>Trạng thái</th><th className="right">Số lượng</th></tr></thead>
-            <tbody>
-              {byEtStatus.length === 0 && <tr><td colSpan={2} className="muted center">Đang tải...</td></tr>}
-              {byEtStatus.map(([st, cnt]) => (
-                <tr key={st}><td><StatusBadge value={st} /></td><td className="right"><b>{cnt}</b></td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="card-header">
+            <div>
+              <h3 className="card-title">Khối lượng eTicket theo Chuyên viên xử lý</h3>
+              <div className="muted">Phân bổ tải xử lý hiện tại trên toàn trung tâm CSKH</div>
+            </div>
+            <button type="button" className="btn ghost xs" onClick={() => nav('/reports')}>Xem báo cáo →</button>
+          </div>
+          {agentChartData.length === 0 ? (
+            <div className="muted center" style={{ padding: 36 }}>Đang tải biểu đồ tải xử lý...</div>
+          ) : (
+            <EnterpriseBarChart data={agentChartData} height={215} />
+          )}
         </div>
 
         <div className="card">
-          <div className="card-header"><h3 className="card-title">Tải xử lý theo Agent (Phiếu mở)</h3></div>
-          {byAgent.length === 0 && <div className="muted">Chưa có dữ liệu phân bổ.</div>}
-          {byAgent.map((a, idx) => (
-            <div className="bar-row" key={idx}>
-              <div className="lbl" title={a.agent}>{a.agent}</div>
-              <div className="track"><div className="fill" style={{ width: `${((a.open || 0) / maxAgent) * 100}%` }} /></div>
-              <div className="n">{a.open}</div>
+          <div className="card-header">
+            <div>
+              <h3 className="card-title">Phân bổ Trạng thái & SLA</h3>
+              <div className="muted">Tỷ trọng vòng đời phiếu hỗ trợ</div>
             </div>
-          ))}
-          {dash?.byStatus?.length > 0 && (
-            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {dash.byStatus.map((s, i) => (
-                <span key={i} className="pill">{LEGACY_STATUS[s.status] || s.status}: {s.count}</span>
-              ))}
-            </div>
-          )}
+            <span className="badge primary">SLA Live</span>
+          </div>
+          <EnterpriseDonutChart slices={slaDonutSlices} centerLabel="Phiếu eTicket" />
         </div>
       </div>
 
       <div className="card">
-        <div className="card-header"><h3 className="card-title">Luồng nghiệp vụ CSKH Đầu-Cuối (End-to-End)</h3></div>
+        <div className="card-header">
+          <div>
+            <h3 className="card-title">Hàng đợi Ưu tiên & Cảnh báo SLA trực tiếp</h3>
+            <div className="muted">Tự động xếp đầu các phiếu quá hạn SLA hoặc mức độ Khẩn cấp / Cao</div>
+          </div>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/etickets')}>Mở toàn bộ hàng đợi →</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã phiếu</th>
+                <th>Tiêu đề yêu cầu</th>
+                <th>Khách hàng</th>
+                <th>Ưu tiên</th>
+                <th>Chuyên viên</th>
+                <th>Hạn SLA</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!data && <SkeletonRows cols={7} rows={5} />}
+              {data && priorityQueue.length === 0 && (
+                <tr><td colSpan={7} className="center muted" style={{ padding: 20 }}>Không có phiếu đang chờ xử lý.</td></tr>
+              )}
+              {data && priorityQueue.map(t => (
+                <tr key={t.ticketID} className="clickable" onClick={() => nav(`/etickets?ticketId=${encodeURIComponent(t.ticketID)}`)}>
+                  <td className="mono"><b>{t.ticketID}</b></td>
+                  <td>
+                    <b>{t.ticketName}</b>
+                    {t.flagOutOfDate && <span className="badge danger" style={{ marginLeft: 6 }}>Quá hạn SLA</span>}
+                  </td>
+                  <td>{t.customerName || t.customerCodeSys}</td>
+                  <td><StatusBadge value={t.ticketPriority} /></td>
+                  <td>{t.agentName || t.agentCode || 'Chưa phân công'}</td>
+                  <td className="mono">{t.ticketDeadline || '—'}</td>
+                  <td><StatusBadge value={t.ticketStatus} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h3 className="card-title">Quy trình vận hành CSKH khép kín</h3>
+        </div>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>1. Khách hàng 360°</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>1. Hồ sơ Khách hàng 360°</button>
           <span className="muted">→</span>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/calls')}>2. Tổng đài & Hội thoại CTI</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/calls')}>2. Tiếp nhận Tổng đài & Hội thoại</button>
           <span className="muted">→</span>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/etickets')}>3. Tiếp nhận eTicket V20 & SLA</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/etickets')}>3. Xử lý eTicket & Giám sát SLA</button>
           <span className="muted">→</span>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/campaigns')}>4. Chiến dịch CSKH & Khảo sát</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/campaigns')}>4. Chiến dịch Chăm sóc & CSAT</button>
           <span className="muted">→</span>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/kb')}>5. Knowledge Base</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/kb')}>5. Kho tri thức chuẩn hóa</button>
           <span className="muted">→</span>
-          <button type="button" className="btn ghost sm" onClick={() => nav('/reports')}>6. Báo cáo KPI / SLA</button>
+          <button type="button" className="btn ghost sm" onClick={() => nav('/reports')}>6. Báo cáo Điều hành KPI</button>
         </div>
       </div>
     </div>

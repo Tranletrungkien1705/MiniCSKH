@@ -93,6 +93,7 @@ builder.Services.AddScoped<ICampaignCreditRptExtService, CampaignCreditRptExtSer
 builder.Services.AddScoped<ISoundImprvCatalogCallService, SoundImprvCatalogCallService>(); // cụm port 1:1 Wave 12: Mst_SLAWorkDay, Mst_SvImprvItem*, iGoss/OrgCall
 builder.Services.AddScoped<IWebhookOmniSendExtService, WebhookOmniSendExtService>(); // cụm port 1:1 Wave 12: WHCallSupplier, WHMailSupplier, ELTS KB_Post, OmniSendLog
 builder.Services.AddScoped<IPostmanUtilityService, PostmanUtilityService>(); // Final Polish: 6 nhóm endpoint tiện ích Postman cuối 2023.8A.SkyCS
+builder.Services.AddScoped<IAuthSessionService, AuthSessionService>(); // Tầng xác thực phiên & chuyển tổ chức (SOLID SRP/DIP)
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
@@ -113,7 +114,7 @@ builder.Services.AddSignalR();   // kênh signaling WebRTC (SDP/ICE) cho gọi t
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
-    await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), includeRichEnterpriseDemo: true);
 
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "minicskh");
