@@ -1,40 +1,283 @@
-const base = '/api/v1'
-async function req(path, opts = {}) {
-  const res = await fetch(base + path, {
-    headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-    ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined
+const BASE = '/api/v1'
+
+export function qs(params = {}) {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      sp.set(k, String(v).trim())
+    }
+  }
+  const s = sp.toString()
+  return s ? `?${s}` : ''
+}
+
+export async function apiFetch(path, opts = {}) {
+  const url = path.startsWith('/api/') || path.startsWith('/Mst') || path.startsWith('/Rpt') || path.startsWith('/Guest')
+    ? path
+    : BASE + path
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
   })
-  const text = await res.text(); const data = text ? JSON.parse(text) : null
-  if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`)
-  return { data, cache: res.headers.get('X-Cache') }
+  const text = await res.text()
+  let data = null
+  try { data = text ? JSON.parse(text) : null } catch { data = text }
+  if (!res.ok) {
+    const code = data?.errorCode ? `[${data.errorCode}] ` : ''
+    const msg = data?.error || data?.message || data?.title || (typeof data === 'string' && data) || `Lỗi HTTP ${res.status}`
+    throw new Error(code + msg)
+  }
+  return data
 }
+
+export function extractList(data) {
+  if (!data) return { items: [], total: 0, page: 1, pageSize: 20 }
+  if (Array.isArray(data)) return { items: data, total: data.length, page: 1, pageSize: data.length || 20 }
+  const items = data.items || data.Items || data.data || data.Data || data.rows || data.Rows || data.results || []
+  const arr = Array.isArray(items) ? items : []
+  const total = data.total ?? data.Total ?? data.totalCount ?? data.TotalCount ?? arr.length
+  const page = data.page ?? data.Page ?? 1
+  const pageSize = data.pageSize ?? data.PageSize ?? 20
+  return { items: arr, total, page, pageSize, raw: data }
+}
+
+export function downloadCsv(path, params = {}) {
+  const url = (path.startsWith('/api/') || path.startsWith('/Mst') || path.startsWith('/Rpt') ? path : BASE + path) + qs(params)
+  window.open(url, '_blank')
+}
+
+export function exportRowsToCsv(filename, rows) {
+  if (!rows || rows.length === 0) return
+  const keys = Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
+  const esc = v => {
+    const s = v === null || v === undefined ? '' : String(v)
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const lines = [keys.join(','), ...rows.map(r => keys.map(k => esc(r[k])).join(','))]
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename.endsWith('.csv') ? filename : filename + '.csv'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(a.href)
+}
+
+export function fmtNum(n) {
+  if (n === null || n === undefined || n === '') return '—'
+  const v = Number(n)
+  return Number.isNaN(v) ? String(n) : v.toLocaleString('vi-VN')
+}
+
+export function fmtDate(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('vi-VN')
+}
+
+export function fmtDateTime(s) {
+  if (!s) return '—'
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleString('vi-VN')
+}
+
+export function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+export function addDaysIso(days) {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export function deadlineStr(hours = 24) {
+  const d = new Date(Date.now() + hours * 3600 * 1000)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`
+}
+
+// Hằng số nghiệp vụ CSKH & eTicket V20
+export const ET_STATUSES = ['NEW', 'OPEN', 'PROCESSING', 'ONHOLD', 'PENDING', 'SOLVED', 'CLOSED', 'CANCEL']
+export const ET_PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT']
+export const ET_TYPES = [
+  { code: 'SUPPORT', name: 'Yêu cầu hỗ trợ' },
+  { code: 'COMPLAINT', name: 'Khiếu nại' },
+  { code: 'INCIDENT', name: 'Sự cố kỹ thuật' },
+  { code: 'BILLING', name: 'Hóa đơn / Thanh toán' },
+  { code: 'CONSULT', name: 'Tư vấn' },
+  { code: 'WARRANTY', name: 'Bảo hành' },
+]
+export const ET_CHANNELS = ['CALL', 'EMAIL', 'ZALO', 'FACEBOOK', 'CHAT', 'PORTAL', 'SMS', 'DIRECT']
+export const ET_SOURCES = ['HOTLINE', 'EMAIL', 'ZALO_OA', 'FANPAGE', 'WEB_PORTAL', 'AGENT']
+
+export const LEGACY_STATUS = ['Mới', 'Đang xử lý', 'Chờ khách', 'Đã giải quyết', 'Đã đóng', 'Đã hủy']
+export const LEGACY_PRIORITY = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp']
+export const LEGACY_CHANNELS = ['Web', 'Email', 'Zalo', 'Điện thoại', 'Facebook']
+
+// Lookups cho Popup Picker toàn hệ thống
+export const lookups = {
+  customers: (q = '') => apiFetch('/customers' + qs({ q, page: 1, pageSize: 100 })).then(extractList),
+  sysUsers: (q = '') => apiFetch('/sys-users' + qs({ userName: q, page: 1, pageSize: 100 })).then(extractList),
+  agents: () => apiFetch('/agents').then(extractList),
+  departments: (q = '') => apiFetch('/departments' + qs({ departmentName: q, page: 1, pageSize: 100 })).then(extractList),
+  slas: () => apiFetch('/mst-sla' + qs({ page: 1, pageSize: 100 })).then(extractList),
+  skySlas: () => apiFetch('/slas').then(extractList),
+  ticketTypes: (q = '') => apiFetch('/mst-ticket-type' + qs({ name: q, page: 1, pageSize: 100 })).then(extractList),
+  campaigns: (q = '') => apiFetch('/cpn-campaigns' + qs({ campaignName: q, page: 1, pageSize: 100 })).then(extractList),
+  surveyForms: (q = '') => apiFetch('/st-survey-form' + qs({ name: q, page: 1, pageSize: 100 })).then(extractList),
+  tags: (q = '') => apiFetch('/tags' + qs({ tagName: q, page: 1, pageSize: 100 })).then(extractList),
+  kbCategories: (q = '') => apiFetch('/kb-category' + qs({ name: q, page: 1, pageSize: 100 })).then(extractList),
+  provinces: (q = '') => apiFetch('/mst-province' + qs({ name: q, page: 1, pageSize: 100 })).then(extractList),
+  dealers: (q = '') => apiFetch('/mst-dealer' + qs({ name: q, page: 1, pageSize: 100 })).then(extractList),
+  etickets: (q = '') => apiFetch('/etickets' + qs({ TicketName: q })).then(extractList),
+}
+
+export const auth = {
+  me: () => apiFetch('/auth/me'),
+  orgs: () => apiFetch('/auth/orgs'),
+  login: (b) => apiFetch('/auth/login', { method: 'POST', body: b }),
+  logout: () => apiFetch('/auth/logout', { method: 'POST' }),
+  switchOrg: (orgApiKey) => apiFetch('/auth/switch-org', { method: 'POST', body: { orgApiKey } }),
+}
+
 export const api = {
-  dashboard: () => req('/dashboard'),
-  agents: () => req('/agents'),
-  categories: () => req('/categories'),
-  tickets: (status, agentId, priority, q) => req(`/tickets?${status != null ? `status=${status}&` : ''}${agentId ? `agentId=${agentId}&` : ''}${priority != null ? `priority=${priority}&` : ''}${q ? `q=${encodeURIComponent(q)}` : ''}`),
-  ticket: (id) => req(`/tickets/${id}`),
-  create: (b) => req('/tickets', { method: 'POST', body: b }),
-  setStatus: (id, status) => req(`/tickets/${id}/status`, { method: 'POST', body: { status } }),
-  setPriority: (id, priority) => req(`/tickets/${id}/priority`, { method: 'POST', body: { priority } }),
-  assign: (id, agentId) => req(`/tickets/${id}/assign`, { method: 'POST', body: { agentId } }),
-  comment: (id, b) => req(`/tickets/${id}/comments`, { method: 'POST', body: b }),
-  kb: (q) => req(`/kb${q ? `?q=${encodeURIComponent(q)}` : ''}`),
-  kbArticle: (id) => req(`/kb/${id}`),
-  calls: () => req('/calls'),
-  callStats: () => req('/call-stats'),
-  logCall: (b) => req('/calls', { method: 'POST', body: b }),
-  inboundCall: (b) => req('/calls/inbound', { method: 'POST', body: b }),
-  surveys: () => req('/surveys'),
-  csat: () => req('/csat'),
-  submitSurvey: (code, b) => req(`/survey/${code}/submit`, { method: 'POST', body: b }),
-  campaigns: () => req('/campaigns'),
-  createCampaign: (b) => req('/campaigns', { method: 'POST', body: b }),
-  runCampaign: (id) => req(`/campaigns/${id}/run`, { method: 'POST' })
+  // Dashboard & Legacy basic
+  dashboard: () => apiFetch('/dashboard'),
+  agents: () => apiFetch('/agents'),
+  categories: () => apiFetch('/categories'),
+
+  // Legacy Tickets
+  tickets: (f) => apiFetch('/tickets' + qs(f)).then(extractList),
+  ticketGet: (id) => apiFetch(`/tickets/${id}`),
+  ticketCreate: (b) => apiFetch('/tickets', { method: 'POST', body: b }),
+  ticketSetStatus: (id, status) => apiFetch(`/tickets/${id}/status`, { method: 'POST', body: { status } }),
+  ticketSetPriority: (id, priority) => apiFetch(`/tickets/${id}/priority`, { method: 'POST', body: { priority } }),
+  ticketAssign: (id, agentId) => apiFetch(`/tickets/${id}/assign`, { method: 'POST', body: { agentId } }),
+  ticketComment: (id, b) => apiFetch(`/tickets/${id}/comments`, { method: 'POST', body: b }),
+
+  // eTicket V20
+  etickets: (f) => apiFetch('/etickets' + qs(f)).then(extractList),
+  eticketSummary: () => apiFetch('/etickets/summary'),
+  eticketGet: (ticketId) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}`),
+  eticketCreate: (b) => apiFetch('/etickets', { method: 'POST', body: b }),
+  eticketUpdate: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}`, { method: 'PUT', body: b }),
+  eticketChangeStatus: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/status`, { method: 'PATCH', body: b }),
+  eticketCalcSla: (ticketId, slaid) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/calc-process-time`, { method: 'POST', body: slaid ? { slaid } : {} }),
+  eticketAddMsg: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/messages`, { method: 'POST', body: b }),
+  eticketPinMsg: (ticketId, msgId) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/messages/${msgId}/pin`, { method: 'POST' }),
+  eticketAddFollower: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/followers`, { method: 'POST', body: b }),
+  eticketDelFollower: (ticketId, followerId) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/followers/${followerId}`, { method: 'DELETE' }),
+  eticketAddAttach: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/attachments`, { method: 'POST', body: b }),
+  eticketDelAttach: (ticketId, fileId) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/attachments/${fileId}`, { method: 'DELETE' }),
+  eticketMerge: (ticketId, sourceTicketIDs) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/merge`, { method: 'POST', body: { sourceTicketIDs } }),
+  eticketSplit: (ticketId, messageIds, newTicketName) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/split`, { method: 'POST', body: { messageIds, newTicketName } }),
+  eticketDelete: (ticketId, force = false) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}` + qs({ force }), { method: 'DELETE' }),
+
+  // Customers 360° & Contacts
+  customers: (f) => apiFetch('/customers' + qs(f)).then(extractList),
+  customerGet: (code) => apiFetch(`/customers/${encodeURIComponent(code)}`),
+  customer360: (code) => apiFetch(`/customers/${encodeURIComponent(code)}/360`),
+  customerCreate: (b) => apiFetch('/customers', { method: 'POST', body: b }),
+  customerUpdate: (code, b) => apiFetch(`/customers/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
+  customerDelete: (code) => apiFetch(`/customers/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  customerImportJson: (items) => apiFetch('/mst-customer-excel/import', { method: 'POST', body: { items } }),
+  customerPhones: (f) => apiFetch('/mst-customer-phone' + qs(f)).then(extractList),
+  customerPhoneAdd: (b) => apiFetch('/mst-customer-phone', { method: 'POST', body: b }),
+  customerPhoneDel: (id) => apiFetch(`/mst-customer-phone/${id}`, { method: 'DELETE' }),
+  customerEmails: (f) => apiFetch('/mst-customer-email' + qs(f)).then(extractList),
+  customerEmailAdd: (b) => apiFetch('/mst-customer-email', { method: 'POST', body: b }),
+  customerEmailDel: (id) => apiFetch(`/mst-customer-email/${id}`, { method: 'DELETE' }),
+  customerContacts: (f) => apiFetch('/customer-contact' + qs(f)).then(extractList),
+  customerContactAdd: (b) => apiFetch('/customer-contact', { method: 'POST', body: b }),
+  customerContactDel: (id) => apiFetch(`/customer-contact/${id}`, { method: 'DELETE' }),
+
+  // Campaigns & Surveys & Zalo & Email
+  cpnCampaigns: (f) => apiFetch('/cpn-campaigns' + qs(f)).then(extractList),
+  cpnCampaignGet: (code) => apiFetch(`/cpn-campaigns/${encodeURIComponent(code)}`),
+  cpnCampaignCreate: (b) => apiFetch('/cpn-campaigns', { method: 'POST', body: b }),
+  cpnCampaignUpdate: (code, b) => apiFetch(`/cpn-campaigns/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
+  cpnCampaignDelete: (code) => apiFetch(`/cpn-campaigns/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  cpnCampaignAssign: (code, b) => apiFetch(`/cpn-campaigns/${encodeURIComponent(code)}/assign`, { method: 'POST', body: b }),
+  cpnCampaignSurvey: (code, custCode, b) => apiFetch(`/cpn-campaigns/${encodeURIComponent(code)}/customers/${encodeURIComponent(custCode)}/survey`, { method: 'POST', body: b }),
+
+  surveyTickets: (f) => apiFetch('/cpn-survey-tickets' + qs(f)).then(extractList),
+  surveyTicketGet: (code) => apiFetch(`/cpn-survey-tickets/${encodeURIComponent(code)}`),
+  surveyTicketCreate: (b) => apiFetch('/cpn-survey-tickets', { method: 'POST', body: b }),
+  surveyTicketUpdate: (code, b) => apiFetch(`/cpn-survey-tickets/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
+  surveyTicketApprove: (code) => apiFetch(`/cpn-survey-tickets/${encodeURIComponent(code)}/approve`, { method: 'POST' }),
+  surveyTicketRespond: (code, b) => apiFetch(`/cpn-survey-tickets/${encodeURIComponent(code)}/responses`, { method: 'POST', body: b }),
+  surveyTicketDelete: (code) => apiFetch(`/cpn-survey-tickets/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+
+  surveyForms: (f) => apiFetch('/st-survey-form' + qs(f)).then(extractList),
+  surveyFormCreate: (b) => apiFetch('/st-survey-form', { method: 'POST', body: b }),
+  surveyFormUpdate: (code, b) => apiFetch(`/st-survey-form/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
+  surveyFormDelete: (code) => apiFetch(`/st-survey-form/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  surveyFormEtConfigs: () => apiFetch('/config-survey-form-et').then(extractList),
+  surveyFormEtSet: (frmSurveyCode) => apiFetch('/config-survey-form-et', { method: 'POST', body: { frmSurveyCode } }),
+  callSurveys: (f) => apiFetch('/sv-call-survey' + qs(f)).then(extractList),
+  callSurveyCreate: (b) => apiFetch('/sv-call-survey', { method: 'POST', body: b }),
+  callSurveyRespond: (code, b) => apiFetch(`/sv-call-survey/${encodeURIComponent(code)}/respond`, { method: 'PUT', body: b }),
+  surveys: () => apiFetch('/surveys').then(extractList),
+  csat: () => apiFetch('/csat'),
+  submitCsat: (code, b) => apiFetch(`/survey/${encodeURIComponent(code)}/submit`, { method: 'POST', body: b }),
+
+  zaloCampaigns: (f) => apiFetch('/cpn-zalo-campaigns' + qs(f)).then(extractList),
+  zaloCampaignGet: (code) => apiFetch(`/cpn-zalo-campaigns/${encodeURIComponent(code)}`),
+  zaloCampaignCreate: (b) => apiFetch('/cpn-zalo-campaigns', { method: 'POST', body: b }),
+  zaloCampaignAddRecipient: (code, b) => apiFetch(`/cpn-zalo-campaigns/${encodeURIComponent(code)}/recipients`, { method: 'POST', body: b }),
+  zaloCampaignSend: (code) => apiFetch(`/cpn-zalo-campaigns/${encodeURIComponent(code)}/send`, { method: 'POST' }),
+  zaloCampaignDelete: (code) => apiFetch(`/cpn-zalo-campaigns/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+
+  emailBatches: (f) => apiFetch('/email-batch' + qs(f)).then(extractList),
+  emailBatchCreate: (b) => apiFetch('/email-batch', { method: 'POST', body: b }),
+  emailBatchSend: (code) => apiFetch(`/email-batch/${encodeURIComponent(code)}/send`, { method: 'POST' }),
+
+  // Calls, Queue, Conversations, Works, SLA
+  calls: (f) => apiFetch('/calls' + qs(f)).then(extractList),
+  callStats: () => apiFetch('/call-stats'),
+  logCall: (b) => apiFetch('/calls', { method: 'POST', body: b }),
+  inboundCall: (b) => apiFetch('/calls/inbound', { method: 'POST', body: b }),
+  callCalls: (f) => apiFetch('/call-call' + qs(f)).then(extractList),
+  ccQueues: (f) => apiFetch('/cc-queue' + qs(f)).then(extractList),
+  ccQueueCreate: (b) => apiFetch('/cc-queue', { method: 'POST', body: b }),
+
+  conversations: (f) => apiFetch('/conversations' + qs(f)).then(extractList),
+  conversationGet: (id) => apiFetch(`/conversations/${id}`),
+  conversationCreate: (b) => apiFetch('/conversations', { method: 'POST', body: b }),
+  conversationAddMsg: (id, b) => apiFetch(`/conversations/${id}/messages`, { method: 'POST', body: b }),
+  conversationPinMsg: (id, msgId) => apiFetch(`/conversations/${id}/messages/${msgId}/pin`, { method: 'POST' }),
+  conversationQuick: (id, b) => apiFetch(`/conversations/${id}/quick`, { method: 'PATCH', body: b }),
+  conversationMarkRead: (id) => apiFetch(`/conversations/${id}/read`, { method: 'POST' }),
+
+  works: (f) => apiFetch('/works' + qs(f)).then(extractList),
+  workCheckOverlap: (b) => apiFetch('/works/check-overlap', { method: 'POST', body: b }),
+  workCreate: (b) => apiFetch('/works', { method: 'POST', body: b }),
+  slas: () => apiFetch('/slas').then(extractList),
+  slaSave: (b) => apiFetch('/slas', { method: 'POST', body: b }),
+
+  // Knowledge Base
+  kbPosts: (f) => apiFetch('/kb-posts' + qs(f)).then(extractList),
+  kbPostGet: (postId) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}?countView=true`),
+  kbPostCreate: (b) => apiFetch('/kb-posts', { method: 'POST', body: b }),
+  kbPostUpdate: (postId, b) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}`, { method: 'PUT', body: b }),
+  kbPostTogglePublish: (postId) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}/publish`, { method: 'PATCH' }),
+  kbPostDelete: (postId) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}`, { method: 'DELETE' }),
+  kbLegacy: (q) => apiFetch('/kb' + qs({ q })).then(extractList),
+
+  // Reports
+  reportKpiSla: (f) => apiFetch('/reports/kpi-sla' + qs(f)),
+
+  // Generic CRUD for 210 catalog & report modules
+  list: (path, params) => apiFetch(path + qs(params)).then(extractList),
+  create: (path, body) => apiFetch(path, { method: 'POST', body }),
+  update: (path, key, body, opts = {}) => {
+    const url = opts.editNoKey ? path : `${path}/${encodeURIComponent(key)}`
+    return apiFetch(url, { method: opts.editMethod || 'PUT', body })
+  },
+  remove: (path, key) => apiFetch(`${path}/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  action: (path, key, act, body) => apiFetch(key ? `${path}/${encodeURIComponent(key)}/${act}` : `${path}/${act}`, { method: 'POST', body }),
 }
-export const fmtDateTime = (s) => s ? new Date(s).toLocaleString('vi-VN') : '—'
-export const STATUS = ['Mới', 'Đang xử lý', 'Chờ khách', 'Đã giải quyết', 'Đã đóng', 'Đã hủy']
-export const STATUS_CSS = ['info', 'primary', 'warning', 'success', 'dark', 'secondary']
-export const PRIORITY = ['Thấp', 'Bình thường', 'Cao', 'Khẩn cấp']
-export const PRIORITY_CSS = ['secondary', 'info', 'warning', 'danger']
-export const CHANNELS = ['Web', 'Email', 'Zalo', 'Điện thoại', 'Facebook']

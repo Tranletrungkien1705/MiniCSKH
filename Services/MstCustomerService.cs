@@ -40,7 +40,7 @@ public interface IMstCustomerService
 public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
 {
     private static string MauLike(string q) =>
-        "%" + q.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+        "%" + q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
     [GeneratedRegex(@"^(\+?\d{8,15}|0\d{8,12})$")]
     private static partial Regex PhoneRegex();
@@ -72,12 +72,12 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         if (!string.IsNullOrWhiteSpace(customerCode))
         {
             var m = MauLike(customerCode);
-            query = query.Where(x => EF.Functions.Like(x.CustomerCode, m));
+            query = query.Where(x => EF.Functions.Like(x.CustomerCode, m, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(phone))
         {
             var m = MauLike(phone);
-            query = query.Where(x => EF.Functions.Like(x.Phone ?? "", m));
+            query = query.Where(x => EF.Functions.Like(x.Phone ?? "", m, "\\"));
         }
         if (status.HasValue)
             query = query.Where(x => x.Status == status.Value);
@@ -85,10 +85,10 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         {
             var m = MauLike(q);
             query = query.Where(x =>
-                EF.Functions.Like(x.CustomerCode, m) ||
-                EF.Functions.Like(x.CustomerName, m) ||
-                EF.Functions.Like(x.Phone ?? "", m) ||
-                EF.Functions.Like(x.Email ?? "", m));
+                EF.Functions.Like(x.CustomerCode, m, "\\") ||
+                EF.Functions.Like(x.CustomerName, m, "\\") ||
+                EF.Functions.Like(x.Phone ?? "", m, "\\") ||
+                EF.Functions.Like(x.Email ?? "", m, "\\"));
         }
 
         var total = await query.CountAsync();

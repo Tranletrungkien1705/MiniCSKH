@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from 'react'
+import { api, exportRowsToCsv, fmtDateTime } from '../api'
+import { Flash, Modal, Pager, PickerField } from '../components/UiKit'
+
+export default function KbCenterPage() {
+  const [rows, setRows] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [q, setQ] = useState('')
+  const [viewPost, setViewPost] = useState(null)
+  const [editPost, setEditPost] = useState(null)
+  const [msg, setMsg] = useState(null)
+
+  const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
+
+  const load = async (p = page) => {
+    try {
+      const r = await api.kbPosts({ q, page: p, pageSize: 15 })
+      setRows(r.items); setTotal(r.total)
+    } catch (e) { flash(false, e.message) }
+  }
+  useEffect(() => { load(page) }, [page])
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div>
+          <h2 className="card-title">Trung tâm Tri thức CSKH (KB_Post)</h2>
+          <div className="muted">Quản lý bài viết hướng dẫn, chính sách, tra cứu nhanh khi xử lý eTicket</div>
+        </div>
+        <div className="row">
+          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('kb-posts.csv', rows)}>Xuất CSV</button>
+          <button type="button" className="btn sm" onClick={() => setEditPost({ mode: 'create', row: { postId: `KB${Date.now().toString().slice(-6)}`, title: '', categoryCode: 'CHUNG', summary: '', content: '', isPublished: true } })}>+ Tạo bài viết</button>
+        </div>
+      </div>
+      <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      <div className="filter-bar">
+        <div className="f-item" style={{ minWidth: 260 }}>
+          <label>Từ khóa</label>
+          <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load(1)} placeholder="Tìm tiêu đề, nội dung..." />
+        </div>
+        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1) }}>Tìm kiếm</button>
+      </div>
+
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Mã bài</th><th>Tiêu đề</th><th>Danh mục</th><th>Lượt xem</th><th>Xuất bản</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
+          <tbody>
+            {rows.map(p => (
+              <tr key={p.postId} className="clickable" onClick={() => api.kbPostGet(p.postId).then(setViewPost)}>
+                <td className="mono"><b>{p.postId}</b></td>
+                <td><b>{p.title}</b><div className="muted" style={{ fontSize: 12 }}>{p.summary || ''}</div></td>
+                <td><span className="pill">{p.categoryCode}</span></td>
+                <td>{p.viewCount}</td>
+                <td>{p.isPublished ? <span className="badge success">Đã xuất bản</span> : <span className="badge warning">Nháp</span>}</td>
+                <td>{fmtDateTime(p.modifiedDate || p.createdDate)}</td>
+                <td>
+                  <div className="row">
+                    <button type="button" className="btn ghost xs" onClick={async e => {
+                      e.stopPropagation(); await api.kbPostTogglePublish(p.postId); load(page)
+                    }}>{p.isPublished ? 'Ẩn' : 'Xuất bản'}</button>
+                    <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setEditPost({ mode: 'edit', row: p }) }}>Sửa</button>
+                    <button type="button" className="btn danger xs" onClick={async e => {
+                      e.stopPropagation(); if (!window.confirm(`Xóa bài viết ${p.postId}?`)) return
+                      await api.kbPostDelete(p.postId); flash(true, 'Đã xóa bài viết.'); load(page)
+                    }}>Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+
+      {viewPost && (
+        <Modal title={viewPost.title} size="wide" onClose={() => setViewPost(null)}>
+          <div className="muted" style={{ marginBottom: 8 }}>Mã: {viewPost.postId} · Danh mục: {viewPost.categoryCode} · Lượt xem: {viewPost.viewCount}</div>
+          {viewPost.summary && <div className="card" style={{ background: '#f8fafc' }}>{viewPost.summary}</div>}
+          <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{viewPost.content}</div>
+        </Modal>
+      )}
+
+      {editPost && (
+        <KbEditModal
+          mode={editPost.mode}
+          initial={editPost.row}
+          onClose={() => setEditPost(null)}
+          onSaved={() => { setEditPost(null); flash(true, 'Đã lưu bài viết KB.'); load(page) }}
+        />
+      )}
+    </div>
+  )
+}
+
+function KbEditModal({ mode, initial, onClose, onSaved }) {
+  const [f, setF] = useState({ ...initial })
+  const [err, setErr] = useState('')
+  const submit = async (e) => {
+    e.preventDefault()
+    try {
+      if (mode === 'create') await api.kbPostCreate(f)
+      else await api.kbPostUpdate(f.postId, f)
+      onSaved()
+    } catch (ex) { setErr(ex.message) }
+  }
+  return (
+    <Modal title={mode === 'create' ? 'Tạo bài viết KB' : `Sửa bài viết ${f.postId}`} size="wide" onClose={onClose} footer={
+      <>
+        <button type="button" className="btn gray" onClick={onClose}>Hủy</button>
+        <button type="submit" form="kb-form" className="btn">Lưu bài viết</button>
+      </>
+    }>
+      <form id="kb-form" onSubmit={submit}>
+        {err && <Flash msg={{ ok: false, text: err }} />}
+        <div className="form-grid">
+          <div><label>Mã bài viết *</label><input value={f.postId} readOnly={mode === 'edit'} onChange={e => setF({ ...f, postId: e.target.value })} required /></div>
+          <PickerField label="Danh mục KB" type="kbCategory" value={f.categoryCode} onChange={v => setF({ ...f, categoryCode: v })} />
+          <div style={{ gridColumn: '1 / -1' }}><label>Tiêu đề *</label><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required /></div>
+          <div style={{ gridColumn: '1 / -1' }}><label>Tóm tắt</label><input value={f.summary || ''} onChange={e => setF({ ...f, summary: e.target.value })} /></div>
+          <div style={{ gridColumn: '1 / -1' }}><label>Nội dung chi tiết *</label><textarea rows={6} value={f.content} onChange={e => setF({ ...f, content: e.target.value })} required /></div>
+        </div>
+      </form>
+    </Modal>
+  )
+}
