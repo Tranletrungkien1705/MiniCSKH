@@ -241,6 +241,7 @@ export const api = {
   callStats: () => apiFetch('/call-stats'),
   logCall: (b) => apiFetch('/calls', { method: 'POST', body: b }),
   inboundCall: (b) => apiFetch('/calls/inbound', { method: 'POST', body: b }),
+  ctiInboundCall: (b) => apiFetch('/cti/inbound-call', { method: 'POST', body: b }),
   callCalls: (f) => apiFetch('/call-call' + qs(f)).then(extractList),
   ccQueues: (f) => apiFetch('/cc-queue' + qs(f)).then(extractList),
   ccQueueCreate: (b) => apiFetch('/cc-queue', { method: 'POST', body: b }),

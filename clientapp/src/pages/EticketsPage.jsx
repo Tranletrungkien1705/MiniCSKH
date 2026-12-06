@@ -34,6 +34,12 @@ export default function EticketsPage({ currentUser }) {
   const [sp] = useSearchParams()
   const [tab, setTab] = useState(sp.get('tab') === 'legacy' ? 'legacy' : 'v20')
   const initialTicketId = sp.get('ticketId')
+  const initialLegacyId = sp.get('legacyId') ? Number(sp.get('legacyId')) : null
+  const initialQuery = sp.get('q') || ''
+
+  useEffect(() => {
+    setTab(sp.get('tab') === 'legacy' ? 'legacy' : 'v20')
+  }, [sp])
 
   return (
     <div>
@@ -45,7 +51,9 @@ export default function EticketsPage({ currentUser }) {
           Phiếu hỗ trợ nhanh
         </button>
       </div>
-      {tab === 'v20' ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} /> : <LegacyTicketsPanel />}
+      {tab === 'v20'
+        ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} />
+        : <LegacyTicketsPanel initialLegacyId={initialLegacyId} initialQuery={initialQuery} />}
     </div>
   )
 }
@@ -627,13 +635,21 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
   )
 }
 
-function LegacyTicketsPanel() {
+function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
   const [rows, setRows] = useState([])
   const [status, setStatus] = useState('')
-  const [q, setQ] = useState('')
-  const [openId, setOpenId] = useState(null)
+  const [q, setQ] = useState(initialQuery)
+  const [openId, setOpenId] = useState(initialLegacyId)
   const [showCreate, setShowCreate] = useState(false)
   const [msg, setMsg] = useState(null)
+
+  useEffect(() => {
+    if (initialLegacyId) setOpenId(initialLegacyId)
+  }, [initialLegacyId])
+
+  useEffect(() => {
+    if (initialQuery) setQ(initialQuery)
+  }, [initialQuery])
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
   const load = async () => {
@@ -642,7 +658,7 @@ function LegacyTicketsPanel() {
       setRows(r.items)
     } catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load() }, [status])
+  useEffect(() => { load() }, [status, initialQuery])
 
   return (
     <div className="card">

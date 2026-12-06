@@ -1,23 +1,32 @@
 /**
- * CallsConversationsPage.jsx — Quản lý Tổng đài, Nhật ký Cuộc gọi, CTI Screen-pop, Hội thoại đa kênh và Công việc SLA.
+ * CallsConversationsPage.jsx — Quản lý Tổng đài, Nhật ký Cuộc gọi, CTI Screen-pop -> Auto-Ticket, Hội thoại đa kênh và Công việc SLA.
  */
 import React, { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, PickerField, StatusBadge } from '../components/UiKit'
 
 /** Trang điều phối Tổng đài & Hội thoại đa kênh */
 export default function CallsConversationsPage() {
   const [sp] = useSearchParams()
+  const nav = useNavigate()
   const initTab = sp.get('tab') || 'calls'
   const [tab, setTab] = useState(['calls', 'conversations', 'works'].includes(initTab) ? initTab : 'calls')
 
+  useEffect(() => {
+    const t = sp.get('tab')
+    if (t && ['calls', 'conversations', 'works'].includes(t)) setTab(t)
+  }, [sp])
+
   return (
     <div>
-      <div className="tabs">
-        <button type="button" className={`tab-btn ${tab === 'calls' ? 'active' : ''}`} onClick={() => setTab('calls')}>Tổng đài, Cuộc gọi & CTI Screen-pop</button>
-        <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh</button>
-        <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc & SLA</button>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+        <div className="tabs" style={{ marginBottom: 0 }}>
+          <button type="button" className={`tab-btn ${tab === 'calls' ? 'active' : ''}`} onClick={() => setTab('calls')}>Tổng đài, Cuộc gọi & CTI Screen-pop</button>
+          <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh</button>
+          <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc & SLA</button>
+        </div>
+        <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>Mở Phòng họp Video & Chat WebRTC →</button>
       </div>
       {tab === 'calls' && <CallsPanel />}
       {tab === 'conversations' && <ConversationsPanel />}
@@ -27,15 +36,19 @@ export default function CallsConversationsPage() {
 }
 
 function CallsPanel() {
+  const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [callCalls, setCallCalls] = useState([])
   const [stats, setStats] = useState(null)
   const [pop, setPop] = useState(null)
+  const [cust360, setCust360] = useState(null)
   const [ctiPhone, setCtiPhone] = useState('0901234567')
+  const [ctiName, setCtiName] = useState('')
+  const [ctiBusy, setCtiBusy] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const [msg, setMsg] = useState(null)
 
-  const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
+  const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 5000) }
   const load = () => {
     api.calls({}).then(r => setRows(r.items)).catch(() => {})
     api.callStats().then(setStats).catch(() => {})
@@ -43,51 +56,173 @@ function CallsPanel() {
   }
   useEffect(() => { load() }, [])
 
-  const triggerInbound = async () => {
-    if (!ctiPhone.trim()) return
+  const triggerInbound = async (e) => {
+    e?.preventDefault()
+    const phone = ctiPhone.trim()
+    if (!phone) {
+      flash(false, 'Vui lòng nhập hoặc chọn số điện thoại khách hàng gọi đến.')
+      return
+    }
+    setCtiBusy(true)
+    setCust360(null)
     try {
-      const r = await api.inboundCall({ phone: ctiPhone.trim() })
+      const r = await api.ctiInboundCall({ phone, name: ctiName.trim() || undefined })
       setPop(r)
-      flash(true, `CTI Screen-pop: ${r.customerName} — Ticket ${r.ticketCode}`)
+      flash(true, `CTI Screen-pop: ${r.customerName} — ${r.ticketIsNew ? 'Tự động tạo Ticket mới' : 'Nối vào Ticket đang mở'} ${r.ticketCode}`)
       load()
-    } catch (e) { flash(false, e.message) }
+
+      // Tra cứu thêm hồ sơ Khách hàng 360° theo SĐT nếu có trong MstCustomer
+      try {
+        const custRes = await api.customers({ phone, page: 1, pageSize: 5 })
+        const matched = (custRes.items || [])[0]
+        if (matched?.customerCode) {
+          const detail360 = await api.customer360(matched.customerCode)
+          setCust360(detail360)
+        }
+      } catch {}
+    } catch (ex) {
+      flash(false, ex.message)
+    } finally {
+      setCtiBusy(false)
+    }
   }
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <div>
-          <h2 className="card-title">Lịch sử Cuộc gọi Tổng đài & CTI Screen-pop</h2>
-          <div className="muted">Giả lập cuộc gọi đến tự động nhận diện khách & nối/tạo ticket · Ghi log cuộc gọi</div>
-        </div>
-        <div className="row">
-          <input style={{ width: 150 }} value={ctiPhone} onChange={e => setCtiPhone(e.target.value)} placeholder="SĐT gọi đến..." />
-          <button type="button" className="btn success sm" onClick={triggerInbound}>Cuộc gọi đến (CTI)</button>
-          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('cuoc-goi.csv', rows)}>Xuất CSV</button>
-          <button type="button" className="btn sm" onClick={() => setShowLog(true)}>+ Ghi cuộc gọi</button>
-        </div>
-      </div>
-      <Flash msg={msg} onClose={() => setMsg(null)} />
-
-      {pop && (
-        <div className="card" style={{ borderLeft: '4px solid var(--primary)', background: '#faf5ff' }}>
-          <div className="row">
-            <b>Screen-pop CTI: {pop.customerName}</b>
-            <span className="pill">{pop.ticketIsNew ? 'Tạo ticket mới' : 'Nối vào ticket mở'}: {pop.ticketCode}</span>
-            <div className="sp" />
-            <button type="button" className="btn gray xs" onClick={() => setPop(null)}>Đóng</button>
+    <>
+      <div className="cti-hero">
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+          <div>
+            <h2 className="card-title" style={{ color: 'var(--brand)' }}>
+              Tiếp nhận Cuộc gọi Tổng đài (CTI Screen-Pop → Tự động tạo Ticket)
+            </h2>
+            <div className="muted">
+              Nhập hoặc chọn SĐT khách hàng gọi đến → hệ thống nhận diện hồ sơ 360° và tự động tạo phiếu hỗ trợ / nối phiếu đang mở.
+            </div>
           </div>
-          <div className="muted" style={{ marginTop: 4 }}>Lịch sử phiếu: {pop.historyCount}</div>
+          <span className="badge primary">CTI Auto-Ticket</span>
         </div>
-      )}
 
-      {stats && (
-        <div className="kpi-grid">
-          <div className="kpi"><div className="l">Cuộc gọi hôm nay</div><div className="v">{stats.todayTotal}</div></div>
-          <div className="kpi"><div className="l">Cuộc gọi nhỡ</div><div className="v" style={{ color: 'var(--danger)' }}>{stats.missed}</div></div>
-          <div className="kpi"><div className="l">Thời lượng trung bình</div><div className="v">{stats.avgSeconds}s</div></div>
+        <form onSubmit={triggerInbound} className="form-grid" style={{ alignItems: 'end' }}>
+          <PickerField
+            label="Số điện thoại khách hàng *"
+            type="customer"
+            name="ctiPhone"
+            value={ctiPhone}
+            onChange={setCtiPhone}
+            onPickRow={r => {
+              setCtiPhone(r.phone || '')
+              setCtiName(r.customerName || '')
+            }}
+            placeholder="Nhập SĐT hoặc bấm Chọn..."
+            required
+          />
+          <div>
+            <label htmlFor="cti-customer-name">Tên khách hàng (tùy chọn)</label>
+            <input
+              id="cti-customer-name"
+              value={ctiName}
+              onChange={e => setCtiName(e.target.value)}
+              placeholder="Tự nhận diện nếu KH đã có lịch sử..."
+            />
+          </div>
+          <div className="row">
+            <button type="submit" id="cti-inbound-btn" className="btn success" disabled={ctiBusy}>
+              {ctiBusy ? 'Đang tiếp nhận...' : 'Nhận cuộc gọi & Tự tạo Ticket'}
+            </button>
+          </div>
+        </form>
+
+        <Flash msg={msg} onClose={() => setMsg(null)} />
+
+        {pop && (
+          <div className="cti-result" data-testid="cti-screenpop-result">
+            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+              <div className="row">
+                <b style={{ fontSize: 15 }}>Screen-pop CTI: {pop.customerName}</b>
+                <span className={`badge ${pop.ticketIsNew ? 'success' : 'info'}`}>
+                  {pop.ticketIsNew ? 'Tự tạo phiếu từ cuộc gọi' : 'Nối vào ticket đang mở'}
+                </span>
+                <span className="badge primary mono" data-testid="cti-ticket-code">{pop.ticketCode}</span>
+                <span className="pill mono">Call #{pop.callId}</span>
+              </div>
+              <div className="row">
+                <button
+                  type="button"
+                  id="cti-open-ticket-btn"
+                  className="btn sm"
+                  onClick={() => nav(`/etickets?tab=legacy&legacyId=${pop.ticketId}&q=${encodeURIComponent(pop.ticketCode)}`)}
+                >
+                  Mở Ticket {pop.ticketCode} trong #/etickets →
+                </button>
+                <button type="button" className="btn gray xs" onClick={() => setPop(null)}>Đóng</button>
+              </div>
+            </div>
+
+            <div className="dl" style={{ marginBottom: cust360 || (pop.openTickets?.length > 0) ? 12 : 0 }}>
+              <div className="dl-item">
+                <span className="k">Mã Ticket tự động</span>
+                <span className="v mono">{pop.ticketCode} (#{pop.ticketId})</span>
+              </div>
+              <div className="dl-item">
+                <span className="k">Lịch sử phiếu theo SĐT</span>
+                <span className="v">{pop.historyCount} phiếu trước đó · {(pop.openTickets || []).length} phiếu đang mở</span>
+              </div>
+              {cust360?.customer && (
+                <>
+                  <div className="dl-item">
+                    <span className="k">Hồ sơ Khách hàng 360°</span>
+                    <span className="v">{cust360.customer.customerCode} — {cust360.customer.customerName}</span>
+                  </div>
+                  <div className="dl-item">
+                    <span className="k">Tương tác 360°</span>
+                    <span className="v">
+                      {(cust360.etTickets || []).length} eTicket · {(cust360.tickets || []).length} Phiếu · {(cust360.calls || []).length} Cuộc gọi · {(cust360.conversations || []).length} Hội thoại
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {pop.openTickets && pop.openTickets.length > 0 && (
+              <div>
+                <div className="muted" style={{ fontWeight: 600, marginBottom: 6 }}>Phiếu đang mở của khách hàng:</div>
+                <div className="row">
+                  {pop.openTickets.map(ot => (
+                    <button
+                      key={ot.id}
+                      type="button"
+                      className="btn ghost xs"
+                      onClick={() => nav(`/etickets?tab=legacy&legacyId=${ot.id}&q=${encodeURIComponent(ot.code)}`)}
+                    >
+                      <span className="mono">{ot.code}</span> · {ot.subject} ({ot.status})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Lịch sử Cuộc gọi Tổng đài</h2>
+            <div className="muted">Nhật ký cuộc gọi Inbound/Outbound & Ghi log cuộc gọi thủ công</div>
+          </div>
+          <div className="row">
+            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('cuoc-goi.csv', rows)}>Xuất CSV</button>
+            <button type="button" className="btn sm" onClick={() => setShowLog(true)}>+ Ghi cuộc gọi</button>
+          </div>
         </div>
-      )}
+
+        {stats && (
+          <div className="kpi-grid">
+            <div className="kpi"><div className="l">Cuộc gọi hôm nay</div><div className="v">{stats.todayTotal}</div></div>
+            <div className="kpi"><div className="l">Cuộc gọi nhỡ</div><div className="v" style={{ color: 'var(--danger)' }}>{stats.missed}</div></div>
+            <div className="kpi"><div className="l">Thời lượng trung bình</div><div className="v">{stats.avgSeconds}s</div></div>
+          </div>
+        )}
 
       <div className="table-wrap" style={{ marginBottom: 16 }}>
         <table>
@@ -125,7 +260,8 @@ function CallsPanel() {
       )}
 
       {showLog && <LogCallModal onClose={() => setShowLog(false)} onSaved={() => { setShowLog(false); flash(true, 'Đã ghi log cuộc gọi.'); load() }} />}
-    </div>
+      </div>
+    </>
   )
 }
 

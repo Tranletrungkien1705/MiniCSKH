@@ -175,9 +175,10 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
 
     /// <summary>CTI: cuộc gọi ĐẾN → screen-pop lịch sử KH + tự tạo/nối ticket + ghi call.</summary>
     [HttpPost("calls/inbound")]
-    public async Task<IActionResult> InboundCall([FromBody] InboundReq r)
+    [HttpPost("cti/inbound-call")]
+    public async Task<IActionResult> InboundCall([FromBody] InboundReq? r)
     {
-        if (string.IsNullOrWhiteSpace(r.Phone)) return BadRequest(new { error = "Cần số điện thoại." });
+        if (r == null || string.IsNullOrWhiteSpace(r.Phone)) return BadRequest(new { error = "Cần số điện thoại." });
         var res = await svc.HandleInboundCallAsync(r.Phone, r.Name, r.AgentId);
         await cache.RemoveByPrefixAsync("cskh:");
         return Ok(res);
