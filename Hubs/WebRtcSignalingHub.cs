@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.SignalR;
+
+[assembly: InternalsVisibleTo("MiniCSKH.Tests")]
 
 namespace MiniCSKH.Hubs;
 
@@ -9,20 +12,28 @@ public class WebRtcSignalingHub : Hub
 {
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, string>> _roomPeers = new();
 
+    internal static bool ContainsRoom(string roomId) => _roomPeers.ContainsKey(roomId);
+
     public async Task JoinRoom(string roomId)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, roomId);
-        await Clients.OthersInGroup(roomId).SendAsync("PeerJoined", Context.ConnectionId);
+        if (string.IsNullOrWhiteSpace(roomId)) return;
+        var room = roomId.Trim();
+        await Groups.AddToGroupAsync(Context.ConnectionId, room);
+        await Clients.OthersInGroup(room).SendAsync("PeerJoined", Context.ConnectionId);
     }
 
     public async Task LeaveRoom(string roomId)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomId);
-        await Clients.OthersInGroup(roomId).SendAsync("PeerLeft", Context.ConnectionId);
+        if (string.IsNullOrWhiteSpace(roomId)) return;
+        var room = roomId.Trim();
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, room);
+        await Clients.OthersInGroup(room).SendAsync("PeerLeft", Context.ConnectionId);
 
-        if (_roomPeers.TryGetValue(roomId, out var peers) && peers.TryRemove(Context.ConnectionId, out _))
+        if (_roomPeers.TryGetValue(room, out var peers) && peers.TryRemove(Context.ConnectionId, out _))
         {
-            await BroadcastPeerListAsync(roomId, peers);
+            if (peers.IsEmpty)
+                _roomPeers.TryRemove(new KeyValuePair<string, ConcurrentDictionary<string, string>>(room, peers));
+            await BroadcastPeerListAsync(room, peers);
         }
     }
 
@@ -71,6 +82,8 @@ public class WebRtcSignalingHub : Hub
             {
                 if (peers.TryRemove(cid, out _))
                 {
+                    if (peers.IsEmpty)
+                        _roomPeers.TryRemove(new KeyValuePair<string, ConcurrentDictionary<string, string>>(room, peers));
                     await Clients.OthersInGroup(room).SendAsync("PeerLeft", cid);
                     await BroadcastPeerListAsync(room, peers);
                 }

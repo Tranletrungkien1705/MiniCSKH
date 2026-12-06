@@ -48,7 +48,7 @@ public record TicketBrief(int Id, string Code, string Subject, string StatusText
 public class TicketService(AppDbContext db) : ITicketService
 {
     private static string MauLike(string q) =>
-        "%" + q.Trim().Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]") + "%";
+        "%" + q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
     public async Task<List<Ticket>> ListAsync(TicketStatus? status, int? agentId, TicketPriority? priority, string? q)
     {
@@ -59,7 +59,10 @@ public class TicketService(AppDbContext db) : ITicketService
         if (!string.IsNullOrWhiteSpace(q))
         {
             var m = MauLike(q);
-            query = query.Where(t => EF.Functions.Like(t.Subject, m) || EF.Functions.Like(t.Code, m) || EF.Functions.Like(t.CustomerName, m));
+            if (db.Database.IsNpgsql())
+                query = query.Where(t => EF.Functions.ILike(t.Subject, m, "\\") || EF.Functions.ILike(t.Code, m, "\\") || EF.Functions.ILike(t.CustomerName, m, "\\"));
+            else
+                query = query.Where(t => EF.Functions.Like(t.Subject, m, "\\") || EF.Functions.Like(t.Code, m, "\\") || EF.Functions.Like(t.CustomerName, m, "\\"));
         }
         var list = await query.ToListAsync();
         return list.OrderByDescending(t => t.CreatedAt).ToList();
@@ -203,7 +206,10 @@ public class TicketService(AppDbContext db) : ITicketService
         if (!string.IsNullOrWhiteSpace(q))
         {
             var m = MauLike(q);
-            query = query.Where(a => EF.Functions.Like(a.Title, m) || EF.Functions.Like(a.Body, m));
+            if (db.Database.IsNpgsql())
+                query = query.Where(a => EF.Functions.ILike(a.Title, m, "\\") || EF.Functions.ILike(a.Body, m, "\\"));
+            else
+                query = query.Where(a => EF.Functions.Like(a.Title, m, "\\") || EF.Functions.Like(a.Body, m, "\\"));
         }
         var list = await query.ToListAsync();
         return list.OrderByDescending(a => a.Views).ToList();
@@ -228,7 +234,10 @@ public class TicketService(AppDbContext db) : ITicketService
         if (!string.IsNullOrWhiteSpace(q))
         {
             var m = MauLike(q);
-            query = query.Where(c => EF.Functions.Like(c.PhoneNumber, m) || EF.Functions.Like(c.CustomerName ?? "", m));
+            if (db.Database.IsNpgsql())
+                query = query.Where(c => EF.Functions.ILike(c.PhoneNumber, m, "\\") || (c.CustomerName != null && EF.Functions.ILike(c.CustomerName, m, "\\")));
+            else
+                query = query.Where(c => EF.Functions.Like(c.PhoneNumber, m, "\\") || (c.CustomerName != null && EF.Functions.Like(c.CustomerName, m, "\\")));
         }
         var list = await query.ToListAsync();
         return list.OrderByDescending(c => c.StartedAt).ToList();

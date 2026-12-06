@@ -93,6 +93,7 @@ builder.Services.AddScoped<ICampaignCreditRptExtService, CampaignCreditRptExtSer
 builder.Services.AddScoped<ISoundImprvCatalogCallService, SoundImprvCatalogCallService>(); // cụm port 1:1 Wave 12: Mst_SLAWorkDay, Mst_SvImprvItem*, iGoss/OrgCall
 builder.Services.AddScoped<IWebhookOmniSendExtService, WebhookOmniSendExtService>(); // cụm port 1:1 Wave 12: WHCallSupplier, WHMailSupplier, ELTS KB_Post, OmniSendLog
 builder.Services.AddScoped<IPostmanUtilityService, PostmanUtilityService>(); // Final Polish: 6 nhóm endpoint tiện ích Postman cuối 2023.8A.SkyCS
+builder.Services.AddDataProtection();
 builder.Services.AddScoped<IAuthSessionService, AuthSessionService>(); // Tầng xác thực phiên & chuyển tổ chức (SOLID SRP/DIP)
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 // SSO chung: tin token MiniSSO (OIDC RS256).
@@ -147,6 +148,7 @@ app.Use(async (ctx, next) =>
 
 app.UseStaticFiles();
 app.MapGet("/healthz", () => "ok");
+app.MapGet("/favicon.ico", () => Results.NoContent());
 
 // Đăng ký tổ chức mới (nhận khách) — trả về ApiKey; dữ liệu CSKH cô lập theo tổ chức.
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>

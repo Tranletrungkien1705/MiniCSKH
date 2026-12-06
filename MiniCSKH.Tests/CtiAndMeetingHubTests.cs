@@ -78,6 +78,30 @@ public class CtiAndMeetingHubTests
         await hub.LeaveRoom("room-test-1");
         Assert.Contains(("conn-agent-1", "room-test-1"), groups.Removed);
         Assert.Contains(othersProxy.Sent, s => s.Method == "PeerLeft");
+        Assert.False(WebRtcSignalingHub.ContainsRoom("room-test-1"));
+    }
+
+    [Fact]
+    public async Task WebRtcSignalingHub_RemovesEmptyRoom_OnLeaveAndDisconnect()
+    {
+        var groupProxy = new CapturingClientProxy();
+        var othersProxy = new CapturingClientProxy();
+        var clients = new StubHubCallerClients(groupProxy, othersProxy);
+        var groups = new StubGroupManager();
+        var room = "room-cleanup-" + Guid.NewGuid().ToString("N")[..8];
+
+        var hub1 = new WebRtcSignalingHub { Clients = clients, Groups = groups, Context = new StubHubCallerContext("c1") };
+        var hub2 = new WebRtcSignalingHub { Clients = clients, Groups = groups, Context = new StubHubCallerContext("c2") };
+
+        await hub1.RegisterPeer(room, "User 1");
+        await hub2.RegisterPeer(room, "User 2");
+        Assert.True(WebRtcSignalingHub.ContainsRoom(room));
+
+        await hub1.LeaveRoom(room);
+        Assert.True(WebRtcSignalingHub.ContainsRoom(room));
+
+        await hub2.OnDisconnectedAsync(null);
+        Assert.False(WebRtcSignalingHub.ContainsRoom(room));
     }
 
     private sealed class CapturingClientProxy : IClientProxy

@@ -13,6 +13,8 @@ public class Agent : IOrgOwned
     public string Email { get; set; } = "";
     public string? DepartmentCode { get; set; }
     public bool IsActive { get; set; } = true;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? PasswordHash { get; set; }
 }
 
 /// <summary>Nhóm/loại phiếu — gắn SLA (giờ) mặc định.</summary>

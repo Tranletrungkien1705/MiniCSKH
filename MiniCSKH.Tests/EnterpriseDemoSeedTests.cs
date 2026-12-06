@@ -1,3 +1,5 @@
+using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MiniCSKH.Data;
@@ -70,11 +72,26 @@ public class EnterpriseDemoSeedTests
             var db = new AppDbContext(opt, tenant);
             await Seeder.SeedAsync(db);
 
-            IAuthSessionService authSvc = new AuthSessionService(db, tenant);
+            var dp = new EphemeralDataProtectionProvider();
+            IAuthSessionService authSvc = new AuthSessionService(db, tenant, dp);
 
             var badLogin = await authSvc.LoginAsync("ha@cskh.vn", "1", null);
             Assert.False(badLogin.Ok);
             Assert.Equal(401, badLogin.HttpStatus);
+
+            // Sai mật khẩu >= 3 ký tự (kể cả admin) phải bị từ chối 401
+            var wrongUserPass = await authSvc.LoginAsync("ha@cskh.vn", "123", null);
+            Assert.False(wrongUserPass.Ok);
+            Assert.Equal(401, wrongUserPass.HttpStatus);
+
+            var wrongAdminPass = await authSvc.LoginAsync("admin@cskh.vn", "123", null);
+            Assert.False(wrongAdminPass.Ok);
+            Assert.Equal(401, wrongAdminPass.HttpStatus);
+
+            // Đúng mật khẩu admin demo
+            var okAdmin = await authSvc.LoginAsync("admin@cskh.vn", "123456", null);
+            Assert.True(okAdmin.Ok);
+            Assert.Equal("Admin", okAdmin.User!.Role);
 
             var okLogin = await authSvc.LoginAsync("ha@cskh.vn", "123456", null);
             Assert.True(okLogin.Ok);
@@ -85,9 +102,60 @@ public class EnterpriseDemoSeedTests
             Assert.True(me.Authenticated);
             Assert.Equal("ha@cskh.vn", me.Email);
 
+            // Cookie Base64 giả mạo không ký DataProtection phải bị từ chối
+            var forgedRaw = Convert.ToBase64String(Encoding.UTF8.GetBytes(
+                "{\"UserCode\":\"admin@cskh.vn\",\"UserName\":\"Hacker\",\"Email\":\"admin@cskh.vn\",\"DepartmentCode\":\"CSKH\",\"Role\":\"Admin\"}"));
+            var forgedMe = await authSvc.GetCurrentSessionAsync(forgedRaw);
+            Assert.False(forgedMe.Authenticated);
+            Assert.Null(forgedMe.UserCode);
+
+            // Cookie bị sửa 1 ký tự cũng phải bị từ chối
+            var tampered = okLogin.EncodedSessionCookie![..^1] + (okLogin.EncodedSessionCookie[^1] == 'A' ? 'B' : 'A');
+            var tamperedMe = await authSvc.GetCurrentSessionAsync(tampered);
+            Assert.False(tamperedMe.Authenticated);
+
             var swFail = await authSvc.ResolveSwitchOrgAsync("NOT_EXIST");
             Assert.False(swFail.Ok);
             Assert.Equal(404, swFail.HttpStatus);
+        }
+    }
+
+    [Fact]
+    public async Task AuthSessionService_Verifies_PBKDF2_Hashed_User_And_Agent_Passwords()
+    {
+        var conn = new SqliteConnection("DataSource=:memory:");
+        conn.Open();
+        using (conn)
+        {
+            var tenant = new TenantContext { OrgId = TenantContext.DefaultOrgId };
+            var opt = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;
+            var db = new AppDbContext(opt, tenant);
+            await Seeder.SeedAsync(db);
+
+            db.SysUsers.Add(new SysUser
+            {
+                UserCode = "custom@cskh.vn",
+                UserName = "Custom User",
+                EMail = "custom@cskh.vn",
+                PasswordHash = PasswordHashHelper.Hash("S3cr3t!Pass"),
+                FlagActive = "1"
+            });
+            db.Agents.Add(new Agent
+            {
+                Name = "Custom Agent",
+                Email = "agent2@cskh.vn",
+                PasswordHash = PasswordHashHelper.Hash("Ag3nt!Pass"),
+                IsActive = true
+            });
+            await db.SaveChangesAsync();
+
+            IAuthSessionService authSvc = new AuthSessionService(db, tenant, new EphemeralDataProtectionProvider());
+
+            Assert.Equal(401, (await authSvc.LoginAsync("custom@cskh.vn", "wrong", null)).HttpStatus);
+            Assert.True((await authSvc.LoginAsync("custom@cskh.vn", "S3cr3t!Pass", null)).Ok);
+
+            Assert.Equal(401, (await authSvc.LoginAsync("agent2@cskh.vn", "wrong", null)).HttpStatus);
+            Assert.True((await authSvc.LoginAsync("agent2@cskh.vn", "Ag3nt!Pass", null)).Ok);
         }
     }
 }

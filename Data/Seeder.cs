@@ -28,25 +28,35 @@ public static class Seeder
             await db.SaveChangesAsync();
         }
 
+        var demoPassHash = PasswordHashHelper.Hash("123456");
         if (!await db.Agents.AnyAsync())
         {
             db.Agents.AddRange(
-                new Agent { Name = "Nguyễn Thu Hà", Email = "ha@cskh.vn", DepartmentCode = "CSKH" },
-                new Agent { Name = "Trần Văn Minh", Email = "minh@cskh.vn", DepartmentCode = "TECH" },
-                new Agent { Name = "Lê Thị Lan", Email = "lan@cskh.vn", DepartmentCode = "CSKH" });
+                new Agent { Name = "Nguyễn Thu Hà", Email = "ha@cskh.vn", DepartmentCode = "CSKH", PasswordHash = demoPassHash },
+                new Agent { Name = "Trần Văn Minh", Email = "minh@cskh.vn", DepartmentCode = "TECH", PasswordHash = demoPassHash },
+                new Agent { Name = "Lê Thị Lan", Email = "lan@cskh.vn", DepartmentCode = "CSKH", PasswordHash = demoPassHash });
             await db.SaveChangesAsync();
         }
         else
         {
-            var unassigned = await db.Agents.Where(a => a.DepartmentCode == null || a.DepartmentCode == "").ToListAsync();
-            if (unassigned.Count > 0)
+            var demoAgents = await db.Agents
+                .Where(a => a.DepartmentCode == null || a.DepartmentCode == "" || a.PasswordHash == null || a.PasswordHash == "")
+                .ToListAsync();
+            var changed = false;
+            foreach (var ag in demoAgents)
             {
-                foreach (var ag in unassigned)
+                if (string.IsNullOrEmpty(ag.DepartmentCode))
                 {
                     ag.DepartmentCode = ag.Email.Contains("minh", StringComparison.OrdinalIgnoreCase) ? "TECH" : "CSKH";
+                    changed = true;
                 }
-                await db.SaveChangesAsync();
+                if (string.IsNullOrWhiteSpace(ag.PasswordHash) && ag.Email is "ha@cskh.vn" or "minh@cskh.vn" or "lan@cskh.vn")
+                {
+                    ag.PasswordHash = demoPassHash;
+                    changed = true;
+                }
             }
+            if (changed) await db.SaveChangesAsync();
         }
         if (!await db.Categories.AnyAsync())
         {
@@ -846,6 +856,7 @@ public static class Seeder
 
         if (!await db.SysUsers.AnyAsync())
         {
+            var demoUserHash = PasswordHashHelper.Hash("123456");
             db.SysUsers.AddRange(
                 new SysUser
                 {
@@ -864,6 +875,7 @@ public static class Seeder
                     AgentId = "AG_101",
                     ExtId = "101",
                     Alias = "101",
+                    PasswordHash = demoUserHash,
                     LogLUDTimeUTC = nowStr,
                     LogLUBy = "system"
                 },
@@ -882,6 +894,7 @@ public static class Seeder
                     AgentId = "AG_102",
                     ExtId = "102",
                     Alias = "102",
+                    PasswordHash = demoUserHash,
                     LogLUDTimeUTC = nowStr,
                     LogLUBy = "system"
                 },
@@ -900,10 +913,24 @@ public static class Seeder
                     AgentId = "AG_103",
                     ExtId = "103",
                     Alias = "103",
+                    PasswordHash = demoUserHash,
                     LogLUDTimeUTC = nowStr,
                     LogLUBy = "system"
                 });
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            var demoUsersNeedHash = await db.SysUsers
+                .Where(u => (u.PasswordHash == null || u.PasswordHash == "") &&
+                    (u.UserCode == "ha@cskh.vn" || u.UserCode == "minh@cskh.vn" || u.UserCode == "lan@cskh.vn"))
+                .ToListAsync();
+            if (demoUsersNeedHash.Count > 0)
+            {
+                var demoUserHash = PasswordHashHelper.Hash("123456");
+                foreach (var u in demoUsersNeedHash) u.PasswordHash = demoUserHash;
+                await db.SaveChangesAsync();
+            }
         }
 
         if (!await db.SysGroups.AnyAsync())
@@ -3081,6 +3108,7 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"KbPosts\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostId\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Summary\" varchar(500), \"Content\" text NOT NULL DEFAULT '', \"CategoryCode\" varchar(50) NOT NULL DEFAULT 'CHUNG', \"IsPublished\" boolean NOT NULL DEFAULT true, \"ViewCount\" integer NOT NULL DEFAULT 0, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp)",
             // ── Wave 4: Mst_Tag / Mst_Department / Notification ─────────────────────────
             "ALTER TABLE minicskh.\"Agents\" ADD COLUMN IF NOT EXISTS \"DepartmentCode\" text",
+            "ALTER TABLE minicskh.\"Agents\" ADD COLUMN IF NOT EXISTS \"PasswordHash\" text",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstTags\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TagCode\" varchar(50) NOT NULL DEFAULT '', \"TagName\" varchar(250) NOT NULL DEFAULT '', \"TagType\" varchar(50) NOT NULL DEFAULT 'GENERAL', \"Color\" varchar(50) NOT NULL DEFAULT '#6d28d9', \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstDepartments\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"OrgCode\" varchar(50) NOT NULL DEFAULT 'ORG_DEFAULT', \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"DepartmentName\" varchar(250) NOT NULL DEFAULT '', \"ParentCode\" varchar(50), \"Desc\" varchar(500), \"Status\" integer NOT NULL DEFAULT 1, \"CreatedBy\" text, \"CreatedDate\" timestamp NOT NULL DEFAULT now(), \"ModifiedBy\" text, \"ModifiedDate\" timestamp, \"NNTCode\" varchar(50))",
             "CREATE TABLE IF NOT EXISTS minicskh.\"Notifications\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"NotifyID\" varchar(50) NOT NULL DEFAULT '', \"Title\" varchar(250) NOT NULL DEFAULT '', \"Content\" text NOT NULL DEFAULT '', \"SendDate\" timestamp NOT NULL DEFAULT now(), \"SenderCode\" varchar(100) NOT NULL DEFAULT 'system', \"ReceiverCode\" varchar(100) NOT NULL DEFAULT 'ALL', \"IsRead\" boolean NOT NULL DEFAULT false, \"Status\" integer NOT NULL DEFAULT 1, \"NNTCode\" varchar(50))",
@@ -3101,6 +3129,7 @@ public static class Seeder
             "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"ACPhone\" text",
             "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"AuthorizeDTimeStart\" text",
             "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"FlagBG\" text",
+            "ALTER TABLE minicskh.\"SysUsers\" ADD COLUMN IF NOT EXISTS \"PasswordHash\" text",
             "ALTER TABLE minicskh.\"SysAbilityViewEtickets\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text",
             "ALTER TABLE minicskh.\"SysAbilityViewCustomers\" ADD COLUMN IF NOT EXISTS \"NetworkID\" text",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstEstablishAllocateETickets\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"AllocateETCode\" varchar(50) NOT NULL DEFAULT '', \"NetworkID\" text, \"DepartmentCode\" varchar(50) NOT NULL DEFAULT '', \"FlagAllocateEven\" boolean NOT NULL DEFAULT false, \"FlagAssignAgent\" boolean NOT NULL DEFAULT false, \"FlagAllMissedCall\" boolean NOT NULL DEFAULT false, \"FlagActive\" boolean NOT NULL DEFAULT true, \"Remark\" varchar(500), \"LogLUDTimeUTC\" text, \"LogLUBy\" text, \"AgentCode\" varchar(100))",

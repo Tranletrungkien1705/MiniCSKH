@@ -94,4 +94,36 @@ public class TicketServiceTests
             Assert.True(missed >= 1);
         }
     }
+
+    [Fact]
+    public async Task Search_IsCaseInsensitive_And_EscapesWildcards()
+    {
+        var (db, svc, conn) = await NewSvc(); using (conn)
+        {
+            await svc.CreateAsync(new Ticket
+            {
+                Subject = "Lỗi ThanhToan_100% khẩn cấp",
+                CustomerName = "Công ty Alpha",
+                CustomerPhone = "0909111222"
+            });
+            await svc.CreateAsync(new Ticket
+            {
+                Subject = "Hỏi đáp bình thường",
+                CustomerName = "Khách Beta",
+                CustomerPhone = "0909333444"
+            });
+
+            var foundLower = await svc.ListAsync(null, null, null, "thanhtoan");
+            Assert.Single(foundLower);
+            Assert.Contains("ThanhToan_100%", foundLower[0].Subject);
+
+            // Ký tự % và _ phải được escape, không match bừa tất cả ticket
+            var foundPercent = await svc.ListAsync(null, null, null, "100%");
+            Assert.Single(foundPercent);
+            var foundPercentOnly = await svc.ListAsync(null, null, null, "%");
+            Assert.Single(foundPercentOnly);
+            var foundUnderscoreOnly = await svc.ListAsync(null, null, null, "_");
+            Assert.Single(foundUnderscoreOnly);
+        }
+    }
 }

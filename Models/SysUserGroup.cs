@@ -96,6 +96,8 @@ public class SysUser : IOrgOwned
     public string? AgentId { get; set; }                       // Sys_User.cs:87 — CallCenter AgentId
     public string? ExtId { get; set; }                         // Sys_User.cs:88 — CallCenter ExtId
     public string? Alias { get; set; }                         // Sys_User.cs:89 — CallCenter Số máy lẻ
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? PasswordHash { get; set; }                  // Mật khẩu đã băm PBKDF2 (ẩn khỏi JSON)
 
     public string ActiveText => SysUserGroupConst.ActiveText(FlagActive);
 }

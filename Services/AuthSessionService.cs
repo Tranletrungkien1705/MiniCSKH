@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using MiniCSKH.Data;
 using MiniCSKH.Models;
@@ -57,10 +59,69 @@ public interface IAuthSessionService
 }
 
 /// <summary>
-/// Triển khai dịch vụ xác thực phiên đăng nhập và chuyển tổ chức đa tenant.
+/// Tiện ích băm và xác thực mật khẩu bằng PBKDF2-SHA256 kèm salt ngẫu nhiên.
 /// </summary>
-public class AuthSessionService(AppDbContext db, ITenantContext tenant) : IAuthSessionService
+public static class PasswordHashHelper
 {
+    private const string Prefix = "PBKDF2$";
+    private const int Iterations = 100_000;
+    private const int SaltSize = 16;
+    private const int KeySize = 32;
+
+    /// <summary>Tạo chuỗi băm PBKDF2-SHA256 cho mật khẩu đầu vào.</summary>
+    public static string Hash(string password)
+    {
+        if (string.IsNullOrEmpty(password))
+            throw new ArgumentException("Mật khẩu không được rỗng.", nameof(password));
+
+        var salt = RandomNumberGenerator.GetBytes(SaltSize);
+        var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, KeySize);
+        return $"{Prefix}{Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(key)}";
+    }
+
+    /// <summary>Kiểm tra mật khẩu thô với chuỗi băm PBKDF2 (hoặc mật khẩu lưu trữ) theo thời gian hằng.</summary>
+    public static bool Verify(string? password, string? storedHashOrPassword)
+    {
+        if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(storedHashOrPassword))
+            return false;
+
+        if (storedHashOrPassword.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            var parts = storedHashOrPassword.Split('$');
+            if (parts.Length != 4 || !int.TryParse(parts[1], out var iter) || iter <= 0)
+                return false;
+
+            try
+            {
+                var salt = Convert.FromBase64String(parts[2]);
+                var expected = Convert.FromBase64String(parts[3]);
+                var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iter, HashAlgorithmName.SHA256, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        var actualBytes = Encoding.UTF8.GetBytes(password);
+        var expectedBytes = Encoding.UTF8.GetBytes(storedHashOrPassword);
+        return CryptographicOperations.FixedTimeEquals(actualBytes, expectedBytes);
+    }
+}
+
+/// <summary>
+/// Triển khai dịch vụ xác thực phiên đăng nhập và chuyển tổ chức đa tenant.
+/// Cookie phiên <c>cskh_user</c> được ký/mã hóa qua ASP.NET Core DataProtection để chống giả mạo.
+/// </summary>
+public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataProtectionProvider dataProtection) : IAuthSessionService
+{
+    private const string ProtectorPurpose = "MiniCSKH.Session.v1";
+    private static readonly string DemoAdminPasswordHash =
+        PasswordHashHelper.Hash(Environment.GetEnvironmentVariable("MINICSKH_ADMIN_PASSWORD") ?? "123456");
+
+    private readonly IDataProtector _protector = dataProtection.CreateProtector(ProtectorPurpose);
+
     private record AuthSessionPayload(string UserCode, string UserName, string Email, string DepartmentCode, string Role);
 
     /// <inheritdoc />
@@ -85,7 +146,7 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant) : IAuthS
 
         try
         {
-            var json = Encoding.UTF8.GetString(Convert.FromBase64String(rawSessionCookie));
+            var json = _protector.Unprotect(rawSessionCookie);
             var info = JsonSerializer.Deserialize<AuthSessionPayload>(json);
             if (info == null || string.IsNullOrWhiteSpace(info.UserCode))
                 return new AuthUserView(false, null, null, null, null, null, orgId, orgName, orgApiKey);
@@ -115,9 +176,6 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant) : IAuthS
         if (string.IsNullOrWhiteSpace(cleanEmail) || string.IsNullOrWhiteSpace(cleanPass))
             return new AuthLoginResult(false, 400, "Vui lòng nhập đầy đủ email/tài khoản và mật khẩu.");
 
-        if (cleanPass.Length < 3)
-            return new AuthLoginResult(false, 401, "Mật khẩu phải có ít nhất 3 ký tự.");
-
         Org? org = null;
         if (!string.IsNullOrWhiteSpace(orgApiKey))
             org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == orgApiKey.Trim());
@@ -143,6 +201,9 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant) : IAuthS
             if (sysUser.FlagActive == "0")
                 return new AuthLoginResult(false, 401, $"Tài khoản '{cleanEmail}' đang bị tạm khóa.");
 
+            if (!PasswordHashHelper.Verify(cleanPass, sysUser.PasswordHash))
+                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
+
             session = new AuthSessionPayload(
                 sysUser.UserCode,
                 string.IsNullOrWhiteSpace(sysUser.UserName) ? sysUser.UserCode : sysUser.UserName,
@@ -152,17 +213,26 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant) : IAuthS
         }
         else if (agent != null)
         {
+            if (!agent.IsActive)
+                return new AuthLoginResult(false, 401, $"Tài khoản '{cleanEmail}' đang bị tạm khóa.");
+
+            if (!PasswordHashHelper.Verify(cleanPass, agent.PasswordHash))
+                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
+
             session = new AuthSessionPayload(agent.Email, agent.Name, agent.Email, agent.DepartmentCode ?? "CSKH", "Agent");
         }
         else if (lowEmail is "admin@cskh.vn" or "admin")
         {
+            if (!PasswordHashHelper.Verify(cleanPass, DemoAdminPasswordHash))
+                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
+
             session = new AuthSessionPayload("admin@cskh.vn", "Quản trị CSKH", "admin@cskh.vn", "CSKH", "Admin");
         }
 
         if (session == null)
             return new AuthLoginResult(false, 401, $"Không tìm thấy tài khoản '{cleanEmail}' trong hệ thống (thử ha@cskh.vn hoặc admin@cskh.vn).");
 
-        var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(session)));
+        var encoded = _protector.Protect(JsonSerializer.Serialize(session));
         var userView = new AuthUserView(
             true,
             session.UserCode,
