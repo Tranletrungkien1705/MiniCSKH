@@ -48,6 +48,32 @@ export function downloadCsv(path, params = {}) {
   window.open(url, '_blank')
 }
 
+export async function downloadBlob(path, fallbackName, opts = {}) {
+  const url = path.startsWith('/api/') ? path : BASE + path
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    method: opts.method || 'GET',
+    headers: opts.body !== undefined ? { 'Content-Type': 'application/json', ...(opts.headers || {}) } : opts.headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  })
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '')
+    throw new Error(txt || `Lỗi xuất tệp (${res.status})`)
+  }
+  const blob = await res.blob()
+  const cd = res.headers.get('Content-Disposition') || ''
+  const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd)
+  const fileName = m ? decodeURIComponent(m[1] || m[2]) : fallbackName
+  const objUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objUrl
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(objUrl), 1500)
+}
+
 export function exportRowsToCsv(filename, rows) {
   if (!rows || rows.length === 0) return
   const keys = Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
@@ -271,6 +297,13 @@ export const api = {
 
   // Reports
   reportKpiSla: (f) => apiFetch('/reports/kpi-sla' + qs(f)),
+
+  // Export Excel (.xlsx) & PDF (.pdf)
+  exportCskhXlsx: () => downloadBlob('/export/cskh.xlsx', 'tong-hop-cskh-sla.xlsx'),
+  exportCskhPdf: () => downloadBlob('/export/cskh.pdf', 'bao-cao-cskh-sla.pdf'),
+  exportTicketSlipPdf: (ticketId) => downloadBlob(`/export/tickets/${encodeURIComponent(ticketId)}/slip.pdf`, `phieu-eticket-${ticketId}.pdf`),
+  exportTableXlsx: (payload) => downloadBlob('/export/table.xlsx', payload?.fileName || 'du-lieu-cskh.xlsx', { method: 'POST', body: payload }),
+  exportTablePdf: (payload) => downloadBlob('/export/table.pdf', payload?.fileName || 'bao-cao-cskh.pdf', { method: 'POST', body: payload }),
 
   // Generic CRUD for 210 catalog & report modules
   list: (path, params) => apiFetch(path + qs(params)).then(extractList),

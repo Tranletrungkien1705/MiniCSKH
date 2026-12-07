@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { auth } from './api'
+import { api, auth } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
@@ -426,6 +426,12 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
               <strong>{breadcrumb.title}</strong>
             </div>
             <div className="row">
+              <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => alert(e.message))}>
+                Xuất Excel (.xlsx)
+              </button>
+              <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => alert(e.message))}>
+                In / Tải PDF
+              </button>
               <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>
                 <Icon name="phone" size={14} /> Phòng họp Video
               </button>

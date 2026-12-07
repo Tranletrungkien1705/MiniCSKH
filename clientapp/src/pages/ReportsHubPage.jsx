@@ -103,9 +103,29 @@ export default function ReportsHubPage() {
           </div>
           <div className="row">
             {selectedId === 'kpi-sla' ? (
-              <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/reports/export-csv', { scope: 'eticket', ...filters })}>Xuất CSV Server</button>
+              <>
+                <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
+                <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => setErr(e.message))}>In / Tải PDF</button>
+                <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/reports/export-csv', { scope: 'eticket', ...filters })}>Xuất CSV Server</button>
+              </>
             ) : (
-              <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${selectedId}.csv`, rows)}>Xuất CSV</button>
+              <>
+                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
+                  title: activeRpt?.title || selectedId,
+                  sheetName: activeRpt?.code || selectedId,
+                  fileName: `${selectedId}.xlsx`,
+                  columns: cols.map(c => ({ header: c, key: c, width: 20 })),
+                  rows
+                }).catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
+                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
+                  title: activeRpt?.title || selectedId,
+                  subtitle: `Mã báo cáo: ${activeRpt?.code || selectedId} · ${rows.length} dòng`,
+                  fileName: `${selectedId}.pdf`,
+                  columns: cols.slice(0, 10).map(c => ({ header: c, key: c, width: 16 })),
+                  rows
+                }).catch(e => setErr(e.message))}>In / Tải PDF</button>
+                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${selectedId}.csv`, rows)}>Xuất CSV</button>
+              </>
             )}
             <button type="button" className="btn sm" onClick={() => runReport(selectedId, filters)}>Tải báo cáo</button>
           </div>

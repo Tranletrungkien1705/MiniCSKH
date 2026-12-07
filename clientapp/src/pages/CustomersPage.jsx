@@ -51,8 +51,34 @@ export default function CustomersPage() {
             <div className="muted">Hồ sơ khách hàng hợp nhất · Đa dòng SĐT / Email / Người liên hệ · Lịch sử Ticket & Cuộc gọi</div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('khach-hang-minicskh.csv', rows)}>Xuất CSV (Bảng)</button>
-            <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/MstCustomerExcel/Export', { q: filter.q })}>Xuất Excel/CSV Server</button>
+            <button type="button" className="btn ghost sm" onClick={() => api.exportTableXlsx({
+              title: 'Danh sách Khách hàng 360°',
+              sheetName: 'KhachHang360',
+              fileName: 'khach-hang-minicskh.xlsx',
+              columns: [
+                { header: 'Mã KH', key: 'customerCode', width: 16 },
+                { header: 'Tên khách hàng', key: 'customerName', width: 28 },
+                { header: 'SĐT', key: 'phone', width: 15 },
+                { header: 'Email', key: 'email', width: 24 },
+                { header: 'Địa chỉ', key: 'address', width: 32 },
+                { header: 'Trạng thái', key: 'statusText', width: 15 }
+              ],
+              rows
+            }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+            <button type="button" className="btn ghost sm" onClick={() => api.exportTablePdf({
+              title: 'DANH SÁCH KHÁCH HÀNG 360°',
+              subtitle: `Tổng ${rows.length} khách hàng hiển thị`,
+              fileName: 'khach-hang-minicskh.pdf',
+              columns: [
+                { header: 'Mã KH', key: 'customerCode', width: 14 },
+                { header: 'Tên khách hàng', key: 'customerName', width: 24 },
+                { header: 'SĐT', key: 'phone', width: 14 },
+                { header: 'Email', key: 'email', width: 20 },
+                { header: 'Địa chỉ', key: 'address', width: 26 }
+              ],
+              rows
+            }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
+            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('khach-hang-minicskh.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setEditModal({
               mode: 'create',
               row: { customerCode: `KH${Date.now().toString().slice(-6)}`, customerName: '', phone: '', email: '', address: '', status: 1 }

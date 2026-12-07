@@ -102,6 +102,8 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
           <div className="muted">Chọn Khách hàng / Phòng ban / Chuyên viên / SLA · Theo dõi tiến trình, trao đổi, gộp & tách phiếu</div>
         </div>
         <div className="row">
+          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('eticket.csv', rows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo eTicket</button>
         </div>
@@ -526,6 +528,7 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
             <select aria-label="Trạng thái phiếu" style={{ width: 160 }} value={t.ticketStatus} onChange={e => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: e.target.value }), `Đã chuyển trạng thái sang ${e.target.value}`)}>
               {ET_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
+            <button type="button" className="btn ghost sm" onClick={() => api.exportTicketSlipPdf(ticketId).catch(e => setMsg({ ok: false, text: e.message }))}>In / Tải PDF Phiếu</button>
             <button type="button" className="btn ghost sm" onClick={() => setAssignPick(true)}>Phân công chuyên viên</button>
             {t.ticketStatus !== 'SOLVED' && t.ticketStatus !== 'CLOSED' && (
               <button type="button" className="btn success sm" onClick={() => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: 'SOLVED' }), 'Đã giải quyết phiếu eTicket.')}>Giải quyết</button>
@@ -732,7 +735,11 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
           <h2 className="card-title">Phiếu hỗ trợ nhanh</h2>
           <div className="muted">Tiếp nhận nhanh đa kênh Web / Email / Zalo / Điện thoại · Tra cứu & phân công xử lý</div>
         </div>
-        <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu nhanh</button>
+        <div className="row">
+          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
+          <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu nhanh</button>
+        </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
       <div className="filter-bar">
@@ -866,6 +873,7 @@ function LegacyTicketDetailModal({ id, onClose, onChanged }) {
             <div className="dl-item"><span className="k">Hạn SLA</span><span className="v">{fmtDateTime(t.dueAt)}</span></div>
           </div>
           <div className="row" style={{ marginBottom: 12 }}>
+            <button type="button" className="btn ghost sm" onClick={() => api.exportTicketSlipPdf(id).catch(e => setMsg({ ok: false, text: e.message }))}>In / Tải PDF Phiếu</button>
             <select aria-label="Trạng thái" value={t.status} onChange={e => act(() => api.ticketSetStatus(id, Number(e.target.value)))}>{LEGACY_STATUS.map((s, i) => <option key={i} value={i}>{s}</option>)}</select>
             <select aria-label="Mức ưu tiên" value={t.priority} onChange={e => act(() => api.ticketSetPriority(id, Number(e.target.value)))}>{LEGACY_PRIORITY.map((p, i) => <option key={i} value={i}>{p}</option>)}</select>
             <select aria-label="Chuyên viên xử lý" value={t.agentId || ''} onChange={e => act(() => api.ticketAssign(id, e.target.value ? Number(e.target.value) : null))}><option value="">— Phân công chuyên viên —</option>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>

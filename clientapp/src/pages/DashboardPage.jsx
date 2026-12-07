@@ -205,6 +205,8 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="row">
+            <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
+            <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => setErr(e.message))}>In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>+ Thêm Khách hàng</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/calls')}>Tổng đài & Hội thoại</button>
             <button type="button" className="btn sm" onClick={() => nav('/etickets')}>+ Tiếp nhận eTicket</button>
@@ -338,6 +340,9 @@ export default function DashboardPage() {
           onClose={() => setSelectedTicket(null)}
           footer={
             <>
+              <button type="button" className="btn ghost" onClick={() => api.exportTicketSlipPdf(selectedTicket.ticketID).catch(e => setActionMsg({ ok: false, text: e.message }))}>
+                In / Tải PDF Phiếu
+              </button>
               <button type="button" className="btn ghost" onClick={() => nav(`/customers?q=${encodeURIComponent(selectedTicket.customerCode || selectedTicket.customerName || '')}`)}>
                 Hồ sơ Khách hàng
               </button>
