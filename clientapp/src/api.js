@@ -127,7 +127,11 @@ export function deadlineStr(hours = 24) {
 }
 
 // Hằng số nghiệp vụ CSKH & eTicket V20
-export const ET_STATUSES = ['NEW', 'OPEN', 'PROCESSING', 'ONHOLD', 'PENDING', 'SOLVED', 'CLOSED', 'CANCEL']
+export const ET_STATUSES = [
+  'NEW', 'OPEN', 'ASSIGNED', 'PROCESSING',
+  'ONHOLD', 'ONHOLD_CUSTOMER', 'ONHOLD_3RD', 'PENDING',
+  'ESCALATED', 'SOLVED', 'REOPENED', 'CLOSED', 'CANCEL', 'CANCELLED'
+]
 export const ET_PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT']
 export const ET_TYPES = [
   { code: 'SUPPORT', name: 'Yêu cầu hỗ trợ' },
@@ -202,6 +206,8 @@ export const api = {
   eticketMerge: (ticketId, sourceTicketIDs) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/merge`, { method: 'POST', body: { sourceTicketIDs } }),
   eticketSplit: (ticketId, messageIds, newTicketName) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/split`, { method: 'POST', body: { messageIds, newTicketName } }),
   eticketDelete: (ticketId, force = false) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}` + qs({ force }), { method: 'DELETE' }),
+  eticketWorkflow: (ticketId) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/workflow`),
+  eticketTransition: (ticketId, b) => apiFetch(`/etickets/${encodeURIComponent(ticketId)}/transition`, { method: 'POST', body: b }),
 
   // Customers 360° & Contacts
   customers: (f) => apiFetch('/customers' + qs(f)).then(extractList),
@@ -295,8 +301,22 @@ export const api = {
   kbPostDelete: (postId) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}`, { method: 'DELETE' }),
   kbLegacy: (q) => apiFetch('/kb' + qs({ q })).then(extractList),
 
-  // Reports
+  // Reports & Live BI + SLA + Portal + Public Survey
   reportKpiSla: (f) => apiFetch('/reports/kpi-sla' + qs(f)),
+  reportBiOverview: (f) => apiFetch('/reports/bi-overview' + qs(f)),
+  slaEvaluate: () => apiFetch('/sla/evaluate', { method: 'POST', body: {} }),
+  slaHolidays: () => apiFetch('/sla/holidays').then(extractList),
+  slaResolutionCodes: () => apiFetch('/sla/resolution-codes').then(extractList),
+
+  portalKb: (q = '', category = '') => apiFetch('/portal/kb' + qs({ q, category })).then(extractList),
+  portalKbDetail: (postId) => apiFetch(`/portal/kb/${encodeURIComponent(postId)}`),
+  portalCreateTicket: (b) => apiFetch('/portal/tickets', { method: 'POST', body: b }),
+  portalTrackTicket: (b) => apiFetch('/portal/tickets/track', { method: 'POST', body: b }),
+  portalReplyTicket: (ticketId, message) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/reply`, { method: 'POST', body: { message } }),
+  portalConfirmClosed: (ticketId) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/confirm-closed`, { method: 'POST', body: {} }),
+
+  publicSurveyGet: (token) => apiFetch(`/public/surveys/${encodeURIComponent(token)}`),
+  publicSurveySubmit: (token, b) => apiFetch(`/public/surveys/${encodeURIComponent(token)}`, { method: 'POST', body: b }),
 
   // Export Excel (.xlsx) & PDF (.pdf)
   exportCskhXlsx: () => downloadBlob('/export/cskh.xlsx', 'tong-hop-cskh-sla.xlsx'),

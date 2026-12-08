@@ -11,18 +11,18 @@ import {
   LEGACY_CHANNELS, LEGACY_PRIORITY, LEGACY_STATUS
 } from '../api'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
-import { Flash, Modal, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 
-const ET_WORKFLOW_STEPS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
+const ET_WORKFLOW_STEPS = ['Mới tạo', 'Đang xử lý', 'Chờ KH / Pause', 'Đã giải quyết', 'Đóng']
 
 /** Quy đổi trạng thái eTicket sang chỉ số bước trên WorkflowStepper */
 function resolveEtStepIndex(status) {
   const s = String(status || '').toUpperCase()
-  if (s === 'NEW' || s === 'OPEN') return 0
-  if (s === 'PROCESSING') return 1
-  if (s === 'ONHOLD' || s === 'PENDING') return 2
+  if (s === 'NEW' || s === 'OPEN' || s === 'ASSIGNED') return 0
+  if (s === 'PROCESSING' || s === 'ESCALATED' || s === 'REOPENED') return 1
+  if (s === 'ONHOLD' || s === 'ONHOLD_CUSTOMER' || s === 'ONHOLD_3RD' || s === 'PENDING') return 2
   if (s === 'SOLVED') return 3
-  if (s === 'CLOSED' || s === 'CANCEL') return 4
+  if (s === 'CLOSED' || s === 'CANCEL' || s === 'CANCELLED') return 4
   return 0
 }
 
@@ -67,6 +67,8 @@ export default function EticketsPage({ currentUser }) {
 /** Bảng danh sách & điều phối eTicket Đa kênh */
 function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null }) {
   const [rows, setRows] = useState([])
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [filter, setFilter] = useState({ TicketID: '', TicketName: '', TicketStatus: '', TicketPriority: '', DepartmentCode: '', AgentCode: '' })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -88,11 +90,13 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
     try {
       const r = await api.etickets(f)
       setRows(r.items)
+      setPage(1)
     } catch (e) { flash(false, e.message) }
     finally { setLoading(false) }
   }
 
   useEffect(() => { load(filter) }, [])
+  const pagedRows = rows.slice((page - 1) * pageSize, page * pageSize)
 
   return (
     <div className="card">
@@ -165,12 +169,15 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
           <tbody>
             {loading && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
             {!loading && rows.length === 0 && <tr><td colSpan={9} className="center muted" style={{ padding: 20 }}>Chưa có phiếu eTicket.</td></tr>}
-            {!loading && rows.map(r => (
+            {!loading && pagedRows.map(r => (
               <tr key={r.ticketID} {...clickableRowProps(() => setDetailId(r.ticketID), `Mở chi tiết phiếu ${r.ticketID}`)}>
                 <td className="mono"><b>{r.ticketID}</b></td>
                 <td>
                   <b>{r.ticketName}</b>
                   {r.flagOutOfDate && <span className="badge danger" style={{ marginLeft: 6 }}>Quá hạn</span>}
+                  {r.slaWarningLevel && r.slaWarningLevel !== 'NONE' && !r.flagOutOfDate && (
+                    <span style={{ marginLeft: 6 }}><StatusBadge value={r.slaWarningLevel} /></span>
+                  )}
                 </td>
                 <td>
                   <div><b>{r.customerName || r.customerCodeSys}</b></div>
@@ -192,6 +199,13 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
           </tbody>
         </table>
       </div>
+      <Pager
+        page={page}
+        pageSize={pageSize}
+        total={rows.length}
+        onPage={setPage}
+        onPageSize={ps => { setPageSize(ps); setPage(1) }}
+      />
 
       {showCreate && (
         <EticketCreateModal
@@ -470,6 +484,7 @@ function EticketCreateModal({ currentUser, initialCustomer = null, onClose, onSa
 
 function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
   const [t, setT] = useState(null)
+  const [wf, setWf] = useState(null)
   const [msg, setMsg] = useState(null)
   const [msgText, setMsgText] = useState('')
   const [msgType, setMsgType] = useState('NOTE')
@@ -479,11 +494,16 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
   const [followerPick, setFollowerPick] = useState(false)
   const [assignPick, setAssignPick] = useState(false)
   const [splitModal, setSplitModal] = useState(null)
+  const [transitionModal, setTransitionModal] = useState(null)
 
   const load = async () => {
     try {
-      const d = await api.eticketGet(ticketId)
+      const [d, w] = await Promise.all([
+        api.eticketGet(ticketId),
+        api.eticketWorkflow(ticketId).catch(() => null)
+      ])
       setT(d)
+      setWf(w)
     } catch (e) { setMsg({ ok: false, text: e.message }) }
   }
   useEffect(() => { load() }, [ticketId])
@@ -495,6 +515,20 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
       await load()
       onChanged(okText)
     } catch (e) { setMsg({ ok: false, text: e.message }) }
+  }
+
+  const startTransition = (targetStatus) => {
+    if (targetStatus === 'SOLVED') {
+      const firstCode = wf?.resolutionCodes?.[0]?.resolutionCode || 'RES_FIXED_CONFIG'
+      const firstCat = wf?.resolutionCodes?.[0]?.rootCauseCategory || 'USER_GUIDE'
+      setTransitionModal({ targetStatus, resolutionCode: firstCode, rootCauseCode: firstCat, reason: '' })
+      return
+    }
+    if (['ONHOLD', 'ONHOLD_CUSTOMER', 'ONHOLD_3RD', 'ESCALATED', 'REOPENED', 'CANCEL', 'CANCELLED'].includes(targetStatus)) {
+      setTransitionModal({ targetStatus, resolutionCode: '', rootCauseCode: '', reason: '' })
+      return
+    }
+    act(() => api.eticketTransition(ticketId, { targetStatus }), `Đã chuyển trạng thái sang ${targetStatus}.`)
   }
 
   const sendMessage = async () => {
@@ -524,18 +558,11 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
             <StatusBadge value={t.ticketPriority} />
             <span className="pill">{t.ticketType}</span>
             {t.flagOutOfDate && <span className="badge danger">Quá hạn SLA</span>}
+            {wf?.isPaused && <span className="badge info">SLA Đang tạm dừng ({wf.slaPausedMinutes}p)</span>}
+            {wf?.slaWarningLevel && wf.slaWarningLevel !== 'NONE' && <StatusBadge value={wf.slaWarningLevel} />}
             <div className="sp" />
-            <select aria-label="Trạng thái phiếu" style={{ width: 160 }} value={t.ticketStatus} onChange={e => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: e.target.value }), `Đã chuyển trạng thái sang ${e.target.value}`)}>
-              {ET_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
             <button type="button" className="btn ghost sm" onClick={() => api.exportTicketSlipPdf(ticketId).catch(e => setMsg({ ok: false, text: e.message }))}>In / Tải PDF Phiếu</button>
             <button type="button" className="btn ghost sm" onClick={() => setAssignPick(true)}>Phân công chuyên viên</button>
-            {t.ticketStatus !== 'SOLVED' && t.ticketStatus !== 'CLOSED' && (
-              <button type="button" className="btn success sm" onClick={() => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: 'SOLVED' }), 'Đã giải quyết phiếu eTicket.')}>Giải quyết</button>
-            )}
-            {t.ticketStatus !== 'CLOSED' && (
-              <button type="button" className="btn gray sm" onClick={() => act(() => api.eticketChangeStatus(ticketId, { ticketStatus: 'CLOSED' }), 'Đã đóng phiếu eTicket.')}>Đóng phiếu</button>
-            )}
             <button type="button" className="btn ghost sm" onClick={() => act(() => api.eticketCalcSla(ticketId, t.slaid), 'Đã tính lại thời gian xử lý SLA.')}>Tính SLA</button>
             <button type="button" className="btn ghost sm" onClick={() => setMergePick(true)}>Gộp phiếu</button>
             <button type="button" className="btn danger sm" onClick={async () => {
@@ -546,11 +573,33 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
             }}>Xóa phiếu</button>
           </div>
 
+          {wf?.allowedNextStatuses?.length > 0 && (
+            <div className="filter-bar" style={{ padding: '8px 12px', marginBottom: 12 }}>
+              <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--brand)' }}>Chuyển bước quy trình (State Machine):</span>
+              {wf.allowedNextStatuses.map(st => (
+                <button
+                  key={st}
+                  type="button"
+                  className={`btn xs ${st === 'SOLVED' ? 'success' : st === 'ESCALATED' || st === 'REOPENED' ? 'warning' : st.startsWith('CANCEL') ? 'danger' : 'ghost'}`}
+                  onClick={() => startTransition(st)}
+                >
+                  → {st}
+                </button>
+              ))}
+              {t.surveyToken && (
+                <a className="btn ghost xs" style={{ marginLeft: 'auto' }} href={`/survey/${t.surveyToken}`} target="_blank" rel="noreferrer">
+                  Link khảo sát CSAT/NPS ↗
+                </a>
+              )}
+            </div>
+          )}
+
           <div className="dl">
             <div className="dl-item"><span className="k">Khách hàng</span><span className="v">{t.customerName || t.customerCodeSys} ({t.customerCode || t.customerCodeSys})</span></div>
             <div className="dl-item"><span className="k">SĐT / Email</span><span className="v">{t.customerPhoneNo || '—'} · {t.customerEmail || '—'}</span></div>
             <div className="dl-item"><span className="k">Phòng ban / Agent</span><span className="v">{t.departmentCode} · {t.agentName || t.agentCode}</span></div>
-            <div className="dl-item"><span className="k">Hạn xử lý SLA</span><span className="v mono">{t.ticketDeadline || '—'} (SLA {t.slaLevel || '—'})</span></div>
+            <div className="dl-item"><span className="k">Hạn xử lý SLA</span><span className="v mono">{t.ticketDeadline || '—'} (SLA {t.slaLevel || '—'} · Pause {t.slaPausedMinutes || 0}p)</span></div>
+            {t.resolutionCode && <div className="dl-item"><span className="k">Mã giải pháp / Nguyên nhân</span><span className="v mono">{t.resolutionCode} / {t.rootCauseCode || '—'}</span></div>}
           </div>
 
           {t.ticketDetail && (
@@ -698,6 +747,55 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
             if (ids.length > 0) act(() => api.eticketMerge(ticketId, ids), `Đã gộp ${ids.length} phiếu vào ${ticketId}.`)
           }}
         />
+      )}
+
+      {transitionModal && (
+        <Modal
+          title={`Chuyển trạng thái ${ticketId} → ${transitionModal.targetStatus}`}
+          top
+          onClose={() => setTransitionModal(null)}
+          footer={
+            <>
+              <button type="button" className="btn gray" onClick={() => setTransitionModal(null)}>Hủy</button>
+              <button
+                type="button"
+                className="btn"
+                onClick={async () => {
+                  const payload = { ...transitionModal }
+                  setTransitionModal(null)
+                  await act(() => api.eticketTransition(ticketId, payload), `Đã chuyển ${ticketId} sang ${payload.targetStatus}.`)
+                }}
+              >
+                Xác nhận chuyển trạng thái
+              </button>
+            </>
+          }
+        >
+          {transitionModal.targetStatus === 'SOLVED' && (
+            <div className="form-grid" style={{ marginBottom: 12 }}>
+              <div>
+                <label>Mã giải pháp (ResolutionCode) *</label>
+                <select
+                  value={transitionModal.resolutionCode}
+                  onChange={e => {
+                    const rc = (wf?.resolutionCodes || []).find(x => x.resolutionCode === e.target.value)
+                    setTransitionModal({ ...transitionModal, resolutionCode: e.target.value, rootCauseCode: rc?.rootCauseCategory || transitionModal.rootCauseCode })
+                  }}
+                >
+                  {(wf?.resolutionCodes || []).map(r => <option key={r.resolutionCode} value={r.resolutionCode}>{r.resolutionCode} — {r.resolutionName}</option>)}
+                </select>
+              </div>
+              <div>
+                <label>Mã nguyên nhân gốc (RootCauseCode) *</label>
+                <input value={transitionModal.rootCauseCode} onChange={e => setTransitionModal({ ...transitionModal, rootCauseCode: e.target.value })} required />
+              </div>
+            </div>
+          )}
+          <div>
+            <label>Ghi chú / Lý do chuyển trạng thái {['REOPENED', 'CANCEL', 'CANCELLED'].includes(transitionModal.targetStatus) ? '*' : ''}</label>
+            <textarea rows={3} value={transitionModal.reason} onChange={e => setTransitionModal({ ...transitionModal, reason: e.target.value })} placeholder="Nhập lý do chi tiết..." autoFocus />
+          </div>
+        </Modal>
       )}
     </Modal>
   )

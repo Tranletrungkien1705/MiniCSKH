@@ -360,6 +360,13 @@ public class AppDbContext : DbContext
     public DbSet<EltsKbPostIndex> EltsKbPostIndices => Set<EltsKbPostIndex>();
     public DbSet<OmniSendLog> OmniSendLogs => Set<OmniSendLog>();
 
+    // Phase 1B Enterprise Workflows: State Machine, SLA Ledger/Holidays, Resolution Codes, Survey Tokens
+    public DbSet<EtTicketSlaLedger> EtTicketSlaLedgers => Set<EtTicketSlaLedger>();
+    public DbSet<EtTicketTransitionLog> EtTicketTransitionLogs => Set<EtTicketTransitionLog>();
+    public DbSet<MstTicketResolutionCode> MstTicketResolutionCodes => Set<MstTicketResolutionCode>();
+    public DbSet<MstSlaHoliday> MstSlaHolidays => Set<MstSlaHoliday>();
+    public DbSet<CpnSurveyToken> CpnSurveyTokens => Set<CpnSurveyToken>();
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         if (Database.IsNpgsql()) b.HasDefaultSchema("minicskh");
@@ -489,6 +496,7 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.TicketStatus);
             e.Ignore(x => x.TagList);
             e.Ignore(x => x.IsClosedOrCancelled);
+            e.Ignore(x => x.IsPausedSla);
             e.Ignore(x => x.FlagOutOfDate);
             e.Ignore(x => x.FlagNotRespondingSLA);
             e.Ignore(x => x.Messages);
@@ -2737,6 +2745,41 @@ public class AppDbContext : DbContext
         b.Entity<OmniSendLog>(e =>
         {
             e.Property(x => x.TicketID).HasMaxLength(60);
+            e.HasIndex(x => new { x.OrgId, x.TicketID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+
+        // Phase 1B Enterprise Workflows
+        b.Entity<EtTicketSlaLedger>(e =>
+        {
+            e.Property(x => x.TicketID).HasMaxLength(60);
+            e.Property(x => x.EventType).HasMaxLength(30);
+            e.HasIndex(x => new { x.OrgId, x.TicketID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<EtTicketTransitionLog>(e =>
+        {
+            e.Property(x => x.TicketID).HasMaxLength(60);
+            e.HasIndex(x => new { x.OrgId, x.TicketID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstTicketResolutionCode>(e =>
+        {
+            e.Property(x => x.ResolutionCode).HasMaxLength(60);
+            e.HasIndex(x => new { x.OrgId, x.ResolutionCode });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MstSlaHoliday>(e =>
+        {
+            e.Property(x => x.HolidayDate).HasMaxLength(20);
+            e.HasIndex(x => new { x.OrgId, x.HolidayDate });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<CpnSurveyToken>(e =>
+        {
+            e.Property(x => x.Token).HasMaxLength(64);
+            e.Property(x => x.TicketID).HasMaxLength(60);
+            e.HasIndex(x => x.Token);
             e.HasIndex(x => new { x.OrgId, x.TicketID });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });

@@ -32,6 +32,7 @@ function CpnCampaignPanel() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [q, setQ] = useState('')
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
@@ -39,13 +40,13 @@ function CpnCampaignPanel() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
-  const load = async (p = page) => {
+  const load = async (p = page, ps = pageSize) => {
     try {
-      const r = await api.cpnCampaigns({ campaignName: q, page: p, pageSize: 15 })
+      const r = await api.cpnCampaigns({ campaignName: q, page: p, pageSize: ps })
       setRows(r.items); setTotal(r.total)
     } catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(page) }, [page])
+  useEffect(() => { load(page, pageSize) }, [page, pageSize])
 
   return (
     <div className="card">
@@ -55,6 +56,32 @@ function CpnCampaignPanel() {
           <div className="muted">Tạo chiến dịch · Phân bổ đa khách hàng & Agent qua Popup · Chấm điểm CSAT 1-5 sao</div>
         </div>
         <div className="row">
+          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
+            title: 'CHIẾN DỊCH CSKH & GỌI RA',
+            sheetName: 'CpnCampaign',
+            fileName: 'chien-dich-cskh.xlsx',
+            columns: [
+              { header: 'Mã CD', key: 'campaignCode', width: 16 },
+              { header: 'Tên chiến dịch', key: 'campaignName', width: 34 },
+              { header: 'Loại', key: 'campaignType', width: 14 },
+              { header: 'Bắt đầu', key: 'startDate', width: 16 },
+              { header: 'Kết thúc', key: 'endDate', width: 16 },
+              { header: 'Trạng thái', key: 'statusText', width: 14 }
+            ],
+            rows
+          }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
+            title: 'CHIẾN DỊCH CSKH & GỌI RA',
+            subtitle: `${rows.length} chiến dịch hiển thị`,
+            fileName: 'chien-dich-cskh.pdf',
+            columns: [
+              { header: 'Mã CD', key: 'campaignCode', width: 16 },
+              { header: 'Tên chiến dịch', key: 'campaignName', width: 36 },
+              { header: 'Loại', key: 'campaignType', width: 14 },
+              { header: 'Trạng thái', key: 'statusText', width: 16 }
+            ],
+            rows
+          }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('chien-dich-cskh.csv', rows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Chiến dịch</button>
         </div>
@@ -95,7 +122,7 @@ function CpnCampaignPanel() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+      <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
 
       {showCreate && (
         <CpnCampaignCreateModal

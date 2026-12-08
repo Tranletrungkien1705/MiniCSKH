@@ -4,16 +4,20 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Báo cáo KPI/SLA tổng hợp CSKH — port 1:1 ReportController.cs (ET_Ticket & Conversation).
+/// API JSON Báo cáo KPI/SLA tổng hợp &amp; BI trực tuyến CSKH.
 /// </summary>
 [ApiController]
 [Route("api/v1/reports")]
 [Produces("application/json")]
-public class ApiReportController(IReportService svc) : ControllerBase
+public class ApiReportController(IReportService svc, ISurveyAnalyticsService biSvc) : ControllerBase
 {
     [HttpGet("kpi-sla")]
     public async Task<IActionResult> KpiSla([FromQuery] ReportFilter filter)
         => Ok(await svc.GetKpiSlaReportAsync(filter));
+
+    [HttpGet("bi-overview")]
+    public async Task<IActionResult> BiOverview([FromQuery] ReportFilter filter, CancellationToken ct)
+        => Ok(await biSvc.GetLiveBiOverviewAsync(filter, ct));
 
     [HttpGet("export-csv")]
     public async Task<IActionResult> ExportCsv([FromQuery] ReportFilter filter, [FromQuery] string scope = "eticket")

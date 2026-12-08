@@ -1,14 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniCSKH.Data;
 using MiniCSKH.Services;
-using QuestPDF.Infrastructure;
 using Serilog;
 
-QuestPDF.Settings.License = LicenseType.Community;
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc từ MiniSSO
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
@@ -101,6 +100,11 @@ builder.Services.AddDataProtection();
 builder.Services.AddScoped<IAuthSessionService, AuthSessionService>(); // Tầng xác thực phiên & chuyển tổ chức (SOLID SRP/DIP)
 builder.Services.AddScoped<ITenantContext, TenantContext>();   // multi-tenant: ngữ cảnh org/request
 builder.Services.AddScoped<ICskhExportService, CskhExportService>();
+builder.Services.AddScoped<EtTicketWorkflowEngine>();
+builder.Services.AddScoped<IEtTicketStateMachine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
+builder.Services.AddScoped<ISlaEscalationEngine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
+builder.Services.AddScoped<ISurveyAnalyticsService, SurveyAnalyticsService>();
+builder.Services.AddHostedService<SlaEscalationHostedService>();
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -114,8 +118,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
 builder.Services.AddFleetObs();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 builder.Services.AddSignalR();   // kênh signaling WebRTC (SDP/ICE) cho gọi trình duyệt↔trình duyệt
 
 var app = builder.Build();
@@ -157,9 +167,35 @@ else
     await InitializeDatabaseAsync(app.Services, app.Logger);
 }
 
+app.UseForwardedHeaders();
 app.UseFleetObs();
 FleetObs.ReportLicense(ssoAuthority, "minicskh");
 app.UseAuthentication();
+// Khôi phục danh tính từ cookie phiên cskh_user khi không dùng Bearer JWT
+app.Use(async (ctx, next) =>
+{
+    if (!(ctx.User?.Identity?.IsAuthenticated ?? false)
+        && ctx.Request.Cookies.TryGetValue(MiniCSKH.Controllers.ApiAuthController.UserCookieName, out var raw)
+        && !string.IsNullOrWhiteSpace(raw))
+    {
+        var authSvc = ctx.RequestServices.GetRequiredService<IAuthSessionService>();
+        var session = await authSvc.GetCurrentSessionAsync(raw);
+        if (session.Authenticated)
+        {
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.Name, session.UserName ?? session.UserCode ?? "user"),
+                new("sub", session.UserCode ?? ""),
+                new("email", session.Email ?? session.UserCode ?? ""),
+                new("name", session.UserName ?? session.UserCode ?? ""),
+                new("role", session.Role ?? "Agent"),
+                new("dept", session.DepartmentCode ?? "CSKH")
+            };
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "CskhCookie"));
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 
 // SSO chung: endpoint xác thực bằng token MiniSSO.
@@ -214,7 +250,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     return Results.Ok(new { orgId = org.Id, apiKey, note = "Header X-Api-Key (API) hoặc cookie org_key (UI qua /Org)." });
 });
 
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 app.MapHub<MiniCSKH.Hubs.WebRtcSignalingHub>("/hubs/webrtc");
 app.MapFallbackToFile("index.html");
 app.Run();

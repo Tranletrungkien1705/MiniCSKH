@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Data;
 using MiniCSKH.Models;
@@ -7,12 +10,12 @@ namespace MiniCSKH.Controllers;
 
 /// <summary>
 /// API JSON cho SPA React (agent). DTO phẳng. Dashboard cache Redis 15s theo tenant (X-Cache).
-/// CSKH đa kênh: eTicket (New→InProgress→WaitingCustomer→Resolved→Closed), gán agent, comment, SLA; call center; KB. Portal /Portal giữ nguyên.
+/// CSKH đa kênh: eTicket (New→InProgress→WaitingCustomer→Resolved→Closed), gán agent, comment, SLA; call center; KB. Portal SPA /portal.
 /// </summary>
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
-public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext tenant, AppDbContext db) : ControllerBase
+public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext tenant, AppDbContext db, IConfiguration cfg) : ControllerBase
 {
     [HttpGet("dashboard")]
     public async Task<IActionResult> Dashboard()
@@ -212,6 +215,27 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
         }
         await db.SaveChangesAsync();
         return Ok(new { added, skipped, total = added + skipped });
+    }
+
+    /// <summary>Sinh access-token StringeeX cho Web SDK gọi VoIP thật trong trình duyệt.</summary>
+    [HttpGet("calls/voip-token")]
+    public IActionResult VoipToken(string? userId)
+    {
+        var sid = cfg["STRINGEE_SID"]; var key = cfg["STRINGEE_KEY"]; var secret = cfg["STRINGEE_SECRET"];
+        if (string.IsNullOrWhiteSpace(sid) || string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(secret))
+            return StatusCode(503, new { error = "Chưa cấu hình StringeeX (thiếu ENV STRINGEE_SID/STRINGEE_KEY/STRINGEE_SECRET). Đăng ký tài khoản tại stringee.com rồi set ENV để bật gọi VoIP thật." });
+
+        var uid = string.IsNullOrWhiteSpace(userId) ? "agent-" + (User.Identity?.Name ?? "demo") : userId;
+        var now = DateTimeOffset.UtcNow;
+        var header = new { typ = "JWT", alg = "HS256", cty = "stringee-api;v=1" };
+        var payload = new { jti = $"{key}-{now.ToUnixTimeSeconds()}", iss = key, exp = now.AddHours(1).ToUnixTimeSeconds(), userId = uid };
+        string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var h = B64Url(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(header)));
+        var p = B64Url(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload)));
+        var toSign = $"{h}.{p}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+        var sig = B64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(toSign)));
+        return Ok(new { token = $"{toSign}.{sig}", projectId = sid, userId = uid, expiresAt = payload.exp });
     }
 
     private static object ToListDto(Ticket t) => new

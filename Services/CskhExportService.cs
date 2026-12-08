@@ -3,9 +3,6 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using MiniCSKH.Data;
 using MiniCSKH.Models;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace MiniCSKH.Services;
 
@@ -31,15 +28,9 @@ public interface ICskhExportService
 
 public sealed class CskhExportService(AppDbContext db) : ICskhExportService
 {
-    private static readonly string PdfFont = OperatingSystem.IsLinux() ? "DejaVu Sans" : "Arial";
     private static readonly XLColor TealBg = XLColor.FromHtml("#0F766E");
     private static readonly XLColor ZebraBg = XLColor.FromHtml("#F8FAFC");
     private static readonly XLColor BorderClr = XLColor.FromHtml("#CBD5E1");
-
-    static CskhExportService()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
 
     public async Task<byte[]> ExportCskhXlsxAsync(CancellationToken ct = default)
     {
@@ -204,105 +195,57 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
         var slas = await db.MstSlas.AsNoTracking().OrderBy(s => s.Id).ToListAsync(ct);
         var custCount = await db.MstCustomers.AsNoTracking().CountAsync(ct);
         var csatList = await db.Surveys.AsNoTracking().Where(s => s.RespondedAt != null).ToListAsync(ct);
+        var tokenCsat = await db.CpnSurveyTokens.AsNoTracking().Where(s => s.Status == "RESPONDED" && s.CsatScore > 0).ToListAsync(ct);
 
         var totalEt = etickets.Count;
         var openEt = etickets.Count(t => !t.IsClosedOrCancelled);
         var solvedEt = etickets.Count(t => t.TicketStatus is EtTicketConst.STATUS_SOLVED or EtTicketConst.STATUS_CLOSED);
         var overdueEt = etickets.Count(t => t.FlagOutOfDate);
         var slaOkPct = totalEt > 0 ? Math.Round(((double)(totalEt - overdueEt) / totalEt) * 100.0, 1) : 100.0;
-        var avgCsat = csatList.Count > 0 ? Math.Round(csatList.Average(s => s.Score), 2) : 0.0;
+        var allScores = csatList.Select(s => (double)s.Score).Concat(tokenCsat.Select(s => (double)s.CsatScore)).ToList();
+        var avgCsat = allScores.Count > 0 ? Math.Round(allScores.Average(), 2) : 0.0;
 
-        var doc = Document.Create(container =>
+        using var pdf = new CskhLowMemPdfWriter(
+            "VINACORE CSKH 360°",
+            "BÁO CÁO TỔNG HỢP CSKH & GIÁM SÁT SLA",
+            "Tình hình tiếp nhận, xử lý eTicket, tuân thủ SLA & chất lượng phục vụ khách hàng",
+            $"Xuất lúc: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"VinaCore CSKH · Báo cáo Chăm sóc Khách hàng & SLA ({DateTime.Now:dd/MM/yyyy HH:mm:ss})",
+            landscape: true);
+
+        pdf.AddKpiRow(
+        [
+            ("Tổng phiếu eTicket", $"{totalEt:N0} (Mở: {openEt})"),
+            ("Đã giải quyết / Đóng", solvedEt.ToString("N0", CultureInfo.InvariantCulture)),
+            ("Quá hạn SLA", overdueEt.ToString("N0", CultureInfo.InvariantCulture)),
+            ("Tỷ lệ đạt SLA", $"{slaOkPct:N1}%"),
+            ("Khách hàng / CSAT", $"{custCount:N0} KH · {avgCsat:N1}/5★")
+        ]);
+
+        if (slas.Count > 0)
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(22);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor(Color.FromHex("#0F172A")));
+            pdf.AddNoteBox(
+                "Chính sách SLA đang áp dụng",
+                string.Join("   |   ", slas.Take(6).Select(s => $"{s.SLALevel}: phản hồi đầu {s.FirstResTime}p, xử lý {s.ResolutionTime}p")));
+        }
 
-                page.Header().Element(c => BuildPdfHeader(c, "BÁO CÁO TỔNG HỢP CSKH & GIÁM SÁT SLA", "MiniCSKH Contact Center 360° · Tình hình tiếp nhận, xử lý eTicket, tuân thủ SLA & khách hàng"));
+        pdf.AddSectionHeading("Danh sách Phiếu eTicket & Theo dõi SLA");
+        var headers = new[] { "Mã Ticket", "Tiêu đề yêu cầu", "Khách hàng", "Ưu tiên", "Trạng thái", "Phụ trách", "Hạn SLA", "Đánh giá" };
+        var weights = new[] { 1.1, 2.2, 1.4, 0.8, 1.0, 1.2, 1.1, 0.9 };
+        var rows = etickets.Take(80).Select(t => (IReadOnlyList<string>)new[]
+        {
+            t.TicketID,
+            Truncate(t.TicketName, 55),
+            t.CustomerName ?? t.CustomerCodeSys,
+            t.TicketPriority,
+            t.TicketStatus,
+            t.AgentName ?? t.AgentCode,
+            t.TicketDeadline,
+            t.FlagOutOfDate ? "Quá hạn" : "Đúng hạn"
+        }).ToList();
 
-                page.Content().PaddingTop(10).Column(col =>
-                {
-                    col.Spacing(10);
-
-                    col.Item().Row(row =>
-                    {
-                        row.Spacing(8);
-                        KpiBox(row.RelativeItem(), "Tổng phiếu eTicket", $"{totalEt:N0} (Đang mở: {openEt})", "#0F766E");
-                        KpiBox(row.RelativeItem(), "Đã giải quyết / Đóng", solvedEt.ToString("N0", CultureInfo.InvariantCulture), "#059669");
-                        KpiBox(row.RelativeItem(), "Quá hạn SLA", overdueEt.ToString("N0", CultureInfo.InvariantCulture), overdueEt > 0 ? "#DC2626" : "#059669");
-                        KpiBox(row.RelativeItem(), "Tỷ lệ đạt SLA", $"{slaOkPct:N1}%", "#0284C7");
-                        KpiBox(row.RelativeItem(), "Khách hàng / CSAT", $"{custCount:N0} KH · {avgCsat:N1}/5★", "#B45309");
-                    });
-
-                    if (slas.Count > 0)
-                    {
-                        col.Item().Background(Color.FromHex("#F8FAFC")).Border(0.5f).BorderColor(Color.FromHex("#CBD5E1")).Padding(8).Text(t =>
-                        {
-                            t.Span("Chính sách SLA đang áp dụng: ").Bold().FontColor(Color.FromHex("#0F766E"));
-                            t.Span(string.Join("   |   ", slas.Take(6).Select(s => $"{s.SLALevel}: phản hồi đầu {s.FirstResTime}p, xử lý {s.ResolutionTime}p")));
-                        });
-                    }
-
-                    col.Item().Text("Danh sách Phiếu eTicket & Theo dõi SLA").Bold().FontSize(10).FontColor(Color.FromHex("#0F766E"));
-
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(cols =>
-                        {
-                            cols.ConstantColumn(80);
-                            cols.RelativeColumn(1.8f);
-                            cols.RelativeColumn(1.2f);
-                            cols.ConstantColumn(60);
-                            cols.ConstantColumn(72);
-                            cols.RelativeColumn(1.0f);
-                            cols.ConstantColumn(88);
-                            cols.ConstantColumn(60);
-                        });
-
-                        table.Header(h =>
-                        {
-                            foreach (var hdr in new[] { "Mã Ticket", "Tiêu đề yêu cầu", "Khách hàng", "Ưu tiên", "Trạng thái", "Phụ trách", "Hạn SLA", "Đánh giá" })
-                            {
-                                h.Cell().Background(Color.FromHex("#0F766E")).Padding(5)
-                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(8);
-                            }
-                        });
-
-                        if (etickets.Count == 0)
-                        {
-                            table.Cell().ColumnSpan(8).Padding(12).AlignCenter().Text("Chưa có dữ liệu eTicket.").Italic().FontColor(Color.FromHex("#64748B"));
-                        }
-
-                        var topRows = etickets.Take(80).ToList();
-                        for (var i = 0; i < topRows.Count; i++)
-                        {
-                            var t = topRows[i];
-                            var bg = i % 2 == 1 ? Color.FromHex("#F8FAFC") : Colors.White;
-                            foreach (var val in new[]
-                            {
-                                t.TicketID,
-                                Truncate(t.TicketName, 60),
-                                t.CustomerName ?? t.CustomerCodeSys,
-                                t.TicketPriority,
-                                t.TicketStatus,
-                                t.AgentName ?? t.AgentCode,
-                                t.TicketDeadline,
-                                t.FlagOutOfDate ? "Quá hạn" : "Đúng hạn"
-                            })
-                            {
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(4).Text(val).FontSize(8);
-                            }
-                        }
-                    });
-                });
-
-                page.Footer().Element(BuildPdfFooter);
-            });
-        });
-
-        return doc.GeneratePdf();
+        pdf.AddTable(headers, weights, rows, "Chưa có dữ liệu eTicket.");
+        return pdf.Finish();
     }
 
     public async Task<byte[]?> ExportTicketSlipPdfAsync(string id, CancellationToken ct = default)
@@ -310,28 +253,18 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
         if (string.IsNullOrWhiteSpace(id)) return null;
         var key = id.Trim();
 
-        var et = await db.EtTickets.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TicketID == key, ct);
-
+        var et = await db.EtTickets.AsNoTracking().FirstOrDefaultAsync(t => t.TicketID == key, ct);
         if (et == null && int.TryParse(key, out var etNumId))
-        {
-            et = await db.EtTickets.AsNoTracking()
-                .FirstOrDefaultAsync(t => t.Id == etNumId, ct);
-        }
+            et = await db.EtTickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == etNumId, ct);
 
         if (et != null)
         {
             et.Messages = await db.EtTicketMessages.AsNoTracking()
-                .Where(m => m.TicketID == et.TicketID)
-                .OrderBy(m => m.Id)
-                .ToListAsync(ct);
+                .Where(m => m.TicketID == et.TicketID).OrderBy(m => m.Id).ToListAsync(ct);
             et.Followers = await db.EtTicketFollowers.AsNoTracking()
-                .Where(f => f.TicketID == et.TicketID)
-                .ToListAsync(ct);
+                .Where(f => f.TicketID == et.TicketID).ToListAsync(ct);
             et.AttachFiles = await db.EtTicketAttachFiles.AsNoTracking()
-                .Where(a => a.TicketID == et.TicketID)
-                .OrderBy(a => a.Idx)
-                .ToListAsync(ct);
+                .Where(a => a.TicketID == et.TicketID).OrderBy(a => a.Idx).ToListAsync(ct);
             return RenderEticketSlipPdf(et);
         }
 
@@ -339,175 +272,99 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
         if (int.TryParse(key, out var legId))
         {
             legacy = await db.Tickets.AsNoTracking()
-                .Include(t => t.Category)
-                .Include(t => t.AssignedAgent)
-                .Include(t => t.Comments)
+                .Include(t => t.Category).Include(t => t.AssignedAgent).Include(t => t.Comments)
                 .FirstOrDefaultAsync(t => t.Id == legId, ct);
         }
         legacy ??= await db.Tickets.AsNoTracking()
-            .Include(t => t.Category)
-            .Include(t => t.AssignedAgent)
-            .Include(t => t.Comments)
+            .Include(t => t.Category).Include(t => t.AssignedAgent).Include(t => t.Comments)
             .FirstOrDefaultAsync(t => t.Code == key, ct);
 
-        if (legacy == null) return null;
-        return RenderLegacyTicketSlipPdf(legacy);
+        return legacy == null ? null : RenderLegacyTicketSlipPdf(legacy);
     }
 
-    private byte[] RenderEticketSlipPdf(EtTicket t)
+    private static byte[] RenderEticketSlipPdf(EtTicket t)
     {
         var msgs = t.Messages.OrderBy(m => m.Id).Take(30).ToList();
-        var doc = Document.Create(container =>
+        using var pdf = new CskhLowMemPdfWriter(
+            "VINACORE CSKH 360°",
+            "PHIẾU TIẾP NHẬN & XỬ LÝ eTICKET CSKH",
+            $"Mã phiếu: {t.TicketID} · Trạng thái: {t.TicketStatus} · Ưu tiên: {t.TicketPriority}",
+            $"Xuất lúc: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"VinaCore CSKH · Phiếu {t.TicketID} ({DateTime.Now:dd/MM/yyyy HH:mm:ss})",
+            landscape: false);
+
+        pdf.AddKeyValueGrid(
+        [
+            ("Tiêu đề yêu cầu", t.TicketName),
+            ("Khách hàng", $"{t.CustomerName ?? t.CustomerCodeSys} ({t.CustomerCode ?? t.CustomerCodeSys})"),
+            ("Liên hệ", $"SĐT: {t.CustomerPhoneNo ?? t.TicketPhoneNo ?? "—"} | Email: {t.CustomerEmail ?? "—"}"),
+            ("Phân loại & Kênh", $"{t.TicketType} | Kênh: {t.ReceptionChannel ?? "—"} | Nguồn: {t.TicketSource ?? "—"}"),
+            ("Phòng ban & Chuyên viên", $"{t.DepartmentName ?? t.DepartmentCode} · {t.AgentName ?? t.AgentCode}"),
+            ("Cam kết SLA", $"Mức {t.SLALevel ?? "—"} | Hạn: {t.TicketDeadline} | {(t.FlagOutOfDate ? "QUÁ HẠN SLA" : "Trong hạn")}"),
+            ("Mã giải pháp / Nguyên nhân", $"{t.ResolutionCode ?? "—"} / {t.RootCauseCode ?? "—"}"),
+            ("Tạm dừng SLA / Mở lại", $"Pause: {t.SlaPausedMinutes}p | Reopen: {t.ReopenCount} | Escalate: L{t.EscalationLevel}")
+        ]);
+
+        if (!string.IsNullOrWhiteSpace(t.TicketDetail))
+            pdf.AddNoteBox("Nội dung tiếp nhận chi tiết", t.TicketDetail);
+
+        pdf.AddSectionHeading($"Lịch sử Trao đổi & Xử lý ({msgs.Count})");
+        var headers = new[] { "Thời gian", "Người thực hiện", "Loại", "Nội dung trao đổi" };
+        var weights = new[] { 1.1, 1.2, 0.7, 2.5 };
+        var rows = msgs.Select(m => (IReadOnlyList<string>)new[]
         {
-            container.Page(page =>
+            m.CreateDTimeUTC,
+            m.AgentName ?? m.UserId ?? "Hệ thống",
+            m.ConvMessageType,
+            Truncate(m.Detail, 200)
+        }).ToList();
+        pdf.AddTable(headers, weights, rows, "Chưa có lịch sử trao đổi trên phiếu.");
+
+        if (t.Followers.Count > 0 || t.AttachFiles.Count > 0)
+        {
+            var extra = string.Join("  |  ", new[]
             {
-                page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(9).FontColor(Color.FromHex("#0F172A")));
+                t.Followers.Count > 0 ? $"Người theo dõi: {string.Join(", ", t.Followers.Select(f => f.AgentName ?? f.AgentCode))}" : "",
+                t.AttachFiles.Count > 0 ? $"Tệp đính kèm: {string.Join(", ", t.AttachFiles.Select(a => a.FileName))}" : ""
+            }.Where(x => !string.IsNullOrEmpty(x)));
+            pdf.AddNoteBox("Thông tin bổ sung", extra);
+        }
 
-                page.Header().Element(c => BuildPdfHeader(c, "PHIẾU TIẾP NHẬN & XỬ LÝ eTICKET CSKH", $"Mã phiếu: {t.TicketID} · Trạng thái: {t.TicketStatus} · Ưu tiên: {t.TicketPriority}"));
-
-                page.Content().PaddingTop(12).Column(col =>
-                {
-                    col.Spacing(10);
-
-                    col.Item().Border(0.75f).BorderColor(Color.FromHex("#CBD5E1")).Background(Color.FromHex("#F8FAFC")).Padding(10).Column(info =>
-                    {
-                        info.Spacing(4);
-                        info.Item().Text(x => { x.Span("Tiêu đề yêu cầu: ").Bold(); x.Span(t.TicketName); });
-                        info.Item().Text(x => { x.Span("Khách hàng: ").Bold(); x.Span($"{t.CustomerName ?? t.CustomerCodeSys} ({t.CustomerCode ?? t.CustomerCodeSys})"); });
-                        info.Item().Text(x => { x.Span("Liên hệ: ").Bold(); x.Span($"SĐT: {t.CustomerPhoneNo ?? t.TicketPhoneNo ?? "—"}   |   Email: {t.CustomerEmail ?? "—"}"); });
-                        info.Item().Text(x => { x.Span("Phân loại & Kênh: ").Bold(); x.Span($"{t.TicketType}   |   Tiếp nhận: {t.ReceptionChannel ?? "—"}   |   Nguồn: {t.TicketSource ?? "—"}"); });
-                        info.Item().Text(x => { x.Span("Phòng ban & Chuyên viên: ").Bold(); x.Span($"{t.DepartmentName ?? t.DepartmentCode} · {t.AgentName ?? t.AgentCode}"); });
-                        info.Item().Text(x => { x.Span("Cam kết SLA: ").Bold(); x.Span($"Mức {t.SLALevel ?? "—"}   |   Hạn xử lý: {t.TicketDeadline}   |   {(t.FlagOutOfDate ? "QUÁ HẠN SLA" : "Trong hạn")}"); });
-                    });
-
-                    if (!string.IsNullOrWhiteSpace(t.TicketDetail))
-                    {
-                        col.Item().Column(d =>
-                        {
-                            d.Item().Text("Nội dung tiếp nhận chi tiết").Bold().FontSize(10).FontColor(Color.FromHex("#0F766E"));
-                            d.Item().PaddingTop(4).Border(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(8).Text(t.TicketDetail);
-                        });
-                    }
-
-                    col.Item().Text($"Lịch sử Trao đổi & Xử lý ({msgs.Count})").Bold().FontSize(10).FontColor(Color.FromHex("#0F766E"));
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(cols =>
-                        {
-                            cols.ConstantColumn(85);
-                            cols.ConstantColumn(95);
-                            cols.ConstantColumn(60);
-                            cols.RelativeColumn(2f);
-                        });
-                        table.Header(h =>
-                        {
-                            foreach (var hdr in new[] { "Thời gian", "Người thực hiện", "Loại", "Nội dung trao đổi" })
-                                h.Cell().Background(Color.FromHex("#0F766E")).Padding(5).Text(hdr).FontColor(Colors.White).Bold().FontSize(8);
-                        });
-                        if (msgs.Count == 0)
-                        {
-                            table.Cell().ColumnSpan(4).Padding(10).AlignCenter().Text("Chưa có lịch sử trao đổi trên phiếu.").Italic().FontColor(Color.FromHex("#64748B"));
-                        }
-                        for (var i = 0; i < msgs.Count; i++)
-                        {
-                            var m = msgs[i];
-                            var bg = i % 2 == 1 ? Color.FromHex("#F8FAFC") : Colors.White;
-                            foreach (var val in new[] { m.CreateDTimeUTC, m.AgentName ?? m.UserId ?? "Hệ thống", m.ConvMessageType, Truncate(m.Detail, 240) })
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(4).Text(val).FontSize(8);
-                        }
-                    });
-
-                    if (t.Followers.Count > 0 || t.AttachFiles.Count > 0)
-                    {
-                        col.Item().Background(Color.FromHex("#F8FAFC")).Border(0.5f).BorderColor(Color.FromHex("#CBD5E1")).Padding(8).Column(ext =>
-                        {
-                            if (t.Followers.Count > 0)
-                                ext.Item().Text($"Người theo dõi: {string.Join(", ", t.Followers.Select(f => f.AgentName ?? f.AgentCode))}").FontSize(8);
-                            if (t.AttachFiles.Count > 0)
-                                ext.Item().Text($"Tệp đính kèm: {string.Join(", ", t.AttachFiles.Select(a => a.FileName))}").FontSize(8);
-                        });
-                    }
-
-                    col.Item().PaddingTop(12).Row(sign =>
-                    {
-                        sign.RelativeItem().AlignCenter().Column(s =>
-                        {
-                            s.Item().AlignCenter().Text("CHUYÊN VIÊN TIẾP NHẬN").Bold().FontSize(8.5f);
-                            s.Item().PaddingTop(24).AlignCenter().Text(t.AgentName ?? t.AgentCode).FontSize(8).FontColor(Color.FromHex("#475569"));
-                        });
-                        sign.RelativeItem().AlignCenter().Column(s =>
-                        {
-                            s.Item().AlignCenter().Text("KHÁCH HÀNG XÁC NHẬN").Bold().FontSize(8.5f);
-                            s.Item().PaddingTop(24).AlignCenter().Text(t.CustomerName ?? "(Ký, ghi rõ họ tên)").FontSize(8).FontColor(Color.FromHex("#475569"));
-                        });
-                    });
-                });
-
-                page.Footer().Element(BuildPdfFooter);
-            });
-        });
-
-        return doc.GeneratePdf();
+        pdf.AddSignatureRow("CHUYÊN VIÊN TIẾP NHẬN", t.AgentName ?? t.AgentCode, "KHÁCH HÀNG XÁC NHẬN", t.CustomerName ?? "(Khách hàng)");
+        return pdf.Finish();
     }
 
-    private byte[] RenderLegacyTicketSlipPdf(Ticket t)
+    private static byte[] RenderLegacyTicketSlipPdf(Ticket t)
     {
         var comments = t.Comments.OrderBy(c => c.Id).Take(30).ToList();
-        var doc = Document.Create(container =>
+        using var pdf = new CskhLowMemPdfWriter(
+            "VINACORE CSKH 360°",
+            "PHIẾU TIẾP NHẬN & XỬ LÝ CSKH",
+            $"Mã phiếu: {t.Code} · Trạng thái: {t.Status} · Ưu tiên: {t.Priority}",
+            $"Xuất lúc: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"VinaCore CSKH · Phiếu {t.Code}",
+            landscape: false);
+
+        pdf.AddKeyValueGrid(
+        [
+            ("Tiêu đề", t.Subject),
+            ("Khách hàng", $"{t.CustomerName} · SĐT: {t.CustomerPhone ?? "—"} · Email: {t.CustomerEmail ?? "—"}"),
+            ("Kênh / Danh mục", $"{t.Channel} · {t.Category?.Name ?? "Chung"}"),
+            ("Chuyên viên / Hạn SLA", $"{t.AssignedAgent?.Name ?? "Chưa phân công"} | {t.DueAt?.ToString("dd/MM/yyyy HH:mm") ?? "—"}")
+        ]);
+
+        if (!string.IsNullOrWhiteSpace(t.Description))
+            pdf.AddNoteBox("Mô tả", t.Description);
+
+        pdf.AddSectionHeading($"Lịch sử xử lý ({comments.Count})");
+        var rows = comments.Select(cm => (IReadOnlyList<string>)new[]
         {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4);
-                page.Margin(24);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(9).FontColor(Color.FromHex("#0F172A")));
-
-                page.Header().Element(c => BuildPdfHeader(c, "PHIẾU TIẾP NHẬN & XỬ LÝ CSKH", $"Mã phiếu: {t.Code} · Trạng thái: {t.Status} · Ưu tiên: {t.Priority}"));
-
-                page.Content().PaddingTop(12).Column(col =>
-                {
-                    col.Spacing(10);
-                    col.Item().Border(0.75f).BorderColor(Color.FromHex("#CBD5E1")).Background(Color.FromHex("#F8FAFC")).Padding(10).Column(info =>
-                    {
-                        info.Spacing(4);
-                        info.Item().Text(x => { x.Span("Tiêu đề: ").Bold(); x.Span(t.Subject); });
-                        info.Item().Text(x => { x.Span("Khách hàng: ").Bold(); x.Span($"{t.CustomerName} · SĐT: {t.CustomerPhone ?? "—"} · Email: {t.CustomerEmail ?? "—"}"); });
-                        info.Item().Text(x => { x.Span("Kênh / Danh mục: ").Bold(); x.Span($"{t.Channel} · {t.Category?.Name ?? "Chung"}"); });
-                        info.Item().Text(x => { x.Span("Chuyên viên: ").Bold(); x.Span(t.AssignedAgent?.Name ?? "Chưa phân công"); x.Span("   |   Hạn SLA: ").Bold(); x.Span(t.DueAt?.ToString("dd/MM/yyyy HH:mm") ?? "—"); });
-                    });
-
-                    if (!string.IsNullOrWhiteSpace(t.Description))
-                        col.Item().Border(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(8).Text(t.Description);
-
-                    col.Item().Table(table =>
-                    {
-                        table.ColumnsDefinition(cols =>
-                        {
-                            cols.ConstantColumn(95);
-                            cols.ConstantColumn(95);
-                            cols.RelativeColumn(2f);
-                        });
-                        table.Header(h =>
-                        {
-                            foreach (var hdr in new[] { "Thời gian", "Người ghi", "Nội dung xử lý" })
-                                h.Cell().Background(Color.FromHex("#0F766E")).Padding(5).Text(hdr).FontColor(Colors.White).Bold().FontSize(8);
-                        });
-                        for (var i = 0; i < comments.Count; i++)
-                        {
-                            var cm = comments[i];
-                            var bg = i % 2 == 1 ? Color.FromHex("#F8FAFC") : Colors.White;
-                            foreach (var val in new[] { cm.CreatedAt.ToString("dd/MM/yyyy HH:mm"), cm.Author + (cm.IsInternal ? " (Nội bộ)" : ""), cm.Body })
-                                table.Cell().Background(bg).BorderBottom(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(4).Text(val).FontSize(8);
-                        }
-                    });
-                });
-
-                page.Footer().Element(BuildPdfFooter);
-            });
-        });
-
-        return doc.GeneratePdf();
+            cm.CreatedAt.ToString("dd/MM/yyyy HH:mm"),
+            cm.Author + (cm.IsInternal ? " (Nội bộ)" : ""),
+            cm.Body
+        }).ToList();
+        pdf.AddTable(["Thời gian", "Người ghi", "Nội dung xử lý"], [1.0, 1.1, 2.4], rows, "Chưa có ghi chú.");
+        return pdf.Finish();
     }
 
     public byte[] ExportTableXlsx(TableExportRequest req)
@@ -534,61 +391,26 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
 
     public byte[] ExportTablePdf(TableExportRequest req)
     {
-        var cols = ResolveColumns(req);
+        var cols = ResolveColumns(req).Take(12).ToList();
         var rows = req.Rows ?? [];
-        var title = string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO DỮ LIỆU MINICSKH" : req.Title.Trim();
+        var title = string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO DỮ LIỆU CSKH" : req.Title.Trim();
         var subtitle = string.IsNullOrWhiteSpace(req.Subtitle) ? $"Tổng cộng {rows.Count} bản ghi" : req.Subtitle.Trim();
         var landscape = !string.Equals(req.Orientation, "portrait", StringComparison.OrdinalIgnoreCase);
 
-        var doc = Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
-                page.Margin(22);
-                page.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8.5f).FontColor(Color.FromHex("#0F172A")));
+        using var pdf = new CskhLowMemPdfWriter(
+            "VINACORE CSKH 360°",
+            title,
+            subtitle,
+            $"Xuất lúc: {DateTime.Now:dd/MM/yyyy HH:mm}",
+            $"VinaCore CSKH · {title}",
+            landscape);
 
-                page.Header().Element(c => BuildPdfHeader(c, title, subtitle));
+        var headers = cols.Select(c => c.Header).ToList();
+        var weights = cols.Select(c => (double)Math.Clamp(c.Width, 8, 45)).ToList();
+        var data = rows.Select(r => (IReadOnlyList<string>)cols.Select(c => Truncate(FormatVal(GetCellValue(r, c.Key)), 120)).ToList()).ToList();
 
-                page.Content().PaddingTop(10).Table(table =>
-                {
-                    table.ColumnsDefinition(def =>
-                    {
-                        foreach (var col in cols) def.RelativeColumn(Math.Clamp(col.Width, 8, 50));
-                    });
-
-                    table.Header(h =>
-                    {
-                        foreach (var col in cols)
-                        {
-                            var txt = h.Cell().Background(Color.FromHex("#0F766E")).Padding(5).Text(col.Header).FontColor(Colors.White).Bold().FontSize(8);
-                            if (string.Equals(col.Align, "right", StringComparison.OrdinalIgnoreCase)) txt.AlignRight();
-                        }
-                    });
-
-                    if (rows.Count == 0)
-                    {
-                        table.Cell().ColumnSpan((uint)Math.Max(1, cols.Count)).Padding(14).AlignCenter()
-                            .Text("Không có dữ liệu để xuất.").Italic().FontColor(Color.FromHex("#64748B"));
-                    }
-
-                    for (var i = 0; i < rows.Count; i++)
-                    {
-                        var bg = i % 2 == 1 ? Color.FromHex("#F8FAFC") : Colors.White;
-                        for (var c = 0; c < cols.Count; c++)
-                        {
-                            var val = FormatVal(GetCellValue(rows[i], cols[c].Key));
-                            var txt = table.Cell().Background(bg).BorderBottom(0.5f).BorderColor(Color.FromHex("#E2E8F0")).Padding(4).Text(Truncate(val, 140)).FontSize(8);
-                            if (string.Equals(cols[c].Align, "right", StringComparison.OrdinalIgnoreCase)) txt.AlignRight();
-                        }
-                    }
-                });
-
-                page.Footer().Element(BuildPdfFooter);
-            });
-        });
-
-        return doc.GeneratePdf();
+        pdf.AddTable(headers, weights, data, "Không có dữ liệu để xuất.");
+        return pdf.Finish();
     }
 
     private static void WriteHeaderRow(IXLWorksheet ws, (string Title, double Width)[] headers)
@@ -620,48 +442,6 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
             cell.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
             cell.Style.Border.BottomBorderColor = BorderClr;
         }
-    }
-
-    private static void BuildPdfHeader(IContainer container, string title, string subtitle)
-    {
-        container.Background(Color.FromHex("#0F766E")).Padding(10).Row(r =>
-        {
-            r.RelativeItem().Column(left =>
-            {
-                left.Item().Text(title).FontColor(Colors.White).Bold().FontSize(13);
-                left.Item().PaddingTop(2).Text(subtitle).FontColor(Color.FromHex("#CCFBF1")).FontSize(8.5f);
-            });
-            r.ConstantItem(155).AlignRight().AlignMiddle().Column(right =>
-            {
-                right.Item().AlignRight().Text("MiniCSKH 360°").FontColor(Colors.White).Bold().FontSize(9);
-                right.Item().AlignRight().Text($"Xuất lúc: {DateTime.Now:dd/MM/yyyy HH:mm}").FontColor(Color.FromHex("#CCFBF1")).FontSize(7.5f);
-            });
-        });
-    }
-
-    private static void BuildPdfFooter(IContainer container)
-    {
-        container.PaddingTop(6).BorderTop(0.5f).BorderColor(Color.FromHex("#CBD5E1")).Row(row =>
-        {
-            row.RelativeItem().Text($"MiniCSKH · Báo cáo Chăm sóc Khách hàng & SLA ({DateTime.Now:dd/MM/yyyy HH:mm:ss})").FontSize(7.5f).FontColor(Color.FromHex("#64748B"));
-            row.ConstantItem(90).AlignRight().Text(t =>
-            {
-                t.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(Color.FromHex("#64748B")));
-                t.Span("Trang ");
-                t.CurrentPageNumber();
-                t.Span(" / ");
-                t.TotalPages();
-            });
-        });
-    }
-
-    private static void KpiBox(IContainer container, string label, string value, string accentHex)
-    {
-        container.Border(0.75f).BorderColor(Color.FromHex("#CBD5E1")).Background(Color.FromHex("#FFFFFF")).Padding(7).Column(c =>
-        {
-            c.Item().Text(label).FontSize(7.5f).FontColor(Color.FromHex("#64748B"));
-            c.Item().PaddingTop(2).Text(value).FontSize(11.5f).Bold().FontColor(Color.FromHex(accentHex));
-        });
     }
 
     private static List<ExportColumnDto> ResolveColumns(TableExportRequest req)

@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
 
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Quản lý Nhãn/Tag — port 1:1 <c>Mst_TagController.cs</c> — <c>Mst_Tag</c>.
+/// API JSON Quáº£n lĂ½ NhĂ£n/Tag â€” port 1:1 <c>Mst_TagController.cs</c> â€” <c>Mst_Tag</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/tags")]
@@ -13,7 +13,7 @@ namespace MiniCSKH.Controllers;
 public class ApiMstTagController(IMstTagService svc) : ControllerBase
 {
     private string CurrentUser() =>
-        User?.Identity?.Name ?? User?.FindFirst("email")?.Value ?? User?.FindFirst("sub")?.Value ?? "agent@cskh.vn";
+        User?.FindFirst("email")?.Value ?? User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "system";
 
     [HttpGet]
     public async Task<IActionResult> Search(
@@ -39,7 +39,7 @@ public class ApiMstTagController(IMstTagService svc) : ControllerBase
     {
         var item = await svc.GetByCodeAsync(tagCode);
         if (item == null)
-            return NotFound(new { ok = false, errorCode = MstTagErr.Mst_Tag_CheckDB_TagIDNotFound, error = $"Không tìm thấy nhãn '{tagCode}'." });
+            return NotFound(new { ok = false, errorCode = MstTagErr.Mst_Tag_CheckDB_TagIDNotFound, error = $"KhĂ´ng tĂ¬m tháº¥y nhĂ£n '{tagCode}'." });
         return Ok(ToDto(item));
     }
 
@@ -47,7 +47,7 @@ public class ApiMstTagController(IMstTagService svc) : ControllerBase
     public async Task<IActionResult> Create([FromBody] MstTagCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstTagErr.Mst_Tag_Create_InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = MstTagErr.Mst_Tag_Create_InvalidInput, error = "Body JSON rá»—ng." });
 
         var entity = new MstTag
         {
@@ -70,7 +70,7 @@ public class ApiMstTagController(IMstTagService svc) : ControllerBase
     public async Task<IActionResult> Update(string tagCode, [FromBody] MstTagUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstTagErr.Mst_Tag_Create_InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = MstTagErr.Mst_Tag_Create_InvalidInput, error = "Body JSON rá»—ng." });
 
         var res = await svc.UpdateAsync(tagCode, r, CurrentUser());
         return res.Ok

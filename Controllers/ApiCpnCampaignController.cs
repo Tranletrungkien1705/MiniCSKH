@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
 
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Quản lý Chiến dịch CSKH — port 1:1 <c>CpnCampaignController.cs</c> / <c>CpnCampaignCustomerController.cs</c> / <c>CpnSurveyTicketController.cs</c> — <c>CpnCampaign</c>.
+/// API JSON Quáº£n lĂ½ Chiáº¿n dá»‹ch CSKH â€” port 1:1 <c>CpnCampaignController.cs</c> / <c>CpnCampaignCustomerController.cs</c> / <c>CpnSurveyTicketController.cs</c> â€” <c>CpnCampaign</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/cpn-campaigns")]
@@ -13,7 +13,7 @@ namespace MiniCSKH.Controllers;
 public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
 {
     private string CurrentUser() =>
-        User?.Identity?.Name ?? User?.FindFirst("email")?.Value ?? User?.FindFirst("sub")?.Value ?? "agent@cskh.vn";
+        User?.FindFirst("email")?.Value ?? User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "system";
 
     [HttpGet]
     public async Task<IActionResult> Search(
@@ -38,7 +38,7 @@ public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
     {
         var view = await svc.GetDetailAsync(campaignCode);
         if (view == null)
-            return NotFound(new { ok = false, errorCode = CpnCampaignErr.Campaign_NotFound, error = $"Không tìm thấy chiến dịch '{campaignCode}'." });
+            return NotFound(new { ok = false, errorCode = CpnCampaignErr.Campaign_NotFound, error = $"KhĂ´ng tĂ¬m tháº¥y chiáº¿n dá»‹ch '{campaignCode}'." });
 
         return Ok(new
         {
@@ -61,7 +61,7 @@ public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
     public async Task<IActionResult> Create([FromBody] CpnCampaignCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var entity = new CpnCampaign
         {
@@ -84,7 +84,7 @@ public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
     public async Task<IActionResult> Update(string campaignCode, [FromBody] CpnCampaignUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var res = await svc.UpdateAsync(campaignCode, r, CurrentUser());
         return res.Ok
@@ -105,7 +105,7 @@ public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
     public async Task<IActionResult> AssignCustomer(string campaignCode, [FromBody] CpnAssignCustomerReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var res = await svc.AssignCustomerAsync(campaignCode, r);
         return res.Ok
@@ -117,7 +117,7 @@ public class ApiCpnCampaignController(ICpnCampaignService svc) : ControllerBase
     public async Task<IActionResult> RecordSurvey(string campaignCode, string customerCode, [FromBody] CpnSurveyReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = CpnCampaignErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var res = await svc.RecordSurveyAsync(campaignCode, customerCode, r);
         return res.Ok

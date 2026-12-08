@@ -221,6 +221,33 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
             <div className="muted">Nhật ký cuộc gọi Inbound/Outbound & Ghi log cuộc gọi thủ công</div>
           </div>
           <div className="row">
+            <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
+              title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
+              sheetName: 'CallLogs',
+              fileName: 'cuoc-goi.xlsx',
+              columns: [
+                { header: 'Hướng', key: 'dirText', width: 14 },
+                { header: 'SĐT', key: 'phoneNumber', width: 16 },
+                { header: 'Khách hàng', key: 'customerName', width: 26 },
+                { header: 'Kết quả', key: 'outcomeText', width: 16 },
+                { header: 'Thời lượng (s)', key: 'durationSeconds', width: 14 },
+                { header: 'Ghi chú', key: 'note', width: 32 }
+              ],
+              rows
+            }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+            <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
+              title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
+              subtitle: `${rows.length} cuộc gọi`,
+              fileName: 'cuoc-goi.pdf',
+              columns: [
+                { header: 'Hướng', key: 'dirText', width: 14 },
+                { header: 'SĐT', key: 'phoneNumber', width: 16 },
+                { header: 'Khách hàng', key: 'customerName', width: 26 },
+                { header: 'Kết quả', key: 'outcomeText', width: 16 },
+                { header: 'Ghi chú', key: 'note', width: 30 }
+              ],
+              rows
+            }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('cuoc-goi.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setShowLog(true)}>+ Ghi cuộc gọi</button>
           </div>

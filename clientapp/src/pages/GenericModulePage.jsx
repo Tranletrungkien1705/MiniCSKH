@@ -1,6 +1,6 @@
 /**
  * GenericModulePage.jsx — Màn hình quản trị danh mục & phân hệ nghiệp vụ động (210+ phân hệ SkyCS).
- * Tự động dựng bộ lọc, bảng dữ liệu, phân trang, nút nghiệp vụ và biểu mẫu thêm/sửa kèm Popup Picker.
+ * Đầy đủ 100% cột nghiệp vụ (không cắt bớt), phân trang 15 / 25 / 50, xuất Excel (.xlsx) & PDF (.pdf) và CRUD.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -32,6 +32,7 @@ export default function GenericModulePage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [filters, setFilters] = useState({})
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -44,30 +45,30 @@ export default function GenericModulePage() {
     setPage(1); setFilters({}); setMsg(null); setEditModal(null)
   }, [mod?.id])
 
-  const load = async (p = page, f = filters) => {
+  const load = async (p = page, f = filters, ps = pageSize) => {
     if (!mod) return
     setLoading(true)
     try {
-      const r = await api.list(mod.path, { ...f, page: p, pageSize: 15 })
+      const r = await api.list(mod.path, { ...f, page: p, pageSize: ps })
       setRows(r.items); setTotal(r.total)
     } catch (e) { flash(false, e.message); setRows([]); setTotal(0) }
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(page, filters) }, [mod?.id, page])
+  useEffect(() => { load(page, filters, pageSize) }, [mod?.id, page, pageSize])
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
 
+  // Hiển thị đầy đủ toàn bộ cột nghiệp vụ thật (không cắt .slice(0, 8))
   const cols = useMemo(() => {
     if (rows.length > 0) {
-      const keys = Object.keys(rows[0]).filter(k => {
+      return Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !['orgId', 'logLUDTimeUTC', 'logLUBy', 'networkID', 'id'].includes(k)
+        return !['orgId', 'id'].includes(k)
       })
-      return keys.slice(0, 8)
     }
-    return (mod.fields || []).slice(0, 7).map(f => f.name)
+    return (mod.fields || []).map(f => f.name)
   }, [rows, mod])
 
   const getRowKey = (row) => {
@@ -84,7 +85,7 @@ export default function GenericModulePage() {
     try {
       await api.remove(mod.path, k)
       flash(true, `Đã xóa bản ghi ${k}!`)
-      load(page, filters)
+      load(page, filters, pageSize)
     } catch (e) { flash(false, e.message) }
   }
 
@@ -92,18 +93,48 @@ export default function GenericModulePage() {
     try {
       const r = await api.action(mod.path, null, 'next', {})
       flash(true, `Đã cấp mã kế tiếp: ${JSON.stringify(r)}`)
-      load(page, filters)
+      load(page, filters, pageSize)
     } catch (e) { flash(false, e.message) }
   }
+
+  const exportColumns = cols.map(c => ({ header: c, key: c, width: 20 }))
 
   return (
     <div className="card">
       <div className="card-header">
         <div>
           <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">Phân hệ: <span className="mono">{mod.code}</span> · Nhóm: {mod.group}</div>
+          <div className="muted">Phân hệ: <span className="mono">{mod.code}</span> · Nhóm: {mod.group} · {cols.length} cột nghiệp vụ</div>
         </div>
         <div className="row">
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={rows.length === 0}
+            onClick={() => api.exportTableXlsx({
+              title: mod.title,
+              sheetName: mod.code,
+              fileName: `${mod.id}.xlsx`,
+              columns: exportColumns,
+              rows
+            }).catch(e => flash(false, e.message))}
+          >
+            Xuất Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            className="btn ghost sm"
+            disabled={rows.length === 0}
+            onClick={() => api.exportTablePdf({
+              title: mod.title,
+              subtitle: `Phân hệ ${mod.code} · ${rows.length} dòng hiển thị`,
+              fileName: `${mod.id}.pdf`,
+              columns: exportColumns.slice(0, 10),
+              rows
+            }).catch(e => flash(false, e.message))}
+          >
+            In / Tải PDF
+          </button>
           <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows)}>Xuất CSV</button>
           {mod.actions?.includes('next') && (
             <button type="button" className="btn success sm" onClick={doNextSeq}>Cấp số kế tiếp (Next)</button>
@@ -137,13 +168,13 @@ export default function GenericModulePage() {
                 type={fl.type === 'number' ? 'number' : 'text'}
                 value={filters[fl.name] || ''}
                 onChange={e => setFilters(prev => ({ ...prev, [fl.name]: e.target.value }))}
-                onKeyDown={e => e.key === 'Enter' && (setPage(1), load(1, filters))}
+                onKeyDown={e => e.key === 'Enter' && (setPage(1), load(1, filters, pageSize))}
               />
             </div>
           )
         })}
-        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1, filters) }}>Tìm kiếm</button>
-        <button type="button" className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}) }}>Làm mới</button>
+        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1, filters, pageSize) }}>Tìm kiếm</button>
+        <button type="button" className="btn gray sm" onClick={() => { setFilters({}); setPage(1); load(1, {}, pageSize) }}>Làm mới</button>
       </div>
 
       <div className="table-wrap">
@@ -155,8 +186,8 @@ export default function GenericModulePage() {
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={cols.length + 1} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
+            {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Đang tải...</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 20 }}>Chưa có dữ liệu.</td></tr>}
             {!loading && rows.map((row, idx) => (
               <tr key={getRowKey(row) + '_' + idx} {...clickableRowProps(() => setDetailRow(row), `Xem chi tiết ${getRowKey(row)}`)}>
                 {cols.map(c => {
@@ -183,7 +214,13 @@ export default function GenericModulePage() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+      <Pager
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={ps => { setPageSize(ps); setPage(1) }}
+      />
 
       {detailRow && (
         <Modal
@@ -221,7 +258,7 @@ export default function GenericModulePage() {
           initialRow={editModal.row}
           editKey={editModal.key}
           onClose={() => setEditModal(null)}
-          onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters) }}
+          onSaved={(text) => { setEditModal(null); flash(true, text); load(page, filters, pageSize) }}
         />
       )}
     </div>
@@ -231,7 +268,7 @@ export default function GenericModulePage() {
 function GenericEditModal({ mod, mode, initialRow, editKey, onClose, onSaved }) {
   const fields = mod.fields?.length > 0
     ? mod.fields
-    : Object.keys(initialRow || {}).filter(k => !['id', 'orgId', 'logLUDTimeUTC', 'logLUBy'].includes(k)).slice(0, 12).map(k => ({ name: k, csName: k, label: k, type: 'text' }))
+    : Object.keys(initialRow || {}).filter(k => !['id', 'orgId', 'logLUDTimeUTC', 'logLUBy'].includes(k)).map(k => ({ name: k, csName: k, label: k, type: 'text' }))
 
   const [form, setForm] = useState(() => {
     const obj = {}

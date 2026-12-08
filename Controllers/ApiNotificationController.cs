@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
 
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Hệ thống Thông báo — port 1:1 <c>NotificationController.cs</c> — <c>Notification</c>.
+/// API JSON Há»‡ thá»‘ng ThĂ´ng bĂ¡o â€” port 1:1 <c>NotificationController.cs</c> â€” <c>Notification</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/notifications")]
@@ -17,7 +17,7 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
         ?? User?.FindFirst("email")?.Value
         ?? User?.FindFirst("sub")?.Value
         ?? User?.Identity?.Name
-        ?? "agent@cskh.vn";
+        ?? "system";
 
     private bool IsAdminUser() =>
         User?.Identity?.IsAuthenticated == true &&
@@ -49,7 +49,7 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
     {
         var item = await svc.GetByNotifyIdAsync(notifyId);
         if (item == null)
-            return NotFound(new { ok = false, errorCode = NotificationErr.Notification_NotFound, error = $"Không tìm thấy thông báo '{notifyId}'." });
+            return NotFound(new { ok = false, errorCode = NotificationErr.Notification_NotFound, error = $"KhĂ´ng tĂ¬m tháº¥y thĂ´ng bĂ¡o '{notifyId}'." });
         return Ok(ToDto(item));
     }
 
@@ -58,7 +58,7 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
     {
         var tpl = await svc.BuildZaloTemplateAsync(notifyId);
         if (tpl == null)
-            return NotFound(new { ok = false, errorCode = NotificationErr.Notification_NotFound, error = $"Không tìm thấy thông báo '{notifyId}'." });
+            return NotFound(new { ok = false, errorCode = NotificationErr.Notification_NotFound, error = $"KhĂ´ng tĂ¬m tháº¥y thĂ´ng bĂ¡o '{notifyId}'." });
         return Ok(tpl);
     }
 
@@ -66,7 +66,7 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
     public async Task<IActionResult> Create([FromBody] NotificationCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = NotificationErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = NotificationErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var user = CurrentUser();
         var entity = new Notification
@@ -92,7 +92,7 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
     public async Task<IActionResult> Update(string notifyId, [FromBody] NotificationUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = NotificationErr.InvalidInput, error = "Body JSON rỗng." });
+            return BadRequest(new { ok = false, errorCode = NotificationErr.InvalidInput, error = "Body JSON rá»—ng." });
 
         var res = await svc.UpdateAsync(notifyId, r, CurrentUser());
         return res.Ok

@@ -16,18 +16,28 @@ namespace MiniCSKH.Models;
 /// <summary>Hằng số nghiệp vụ eTicket V20 từ Const.Main.cs & Mst_TicketStatus/Priority.</summary>
 public static class EtTicketConst
 {
-    // Trạng thái chuẩn SkyCS ET_Ticket.TicketStatus
+    // Trạng thái chuẩn SkyCS ET_Ticket.TicketStatus + mở rộng State Machine
     public const string STATUS_NEW = "NEW";
     public const string STATUS_OPEN = "OPEN";
+    public const string STATUS_ASSIGNED = "ASSIGNED";
     public const string STATUS_PROCESSING = "PROCESSING";
     public const string STATUS_ONHOLD = "ONHOLD";
+    public const string STATUS_ONHOLD_CUSTOMER = "ONHOLD_CUSTOMER";
+    public const string STATUS_ONHOLD_3RD = "ONHOLD_3RD";
     public const string STATUS_PENDING = "PENDING";
+    public const string STATUS_ESCALATED = "ESCALATED";
     public const string STATUS_SOLVED = "SOLVED";
+    public const string STATUS_REOPENED = "REOPENED";
     public const string STATUS_CLOSED = "CLOSED";
     public const string STATUS_CANCEL = "CANCEL";
+    public const string STATUS_CANCELLED = "CANCELLED";
 
     public static readonly string[] ValidStatuses =
-        [STATUS_NEW, STATUS_OPEN, STATUS_PROCESSING, STATUS_ONHOLD, STATUS_PENDING, STATUS_SOLVED, STATUS_CLOSED, STATUS_CANCEL];
+    [
+        STATUS_NEW, STATUS_OPEN, STATUS_ASSIGNED, STATUS_PROCESSING,
+        STATUS_ONHOLD, STATUS_ONHOLD_CUSTOMER, STATUS_ONHOLD_3RD, STATUS_PENDING,
+        STATUS_ESCALATED, STATUS_SOLVED, STATUS_REOPENED, STATUS_CLOSED, STATUS_CANCEL, STATUS_CANCELLED
+    ];
 
     // Mức ưu tiên chuẩn SkyCS Mst_TicketPriority
     public const string PRIORITY_LOW = "LOW";
@@ -229,6 +239,20 @@ public class EtTicket : IOrgOwned
     public string? LogLUDTimeUTC { get; set; }                 // Thời gian ghi log gần nhất
     public string? LogLUBy { get; set; }                       // Người ghi log gần nhất
 
+    // ── State Machine, SLA Pause/Escalation & Survey ─────────────────────────────────
+    public string? ResolutionCode { get; set; }                // Mã giải pháp khi SOLVED
+    public string? RootCauseCode { get; set; }                 // Mã nguyên nhân gốc
+    public int SlaPausedMinutes { get; set; }                  // Tổng phút tạm dừng SLA (ONHOLD)
+    public string? SlaPauseStartedUtc { get; set; }            // Thời điểm bắt đầu Pause SLA
+    public string? FirstResponseDueUtc { get; set; }           // Hạn phản hồi đầu (giờ làm việc)
+    public string? ResolutionDueUtc { get; set; }              // Hạn giải quyết (giờ làm việc)
+    public int EscalationLevel { get; set; }                   // Cấp leo thang (0, 1, 2...)
+    public int ReopenCount { get; set; }                       // Số lần mở lại
+    public int TransferCount { get; set; }                     // Số lần chuyển phòng/Agent
+    public bool FirstContactResolved { get; set; } = true;     // FCR
+    public string? SlaWarningLevel { get; set; }               // NONE | WARN_75 | ESCALATED_90 | BREACH_100
+    public string? SurveyToken { get; set; }                   // Token khảo sát /survey/:token
+
     // ── Thuộc tính tính toán & điều hướng (Ignore trong EF) ───────────────────────────
     public List<string> TagList => string.IsNullOrWhiteSpace(Tags)
         ? []
@@ -236,13 +260,16 @@ public class EtTicket : IOrgOwned
               .Select(x => x.ToLowerInvariant()).Distinct().ToList();
 
     public bool IsClosedOrCancelled =>
-        TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL or EtTicketConst.STATUS_SOLVED;
+        TicketStatus is EtTicketConst.STATUS_CLOSED or EtTicketConst.STATUS_CANCEL or EtTicketConst.STATUS_CANCELLED or EtTicketConst.STATUS_SOLVED;
+
+    public bool IsPausedSla =>
+        TicketStatus is EtTicketConst.STATUS_ONHOLD or EtTicketConst.STATUS_ONHOLD_CUSTOMER or EtTicketConst.STATUS_ONHOLD_3RD or EtTicketConst.STATUS_PENDING;
 
     public bool FlagOutOfDate
     {
         get
         {
-            if (IsClosedOrCancelled || string.IsNullOrWhiteSpace(TicketDeadline)) return false;
+            if (IsClosedOrCancelled || IsPausedSla || string.IsNullOrWhiteSpace(TicketDeadline)) return false;
             return DateTime.TryParse(TicketDeadline, out var dl) && DateTime.Now > dl;
         }
     }

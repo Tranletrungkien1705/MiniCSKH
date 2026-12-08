@@ -148,7 +148,13 @@ export default function CustomersPage() {
             </tbody>
           </table>
         </div>
-        <Pager page={filter.page} pageSize={filter.pageSize} total={total} onPage={p => setFilter({ ...filter, page: p })} />
+        <Pager
+          page={filter.page}
+          pageSize={filter.pageSize}
+          total={total}
+          onPage={p => setFilter({ ...filter, page: p })}
+          onPageSize={ps => setFilter({ ...filter, pageSize: ps, page: 1 })}
+        />
       </div>
 
       {editModal && (

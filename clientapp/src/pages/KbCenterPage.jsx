@@ -11,6 +11,7 @@ export default function KbCenterPage() {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const [q, setQ] = useState('')
   const [viewPost, setViewPost] = useState(null)
   const [editPost, setEditPost] = useState(null)
@@ -18,13 +19,13 @@ export default function KbCenterPage() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
-  const load = async (p = page) => {
+  const load = async (p = page, ps = pageSize) => {
     try {
-      const r = await api.kbPosts({ q, page: p, pageSize: 15 })
+      const r = await api.kbPosts({ q, page: p, pageSize: ps })
       setRows(r.items); setTotal(r.total)
     } catch (e) { flash(false, e.message) }
   }
-  useEffect(() => { load(page) }, [page])
+  useEffect(() => { load(page, pageSize) }, [page, pageSize])
 
   return (
     <div className="card">
@@ -34,6 +35,31 @@ export default function KbCenterPage() {
           <div className="muted">Quản lý bài viết hướng dẫn, chính sách, tra cứu nhanh khi xử lý eTicket</div>
         </div>
         <div className="row">
+          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
+            title: 'KHO TRI THỨC CSKH',
+            sheetName: 'KB_Post',
+            fileName: 'kb-posts.xlsx',
+            columns: [
+              { header: 'Mã bài', key: 'postId', width: 16 },
+              { header: 'Tiêu đề', key: 'title', width: 38 },
+              { header: 'Danh mục', key: 'categoryCode', width: 16 },
+              { header: 'Lượt xem', key: 'viewCount', width: 12 },
+              { header: 'Xuất bản', key: 'isPublished', width: 12 }
+            ],
+            rows
+          }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
+          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
+            title: 'KHO TRI THỨC CSKH',
+            subtitle: `${rows.length} bài viết hiển thị`,
+            fileName: 'kb-posts.pdf',
+            columns: [
+              { header: 'Mã bài', key: 'postId', width: 16 },
+              { header: 'Tiêu đề', key: 'title', width: 42 },
+              { header: 'Danh mục', key: 'categoryCode', width: 16 },
+              { header: 'Lượt xem', key: 'viewCount', width: 12 }
+            ],
+            rows
+          }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('kb-posts.csv', rows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setEditPost({ mode: 'create', row: { postId: `KB${Date.now().toString().slice(-6)}`, title: '', categoryCode: 'CHUNG', summary: '', content: '', isPublished: true } })}>+ Tạo bài viết</button>
         </div>
@@ -77,7 +103,7 @@ export default function KbCenterPage() {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pageSize={15} total={total} onPage={setPage} />
+      <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
 
       {viewPost && (
         <Modal
@@ -88,7 +114,7 @@ export default function KbCenterPage() {
             <>
               <a
                 className="btn ghost sm"
-                href={`/Portal?q=${encodeURIComponent(viewPost.title || '')}`}
+                href={`/portal?q=${encodeURIComponent(viewPost.title || '')}`}
                 target="_blank"
                 rel="noreferrer"
               >

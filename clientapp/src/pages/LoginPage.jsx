@@ -12,8 +12,8 @@ import { Flash } from '../components/UiKit'
  * @param {{ onSuccess: Function }} props
  */
 export default function LoginPage({ onSuccess }) {
-  const [email, setEmail] = useState('ha@cskh.vn')
-  const [password, setPassword] = useState('123456')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [orgs, setOrgs] = useState([])
   const [orgApiKey, setOrgApiKey] = useState('')
   const [err, setErr] = useState('')
@@ -97,11 +97,11 @@ export default function LoginPage({ onSuccess }) {
         </form>
 
         <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-          <div className="muted" style={{ fontSize: 11.5 }}>Truy cập nhanh theo vai trò:</div>
+          <div className="muted" style={{ fontSize: 11.5 }}>Chọn nhanh tài khoản chuyên viên (nhập mật khẩu để xác thực):</div>
           <div className="quick-accounts">
-            <button type="button" className="btn gray xs" onClick={() => { setEmail('ha@cskh.vn'); setPassword('123456') }}>Nguyễn Thu Hà (Trưởng nhóm)</button>
-            <button type="button" className="btn gray xs" onClick={() => { setEmail('minh@cskh.vn'); setPassword('123456') }}>Trần Văn Minh (Kỹ thuật)</button>
-            <button type="button" className="btn gray xs" onClick={() => { setEmail('admin@cskh.vn'); setPassword('123456') }}>Quản trị viên CSKH</button>
+            <button type="button" className="btn gray xs" onClick={() => setEmail('ha@cskh.vn')}>Nguyễn Thu Hà (Trưởng nhóm)</button>
+            <button type="button" className="btn gray xs" onClick={() => setEmail('minh@cskh.vn')}>Trần Văn Minh (Kỹ thuật)</button>
+            <button type="button" className="btn gray xs" onClick={() => setEmail('admin@cskh.vn')}>Quản trị viên CSKH</button>
           </div>
         </div>
       </div>

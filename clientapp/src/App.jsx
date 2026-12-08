@@ -1,10 +1,11 @@
 /**
- * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo kiến trúc điều hướng 2 tầng.
- * - Tầng 1: Solid Brand Top Navbar (56px) gồm 5 phân hệ chính + Ctrl+K + Cổng Khách hàng.
- * - Tầng 2: Clean Light White Collapsible Left Sub-Sidebar (236px) chỉ hiển thị sub-item của tab đang chọn.
+ * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo kiến trúc 100% Pure React SPA.
+ * - Tầng 1: Solid Brand Top Navbar (56px) gọn sắc nét ở 1440×900 (5 phân hệ chính + Ctrl+K + Cổng Khách hàng SPA).
+ * - Tầng 2: Clean Light White Collapsible Left Sub-Sidebar (236px).
+ * - Tuyến công khai SPA: /portal, /portal/new-ticket, /portal/track, /survey/:token.
  */
 import React, { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, auth } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
@@ -19,6 +20,7 @@ import MeetingRoomPage from './pages/MeetingRoomPage'
 import KbCenterPage from './pages/KbCenterPage'
 import ReportsHubPage from './pages/ReportsHubPage'
 import GenericModulePage from './pages/GenericModulePage'
+import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
 const TOP_TABS = [
   {
@@ -32,7 +34,7 @@ const TOP_TABS = [
       { to: '/customers', label: 'Khách hàng 360°', icon: 'users' },
       { to: '/calls', label: 'Tổng đài & CTI Auto-Ticket', icon: 'headset' },
       { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { to: '/reports', label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
+      { to: '/reports', label: 'Trung tâm Báo cáo BI', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
     ],
     catalogGroups: []
   },
@@ -62,7 +64,6 @@ const TOP_TABS = [
       { to: '/calls?tab=conversations', label: 'Hội thoại đa kênh', icon: 'users' },
       { to: '/calls?tab=works', label: 'Công việc & SLA', icon: 'wrench' },
       { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { href: '/Call/WebRtc', label: 'Phòng Tư vấn Âm thanh', icon: 'phone', external: true },
     ],
     catalogGroups: [
       '5. Tổng đài, Cuộc gọi & Âm thanh'
@@ -88,7 +89,7 @@ const TOP_TABS = [
     icon: 'layers',
     defaultPath: '/reports',
     coreItems: [
-      { to: '/reports', label: 'Trung tâm Báo cáo KPI / SLA', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
+      { to: '/reports', label: 'Trung tâm Báo cáo BI / SLA', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
     ],
     catalogGroups: [
       '8. Màn hình động & Cấu hình cột',
@@ -113,7 +114,6 @@ function resolveGroupIcon(groupName = '') {
   return 'layers'
 }
 
-/** Xác định Top Tab đang active dựa theo route hiện tại */
 function inferTabFromRoute(pathname) {
   if (pathname === '/' || pathname === '') return 'overview'
   if (pathname.startsWith('/etickets') || pathname.startsWith('/customers')) return 'tickets'
@@ -132,9 +132,6 @@ function inferTabFromRoute(pathname) {
   return 'overview'
 }
 
-/**
- * Khung giao diện 2 tầng: Brand Topbar + White Collapsible Sub-Sidebar + Workspace.
- */
 function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   const loc = useLocation()
   const nav = useNavigate()
@@ -183,7 +180,8 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
       { label: 'Phòng họp Video WebRTC & Chat Realtime', group: 'Tổng đài & Video', path: '/meeting', code: '/meeting' },
       { label: 'Chiến dịch & Khảo sát', group: 'Chiến dịch & KB', path: '/campaigns', code: '/campaigns' },
       { label: 'Kho tri thức CSKH', group: 'Chiến dịch & KB', path: '/kb', code: '/kb' },
-      { label: 'Trung tâm Báo cáo KPI / SLA', group: 'Danh mục & Báo cáo', path: '/reports', code: 'KPI_SLA' },
+      { label: 'Trung tâm Báo cáo BI / SLA', group: 'Danh mục & Báo cáo', path: '/reports', code: 'KPI_SLA' },
+      { label: 'Cổng Khách hàng Tự phục vụ', group: 'Cổng Khách hàng', path: '/portal', code: '/portal' },
     ]
     const mods = CATALOG_REGISTRY.map(m => ({
       label: m.title,
@@ -226,7 +224,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
       const sp = new URLSearchParams(loc.search)
       const rptId = sp.get('id')
       const rpt = rptId ? REPORTS_CATALOG.find(r => r.id === rptId) : null
-      return { section: 'Danh mục & Báo cáo', title: rpt ? rpt.title : 'Trung tâm Báo cáo KPI / SLA' }
+      return { section: 'Danh mục & Báo cáo', title: rpt ? rpt.title : 'Trung tâm Báo cáo BI / SLA' }
     }
     if (p.startsWith('/catalog/')) {
       const id = p.replace('/catalog/', '')
@@ -253,66 +251,65 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   }
 
   return (
-    <div className="ecore-shell">
-      {/* Tầng 1: Solid Brand Top Navbar (56px) */}
-      <header className="ecore-topbar">
+    <div className="cskh-shell">
+      <header className="cskh-topbar">
         <a
           href="#/"
-          className="ecore-brand"
+          className="cskh-brand"
           onClick={(e) => { e.preventDefault(); handleSelectTopTab(TOP_TABS[0]) }}
         >
-          <div className="ecore-brand-mark">
+          <div className="cskh-brand-mark">
             <Icon name="headset" size={18} />
           </div>
           <div>
-            <div className="ecore-brand-name">VinaCore CSKH</div>
-            <div className="ecore-brand-sub">Contact Center 360°</div>
+            <div className="cskh-brand-name">VinaCore CSKH</div>
+            <div className="cskh-brand-sub">Contact Center 360°</div>
           </div>
         </a>
 
-        <nav className="ecore-top-tabs" aria-label="Phân hệ chính">
+        <nav className="cskh-top-tabs" aria-label="Phân hệ chính">
           {TOP_TABS.map(t => (
             <button
               key={t.key}
               type="button"
               data-top-tab={t.key}
-              className={`ecore-top-tab ${activeTabKey === t.key ? 'active' : ''}`}
+              className={`cskh-top-tab ${activeTabKey === t.key ? 'active' : ''}`}
               onClick={() => handleSelectTopTab(t)}
             >
-              <Icon name={t.icon} size={15} />
+              <Icon name={t.icon} size={14} />
               <span>{t.label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="ecore-top-right">
+        <div className="cskh-top-right">
           <button
             type="button"
-            className="ecore-top-btn"
+            className="cskh-top-btn"
             onClick={() => setCmdOpen(true)}
             title="Mở tìm nhanh phân hệ & báo cáo (Ctrl+K)"
           >
-            <Icon name="search" size={14} />
-            <span>Tìm nhanh</span>
-            <span className="ecore-kbd">Ctrl+K</span>
+            <Icon name="search" size={13} />
+            <span>Tìm</span>
+            <span className="cskh-kbd">Ctrl+K</span>
           </button>
 
-          <a className="ecore-top-btn" href="/Portal" target="_blank" rel="noreferrer" title="Cổng Khách hàng nội bộ">
-            Cổng Khách hàng
-          </a>
+          <Link className="cskh-top-btn" to="/portal" title="Cổng Khách hàng Tự phục vụ">
+            Portal
+          </Link>
           <a
-            className="ecore-top-btn"
+            className="cskh-top-btn"
             href="https://minisso.onrender.com/customer"
             target="_blank"
             rel="noreferrer"
             title="Cổng Khách hàng VinaCore"
           >
-            Customer SSO ↗
+            SSO ↗
           </a>
 
           {orgs.length > 0 && (
             <select
-              className="ecore-top-select"
+              className="cskh-top-select"
               value={user?.orgApiKey || ''}
               onChange={e => onSwitchOrg(e.target.value)}
               title="Chuyển Đơn vị / Tổ chức"
@@ -321,21 +318,20 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
             </select>
           )}
 
-          <span className="ecore-top-btn" style={{ cursor: 'default' }} title={user?.email}>
+          <span className="cskh-top-btn cskh-top-user" style={{ cursor: 'default' }} title={user?.email}>
             <Icon name="users" size={13} />
             <span>{user?.userName || user?.email}</span>
           </span>
         </div>
       </header>
 
-      <div className="ecore-body">
-        {/* Tầng 2: Clean Light White Collapsible Left Sub-Sidebar */}
-        <aside className={`ecore-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ đang chọn">
-          <div className="ecore-sidebar-head">
-            <span className="ecore-sidebar-title">{activeTab.label}</span>
+      <div className="cskh-body">
+        <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ đang chọn">
+          <div className="cskh-sidebar-head">
+            <span className="cskh-sidebar-title">{activeTab.label}</span>
             <button
               type="button"
-              className="ecore-collapse-btn"
+              className="cskh-collapse-btn"
               onClick={() => setSidebarCollapsed(c => !c)}
               title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
               aria-label="Thu gọn hoặc mở rộng menu trái"
@@ -344,7 +340,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
             </button>
           </div>
 
-          <div className="ecore-sidebar-search">
+          <div className="cskh-sidebar-search">
             <input
               placeholder={`Lọc trong ${activeTab.label}...`}
               value={navQuery}
@@ -352,56 +348,40 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
             />
           </div>
 
-          <nav className="ecore-subnav">
+          <nav className="cskh-subnav">
             {subGroups.map(g => {
               const visible = filterItems(g.items)
               if (visible.length === 0) return null
               return (
                 <div key={g.key}>
                   {g.key !== 'core' && (
-                    <div className="ecore-subgroup-label" title={g.title}>{g.title}</div>
+                    <div className="cskh-subgroup-label" title={g.title}>{g.title}</div>
                   )}
-                  {visible.map(it => it.external ? (
-                    <a
-                      key={it.href}
-                      href={it.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="ecore-sublink"
-                      title={it.label}
-                    >
-                      <span className="ecore-sublink-inner">
-                        <Icon name={it.icon || 'layers'} size={15} />
-                        <span className="ecore-sublink-text">{it.label}</span>
-                      </span>
-                      <span className="ecore-sub-badge">↗</span>
-                    </a>
-                  ) : (
+                  {visible.map(it => (
                     <NavLink
                       key={it.to}
                       to={it.to}
                       end={it.end}
                       title={it.label}
                       className={({ isActive }) => {
-                        // Phân biệt /etickets vs /etickets?tab=legacy và /calls vs /calls?tab=...
                         if (it.to.includes('?')) {
                           const activeQuery = (loc.pathname + loc.search) === it.to
-                          return `ecore-sublink ${activeQuery ? 'active' : ''}`
+                          return `cskh-sublink ${activeQuery ? 'active' : ''}`
                         }
                         if (it.to === '/etickets' && loc.search.includes('tab=legacy')) {
-                          return 'ecore-sublink'
+                          return 'cskh-sublink'
                         }
                         if (it.to === '/calls' && (loc.search.includes('tab=conversations') || loc.search.includes('tab=works'))) {
-                          return 'ecore-sublink'
+                          return 'cskh-sublink'
                         }
-                        return `ecore-sublink ${isActive ? 'active' : ''}`
+                        return `cskh-sublink ${isActive ? 'active' : ''}`
                       }}
                     >
-                      <span className="ecore-sublink-inner">
+                      <span className="cskh-sublink-inner">
                         <Icon name={it.icon || 'layers'} size={15} />
-                        <span className="ecore-sublink-text">{it.label}</span>
+                        <span className="cskh-sublink-text">{it.label}</span>
                       </span>
-                      {it.count !== undefined && <span className="ecore-sub-badge">{it.count}</span>}
+                      {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
                     </NavLink>
                   ))}
                 </div>
@@ -409,15 +389,14 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
             })}
           </nav>
 
-          <div className="ecore-sidebar-foot">
-            <a href="/Portal" target="_blank" rel="noreferrer">Cổng Hỗ trợ</a>
+          <div className="cskh-sidebar-foot">
+            <Link to="/portal">Cổng Hỗ trợ</Link>
             <button type="button" onClick={onLogout}>Đăng xuất</button>
           </div>
         </aside>
 
-        {/* Workspace */}
-        <div className="ecore-main">
-          <div className="ecore-subbar">
+        <div className="cskh-main">
+          <div className="cskh-subbar">
             <div className="breadcrumb" aria-label="Đường dẫn trang hiện tại">
               <span>VinaCore CSKH</span>
               <span>/</span>
@@ -460,13 +439,13 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   )
 }
 
-/**
- * Thành phần gốc điều phối phiên đăng nhập và định tuyến toàn bộ hệ thống CSKH.
- */
 export default function App() {
+  const loc = useLocation()
   const [checking, setChecking] = useState(true)
   const [user, setUser] = useState(null)
   const [orgs, setOrgs] = useState([])
+
+  const isPublicRoute = loc.pathname.startsWith('/portal') || loc.pathname.startsWith('/survey/')
 
   const loadSession = async () => {
     try {
@@ -481,7 +460,10 @@ export default function App() {
     }
   }
 
-  useEffect(() => { loadSession() }, [])
+  useEffect(() => {
+    if (!isPublicRoute) loadSession()
+    else setChecking(false)
+  }, [isPublicRoute])
 
   const handleLogout = async () => {
     await auth.logout().catch(() => {})
@@ -494,6 +476,17 @@ export default function App() {
     window.location.reload()
   }
 
+  if (isPublicRoute) {
+    return (
+      <Routes>
+        <Route path="/portal" element={<PortalHomePage mode="kb" />} />
+        <Route path="/portal/new-ticket" element={<PortalHomePage mode="new-ticket" />} />
+        <Route path="/portal/track" element={<PortalTrackPage />} />
+        <Route path="/survey/:token" element={<PublicSurveyPage />} />
+      </Routes>
+    )
+  }
+
   if (checking) {
     return <div className="center muted" style={{ padding: 48 }}>Đang khởi tạo không gian làm việc VinaCore CSKH 360°...</div>
   }
@@ -504,6 +497,10 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/portal" element={<PortalHomePage mode="kb" />} />
+      <Route path="/portal/new-ticket" element={<PortalHomePage mode="new-ticket" />} />
+      <Route path="/portal/track" element={<PortalTrackPage />} />
+      <Route path="/survey/:token" element={<PublicSurveyPage />} />
       <Route element={<Shell user={user} orgs={orgs} onSwitchOrg={handleSwitchOrg} onLogout={handleLogout} />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/etickets" element={<EticketsPage currentUser={user} />} />
@@ -511,6 +508,7 @@ export default function App() {
         <Route path="/campaigns" element={<CampaignsSurveysPage />} />
         <Route path="/calls" element={<CallsConversationsPage />} />
         <Route path="/meeting" element={<MeetingRoomPage currentUser={user} />} />
+        <Route path="/meeting/:roomId" element={<MeetingRoomPage currentUser={user} />} />
         <Route path="/kb" element={<KbCenterPage />} />
         <Route path="/reports" element={<ReportsHubPage />} />
         <Route path="/catalog/:moduleId" element={<GenericModulePage />} />

@@ -330,14 +330,6 @@ export default function MeetingRoomPage({ currentUser }) {
           <div className="row">
             {statusBadge}
             <span className="badge primary">{peers.length} người trong phòng</span>
-            <a
-              className="btn ghost sm"
-              href={`/Call/WebRtc/${encodeURIComponent(activeRoom)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="phone" size={14} /> Mở trang Gọi Classic (/Call/WebRtc)
-            </a>
           </div>
         </div>
 

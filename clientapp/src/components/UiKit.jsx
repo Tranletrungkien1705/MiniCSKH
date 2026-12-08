@@ -20,12 +20,22 @@ export function StatusBadge({ value }) {
   const map = {
     NEW: ['info', 'Mới (NEW)'],
     OPEN: ['primary', 'Đang mở (OPEN)'],
+    ASSIGNED: ['info', 'Đã phân công'],
     PROCESSING: ['warning', 'Đang xử lý'],
     ONHOLD: ['warning', 'Tạm giữ (ONHOLD)'],
+    ONHOLD_CUSTOMER: ['warning', 'Chờ KH phản hồi'],
+    ONHOLD_3RD: ['warning', 'Chờ đối tác L3'],
     PENDING: ['warning', 'Chờ xử lý'],
+    ESCALATED: ['danger', 'Leo thang L2'],
+    REOPENED: ['danger', 'Mở lại (REOPEN)'],
     SOLVED: ['success', 'Đã giải quyết'],
     CLOSED: ['dark', 'Đã đóng'],
     CANCEL: ['secondary', 'Đã hủy'],
+    CANCELLED: ['secondary', 'Đã hủy'],
+    WARN_75: ['warning', 'Cảnh báo 75% SLA'],
+    ESCALATED_90: ['danger', 'Leo thang 90% SLA'],
+    BREACH_100: ['danger', 'Vi phạm 100% SLA'],
+    RESPONDED: ['success', 'Đã phản hồi'],
     LOW: ['secondary', 'Thấp'],
     NORMAL: ['info', 'Bình thường'],
     HIGH: ['warning', 'Cao'],
@@ -84,12 +94,29 @@ export function Modal({ title, onClose, size = '', top = false, footer, children
   )
 }
 
-export function Pager({ page, pageSize, total, onPage }) {
-  const pages = Math.max(1, Math.ceil((total || 0) / (pageSize || 20)))
+export function Pager({ page, pageSize = 15, total, onPage, onPageSize }) {
+  const size = Number(pageSize) || 15
+  const pages = Math.max(1, Math.ceil((total || 0) / size))
   return (
     <div className="pager">
-      <span>Tổng <b>{total}</b> bản ghi · Trang <b>{page}/{pages}</b></span>
-      <div className="row">
+      <span>Trang <b>{page} / {pages}</b> · Tổng <b>{total || 0}</b> bản ghi</span>
+      <div className="row" style={{ gap: 8 }}>
+        {onPageSize && (
+          <label className="row" style={{ margin: 0, gap: 5, fontSize: 12 }}>
+            <span>Hiển thị</span>
+            <select
+              aria-label="Số dòng trên trang"
+              style={{ width: 74, padding: '4px 6px', fontSize: 12 }}
+              value={size}
+              onChange={e => onPageSize(Number(e.target.value))}
+            >
+              <option value={15}>15</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+            </select>
+            <span>dòng/trang</span>
+          </label>
+        )}
         <button type="button" className="btn sm gray" disabled={page <= 1} onClick={() => onPage(page - 1)}>← Trước</button>
         <button type="button" className="btn sm gray" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau →</button>
       </div>

@@ -11,10 +11,10 @@ namespace MiniCSKH.Controllers;
 [ApiController]
 [Route("api/v1/etickets")]
 [Produces("application/json")]
-public class ApiEtTicketController(IEtTicketService svc) : ControllerBase
+public class ApiEtTicketController(IEtTicketService svc, IEtTicketStateMachine stateMachine) : ControllerBase
 {
     private string CurrentUser() =>
-        User?.Identity?.Name ?? User?.FindFirst("email")?.Value ?? User?.FindFirst("sub")?.Value ?? "agent@cskh.vn";
+        User?.FindFirst("email")?.Value ?? User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "system";
 
     // ── Search (ET_TicketSearch) ────────────────────────────────────────────────────
     [HttpGet]
@@ -139,11 +139,33 @@ public class ApiEtTicketController(IEtTicketService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
-    // ── ChangeStatus ────────────────────────────────────────────────────────────────
+    // ── ChangeStatus (legacy/direct) ────────────────────────────────────────────────
     [HttpPatch("{ticketId}/status")]
     public async Task<IActionResult> ChangeStatus(string ticketId, [FromBody] EtTicketStatusDto r)
     {
         var res = await svc.ChangeStatusAsync(ticketId, r.TicketStatus ?? "", r.TicketEvaluate, CurrentUser());
+        return res.Ok
+            ? Ok(new { ok = true, message = res.Message, data = ToDetailDto(res.Data!) })
+            : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+    }
+
+    // ── State Machine Transition & Workflow ─────────────────────────────────────────
+    [HttpGet("{ticketId}/workflow")]
+    public async Task<IActionResult> Workflow(string ticketId, CancellationToken ct)
+    {
+        var wf = await stateMachine.GetWorkflowInfoAsync(ticketId, ct);
+        return wf == null
+            ? NotFound(new { errorCode = EtTicketErr.TicketNotFound, error = $"Không tìm thấy phiếu eTicket '{ticketId}'." })
+            : Ok(wf);
+    }
+
+    [HttpPost("{ticketId}/transition")]
+    [HttpPatch("{ticketId}/transition")]
+    public async Task<IActionResult> Transition(string ticketId, [FromBody] EtTicketTransitionReq? r, CancellationToken ct)
+    {
+        if (r == null)
+            return BadRequest(new { errorCode = EtTicketErr.InvalidInput, error = "Body JSON rỗng." });
+        var res = await stateMachine.TransitionAsync(ticketId, r, CurrentUser(), ct);
         return res.Ok
             ? Ok(new { ok = true, message = res.Message, data = ToDetailDto(res.Data!) })
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
@@ -332,6 +354,9 @@ public class ApiEtTicketController(IEtTicketService svc) : ControllerBase
         t.ListFollowerAgentCode, t.ListFollowerAgentName, t.QtyOrgFollow, t.QtyDepartmentFollow,
         t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy, t.ProcessDTimeUTC, t.ProcessBy,
         t.CloseDTimeUTC, t.CloseBy,
+        t.ResolutionCode, t.RootCauseCode, t.SlaPausedMinutes, t.SlaPauseStartedUtc,
+        t.EscalationLevel, t.ReopenCount, t.TransferCount, t.FirstContactResolved,
+        t.SlaWarningLevel, t.SurveyToken,
         t.FlagOutOfDate, t.FlagNotRespondingSLA
     };
 
@@ -355,6 +380,10 @@ public class ApiEtTicketController(IEtTicketService svc) : ControllerBase
         t.CreateDTimeUTC, t.CreateBy, t.LUDTimeUTC, t.LUBy,
         t.ProcessDTimeUTC, t.ProcessBy, t.CloseDTimeUTC, t.CloseBy,
         t.LogLUDTimeUTC, t.LogLUBy,
+        t.ResolutionCode, t.RootCauseCode, t.SlaPausedMinutes, t.SlaPauseStartedUtc,
+        t.FirstResponseDueUtc, t.ResolutionDueUtc,
+        t.EscalationLevel, t.ReopenCount, t.TransferCount, t.FirstContactResolved,
+        t.SlaWarningLevel, t.SurveyToken,
         t.FlagOutOfDate, t.FlagNotRespondingSLA,
         messages = t.Messages,
         followers = t.Followers,

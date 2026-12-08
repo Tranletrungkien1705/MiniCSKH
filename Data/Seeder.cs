@@ -204,9 +204,9 @@ public static class Seeder
         if (!await db.Products.AnyAsync())
         {
             db.Products.AddRange(
-                new Product { Code = "SP01", Name = "Hóa đơn điện tử", GroupCode = "HDDT", BrandName = "idocNet" },
-                new Product { Code = "SP02", Name = "Tổng đài ảo", GroupCode = "CC", BrandName = "idocNet" },
-                new Product { Code = "SP03", Name = "Chăm sóc khách hàng", GroupCode = "CSKH", BrandName = "idocNet" });
+                new Product { Code = "SP01", Name = "Hóa đơn điện tử", GroupCode = "HDDT", BrandName = "VinaCore" },
+                new Product { Code = "SP02", Name = "Tổng đài ảo", GroupCode = "CC", BrandName = "VinaCore" },
+                new Product { Code = "SP03", Name = "Chăm sóc khách hàng", GroupCode = "CSKH", BrandName = "VinaCore" });
             await db.SaveChangesAsync();
         }
 
@@ -360,6 +360,71 @@ public static class Seeder
 
         // Dữ liệu mồi Wave 12 (8 cụm chốt 100% 2023.8A.SkyCS — 43 bảng)
         await SeedWave12Async(db);
+
+        // Phase 1B: Mã giải pháp, Lịch nghỉ lễ VN & Survey Tokens
+        await SeedPhase1BWorkflowsAsync(db);
+    }
+
+    private static async Task SeedPhase1BWorkflowsAsync(AppDbContext db)
+    {
+        if (!await db.MstTicketResolutionCodes.AnyAsync())
+        {
+            db.MstTicketResolutionCodes.AddRange(
+                new MstTicketResolutionCode { ResolutionCode = "RES_FIXED_CONFIG", ResolutionName = "Đã cấu hình & khắc phục lỗi", RootCauseCategory = "CONFIG_ISSUE", RequireAttachment = false, FlagActive = "1" },
+                new MstTicketResolutionCode { ResolutionCode = "RES_USER_GUIDED", ResolutionName = "Đã hướng dẫn khách hàng sử dụng", RootCauseCategory = "USER_GUIDE", RequireAttachment = false, FlagActive = "1" },
+                new MstTicketResolutionCode { ResolutionCode = "RES_BUG_PATCHED", ResolutionName = "Đã cập nhật bản vá phần mềm", RootCauseCategory = "SOFTWARE_BUG", RequireAttachment = true, FlagActive = "1" },
+                new MstTicketResolutionCode { ResolutionCode = "RES_INVOICE_ADJ", ResolutionName = "Đã điều chỉnh / phát hành lại hóa đơn", RootCauseCategory = "BILLING_ERROR", RequireAttachment = false, FlagActive = "1" },
+                new MstTicketResolutionCode { ResolutionCode = "RES_WARRANTY_DONE", ResolutionName = "Đã xử lý bảo hành / đổi trả", RootCauseCategory = "HARDWARE_WARRANTY", RequireAttachment = true, FlagActive = "1" },
+                new MstTicketResolutionCode { ResolutionCode = "RES_COMPENSATED", ResolutionName = "Đã bồi hoàn / thỏa thuận đền bù", RootCauseCategory = "SLA_BREACH", RequireAttachment = false, FlagActive = "1" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.MstSlaHolidays.AnyAsync())
+        {
+            db.MstSlaHolidays.AddRange(
+                new MstSlaHoliday { HolidayDate = "2026-01-01", HolidayName = "Tết Dương lịch", IsRecurringYearly = true, FlagActive = "1" },
+                new MstSlaHoliday { HolidayDate = "2026-04-30", HolidayName = "Ngày Giải phóng miền Nam", IsRecurringYearly = true, FlagActive = "1" },
+                new MstSlaHoliday { HolidayDate = "2026-05-01", HolidayName = "Ngày Quốc tế Lao động", IsRecurringYearly = true, FlagActive = "1" },
+                new MstSlaHoliday { HolidayDate = "2026-09-02", HolidayName = "Ngày Quốc khánh", IsRecurringYearly = true, FlagActive = "1" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.CpnSurveyTokens.AnyAsync())
+        {
+            var solved = await db.EtTickets.OrderBy(t => t.Id).Take(3).ToListAsync();
+            var nowStr = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            if (solved.Count > 0)
+            {
+                var samples = new List<CpnSurveyToken>();
+                for (var i = 0; i < solved.Count; i++)
+                {
+                    var t = solved[i];
+                    var tok = $"SV_{t.TicketID}_{i + 1}";
+                    t.SurveyToken ??= tok;
+                    samples.Add(new CpnSurveyToken
+                    {
+                        Token = tok,
+                        TicketID = t.TicketID,
+                        CustomerCodeSys = t.CustomerCodeSys,
+                        CustomerName = t.CustomerName,
+                        CustomerPhone = t.CustomerPhoneNo,
+                        CustomerEmail = t.CustomerEmail,
+                        AgentCode = t.AgentCode,
+                        AgentName = t.AgentName,
+                        CsatScore = i == 0 ? 5 : (i == 1 ? 4 : 0),
+                        NpsScore = i == 0 ? 10 : (i == 1 ? 8 : -1),
+                        Comment = i == 0 ? "Xử lý rất nhanh, hỗ trợ tận tình." : (i == 1 ? "Hài lòng với chất lượng tổng đài." : null),
+                        Status = i < 2 ? "RESPONDED" : "PENDING",
+                        CreatedAtUtc = nowStr,
+                        RespondedAtUtc = i < 2 ? nowStr : null
+                    });
+                }
+                db.CpnSurveyTokens.AddRange(samples);
+                await db.SaveChangesAsync();
+            }
+        }
     }
 
     private static async Task SeedMstCustomersAsync(AppDbContext db)
@@ -1266,14 +1331,14 @@ public static class Seeder
         if (!await db.MstOrgs.AnyAsync())
         {
             db.MstOrgs.AddRange(
-                new MstOrg { OrgID = "ORG_DEFAULT", OrgBUCode = "ORG_DEFAULT", OrgLevel = "1", MST = "0101234567", mnnt_NNTFullName = "Công ty Cổ phần idocNet Demo", Remark = "Trụ sở chính", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstOrg { OrgID = "ORG_DEFAULT", OrgBUCode = "ORG_DEFAULT", OrgLevel = "1", MST = "0101234567", mnnt_NNTFullName = "Công ty Cổ phần VinaCore Demo", Remark = "Trụ sở chính", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
                 new MstOrg { OrgID = "ORG_HCM", OrgParent = "ORG_DEFAULT", OrgBUCode = "ORG_HCM", OrgLevel = "2", MST = "0101234567-001", mnnt_NNTFullName = "Chi nhánh TP.HCM", Remark = "Chi nhánh miền Nam", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
             await db.SaveChangesAsync();
         }
         if (!await db.MstNnts.AnyAsync())
         {
             db.MstNnts.AddRange(
-                new MstNnt { MST = "0101234567", NNTFullName = "Công ty Cổ phần idocNet Demo", NNTShortName = "idocNet", ProvinceCode = "HN", DistrictCode = "HN_HK", NNTType = "DN", NNTAddress = "12 Lê Lợi, Hoàn Kiếm, Hà Nội", NNTPhone = "02439998888", ContactName = "Nguyễn Thu Hà", ContactEmail = "contact@idocnet.vn", OrgID = "ORG_DEFAULT", FlagActive = "1", CreatedDate = nowStr },
+                new MstNnt { MST = "0101234567", NNTFullName = "Công ty Cổ phần VinaCore Demo", NNTShortName = "VinaCore", ProvinceCode = "HN", DistrictCode = "HN_HK", NNTType = "DN", NNTAddress = "12 Lê Lợi, Hoàn Kiếm, Hà Nội", NNTPhone = "02439998888", ContactName = "Nguyễn Thu Hà", ContactEmail = "contact@vinacore.vn", OrgID = "ORG_DEFAULT", FlagActive = "1", CreatedDate = nowStr },
                 new MstNnt { MST = "0107654321", NNTFullName = "Cửa hàng Minh Anh", NNTShortName = "Minh Anh", ProvinceCode = "HCM", DistrictCode = "HCM_Q1", NNTType = "CN", NNTAddress = "25 Nguyễn Huệ, Q.1, TP.HCM", NNTPhone = "0901234567", ContactName = "Minh Anh", ContactEmail = "minhanh@shop.vn", OrgID = "ORG_HCM", FlagActive = "1", CreatedDate = nowStr });
             await db.SaveChangesAsync();
         }
@@ -1332,7 +1397,7 @@ public static class Seeder
         if (!await db.MstBrands.AnyAsync())
         {
             db.MstBrands.AddRange(
-                new MstBrand { OrgID = "ORG_DEFAULT", BrandCode = "IDOCNET", BrandName = "idocNet Solutions", NetworkBrandCode = "IDN", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new MstBrand { OrgID = "ORG_DEFAULT", BrandCode = "VINACORE", BrandName = "VinaCore Solutions", NetworkBrandCode = "VNC", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
                 new MstBrand { OrgID = "ORG_DEFAULT", BrandCode = "QCONTRACT", BrandName = "QContract eSign", NetworkBrandCode = "QCT", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
             await db.SaveChangesAsync();
         }
@@ -2215,7 +2280,7 @@ public static class Seeder
 
         if (!await db.MstSvMstOas.AnyAsync())
         {
-            db.MstSvMstOas.Add(new MstSvMstOa { OAID = "OA_NSGATE_01", OAName = "idocNet Official Account", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CoreAddr = "https://nsgate.skycs.vn", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstSvMstOas.Add(new MstSvMstOa { OAID = "OA_NSGATE_01", OAName = "VinaCore Official Account", NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", CoreAddr = "https://nsgate.skycs.vn", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         if (!await db.ZaloAccounts.AnyAsync())
@@ -2255,7 +2320,7 @@ public static class Seeder
 
         if (!await db.PrdProductIds.AnyAsync())
         {
-            db.PrdProductIds.Add(new PrdProductId { SrcOrgID = "ORG_DEFAULT", ProductID = "SN-HDDT-2026-0001", SpecCode = "SPEC_HDDT_PRO", LOTNo = "LOT2612", Buyer = "Cửa hàng Minh Anh", WarrantyDuration = 12, WarrantyStartDate = "2026-01-01", WarrantyExpiredDate = "2027-01-01", ProductIDStatus = "ACTIVE", ms_SpecName = "Gói Hóa đơn điện tử Pro", mb_BrandName = "idocNet", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.PrdProductIds.Add(new PrdProductId { SrcOrgID = "ORG_DEFAULT", ProductID = "SN-HDDT-2026-0001", SpecCode = "SPEC_HDDT_PRO", LOTNo = "LOT2612", Buyer = "Cửa hàng Minh Anh", WarrantyDuration = 12, WarrantyStartDate = "2026-01-01", WarrantyExpiredDate = "2027-01-01", ProductIDStatus = "ACTIVE", ms_SpecName = "Gói Hóa đơn điện tử Pro", mb_BrandName = "VinaCore", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         if (!await db.PrdBoms.AnyAsync())
@@ -2405,7 +2470,7 @@ public static class Seeder
         }
         if (!await db.MstChannelSmses.AnyAsync())
         {
-            db.MstChannelSmses.Add(new MstChannelSms { ChannelSMSCode = "SMS_SKYCS", SrcOrgID = "ORG_DEFAULT", NetworkID = "NW_DEFAULT", BrandName = "IDOCNET", Provider = "VIETTEL", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstChannelSmses.Add(new MstChannelSms { ChannelSMSCode = "SMS_SKYCS", SrcOrgID = "ORG_DEFAULT", NetworkID = "NW_DEFAULT", BrandName = "VINACORE", Provider = "VIETTEL", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
         if (!await db.MstSourceDatas.AnyAsync())
         {
@@ -2481,7 +2546,7 @@ public static class Seeder
         // Cụm 5: ProductCatalogExt
         if (!await db.MstModels.AnyAsync())
         {
-            db.MstModels.Add(new MstModel { SrcOrgID = "ORG_DEFAULT", ModelCode = "MDL_SKYCS_V20", NetworkID = "NW_DEFAULT", ModelName = "Bộ giải pháp SkyCS V20", OrgModelCode = "MDL_SKYCS_V20", BrandCode = "IDOCNET", mb_BrandCode = "IDOCNET", mb_BrandName = "idocNet", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstModels.Add(new MstModel { SrcOrgID = "ORG_DEFAULT", ModelCode = "MDL_SKYCS_V20", NetworkID = "NW_DEFAULT", ModelName = "Bộ giải pháp SkyCS V20", OrgModelCode = "MDL_SKYCS_V20", BrandCode = "VINACORE", mb_BrandCode = "VINACORE", mb_BrandName = "VinaCore", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
         if (!await db.MstProductTypes.AnyAsync())
         {
@@ -2621,7 +2686,7 @@ public static class Seeder
         if (!await db.OsMstSvTvanUsers.AnyAsync())
             db.OsMstSvTvanUsers.Add(new OsMstSvTvanUser { UserCode = "tvan_admin@cskh.vn", UserName = "Quản trị TVAN", NetworkID = "NW_DEFAULT", UserEmail = "tvan_admin@cskh.vn", CreateDTimeUTC = nowStr, EffDTimeUTC = nowStr, FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         if (!await db.OsPrdCenterMstBrands.AnyAsync())
-            db.OsPrdCenterMstBrands.Add(new OsPrdCenterMstBrand { SrcOrgID = "ORG_DEFAULT", BrandCode = "OS_IDOCNET", NetworkID = "NW_DEFAULT", BrandName = "idocNet Solution", NetworkBrandCode = "IDOCNET", Remark = "Thương hiệu chuẩn ProductCenter", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.OsPrdCenterMstBrands.Add(new OsPrdCenterMstBrand { SrcOrgID = "ORG_DEFAULT", BrandCode = "OS_VINACORE", NetworkID = "NW_DEFAULT", BrandName = "VinaCore Solution", NetworkBrandCode = "VINACORE", Remark = "Thương hiệu chuẩn ProductCenter", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
 
         // Cụm 2: PrdSpecMediaCatalog
         if (!await db.MstSpecType1s.AnyAsync())
@@ -3465,6 +3530,24 @@ public static class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"WhMailSupplierLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"MessageId\" varchar(120) NOT NULL DEFAULT '', \"SupplierCode\" text NOT NULL DEFAULT 'SMTP_IMAP', \"FromEmail\" text NOT NULL DEFAULT '', \"ToEmail\" text NOT NULL DEFAULT '', \"Subject\" text NOT NULL DEFAULT '', \"TicketID\" text, \"Status\" text NOT NULL DEFAULT 'SYNCED', \"PayloadJson\" text, \"SyncDTimeUTC\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"EltsKbPostIndices\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"PostCode\" varchar(60) NOT NULL DEFAULT '', \"NetworkID\" text, \"SrcOrgID\" varchar(50), \"Title\" text NOT NULL DEFAULT '', \"CategoryCode\" text, \"TagList\" text, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1', \"SyncStatus\" text NOT NULL DEFAULT 'INDEXED', \"LastSyncDTimeUTC\" text)",
             "CREATE TABLE IF NOT EXISTS minicskh.\"OmniSendLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"SendType\" text NOT NULL DEFAULT 'EMAIL', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"Recipient\" text NOT NULL DEFAULT '', \"SubFormCode\" text, \"TemplateId\" text, \"Status\" text NOT NULL DEFAULT 'SENT', \"ResultJson\" text, \"SendDTimeUTC\" text)",
+            // ── Phase 1B Enterprise Workflows ──
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"ResolutionCode\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"RootCauseCode\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"SlaPausedMinutes\" integer NOT NULL DEFAULT 0",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"SlaPauseStartedUtc\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"FirstResponseDueUtc\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"ResolutionDueUtc\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"EscalationLevel\" integer NOT NULL DEFAULT 0",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"ReopenCount\" integer NOT NULL DEFAULT 0",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"TransferCount\" integer NOT NULL DEFAULT 0",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"FirstContactResolved\" boolean NOT NULL DEFAULT true",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"SlaWarningLevel\" text",
+            "ALTER TABLE minicskh.\"EtTickets\" ADD COLUMN IF NOT EXISTS \"SurveyToken\" text",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketSlaLedgers\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"EventType\" varchar(30) NOT NULL DEFAULT 'START', \"OccurredAtUtc\" text NOT NULL DEFAULT '', \"EffectiveMinutesElapsed\" integer NOT NULL DEFAULT 0, \"PausedMinutesAdded\" integer NOT NULL DEFAULT 0, \"Note\" text, \"ActorCode\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"EtTicketTransitionLogs\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"FromStatus\" text NOT NULL DEFAULT '', \"ToStatus\" text NOT NULL DEFAULT '', \"ActorCode\" text NOT NULL DEFAULT '', \"ResolutionCode\" text, \"RootCauseCode\" text, \"Reason\" text, \"TransitionedAtUtc\" text NOT NULL DEFAULT '')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketResolutionCodes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ResolutionCode\" varchar(60) NOT NULL DEFAULT '', \"ResolutionName\" text NOT NULL DEFAULT '', \"RootCauseCategory\" text NOT NULL DEFAULT 'USER_GUIDE', \"RequireAttachment\" boolean NOT NULL DEFAULT false, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlaHolidays\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"HolidayDate\" varchar(20) NOT NULL DEFAULT '', \"HolidayName\" text NOT NULL DEFAULT '', \"IsRecurringYearly\" boolean NOT NULL DEFAULT false, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"CpnSurveyTokens\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"Token\" varchar(64) NOT NULL DEFAULT '', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"CustomerCodeSys\" text, \"CustomerName\" text, \"CustomerPhone\" text, \"CustomerEmail\" text, \"AgentCode\" text, \"AgentName\" text, \"CsatScore\" integer NOT NULL DEFAULT 0, \"NpsScore\" integer NOT NULL DEFAULT -1, \"Comment\" text, \"RecoveryTicketID\" text, \"Status\" text NOT NULL DEFAULT 'PENDING', \"CreatedAtUtc\" text NOT NULL DEFAULT '', \"RespondedAtUtc\" text)",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
