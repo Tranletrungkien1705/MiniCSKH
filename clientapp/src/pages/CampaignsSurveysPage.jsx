@@ -12,6 +12,11 @@ export default function CampaignsSurveysPage() {
   const initTab = sp.get('tab') || 'cpn'
   const [tab, setTab] = useState(['cpn', 'survey-ticket', 'forms', 'zalo'].includes(initTab) ? initTab : 'cpn')
 
+  useEffect(() => {
+    const t = sp.get('tab')
+    if (t && ['cpn', 'survey-ticket', 'forms', 'zalo'].includes(t)) setTab(t)
+  }, [sp])
+
   return (
     <div>
       <div className="tabs">

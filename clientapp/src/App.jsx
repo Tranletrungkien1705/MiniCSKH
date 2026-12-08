@@ -25,82 +25,75 @@ import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
 const TOP_TABS = [
+  { key: 'overview', label: 'Tổng quan', icon: 'dashboard', defaultPath: '/' },
+  { key: 'tier1', label: '1. Tiếp nhận & Phân bổ', icon: 'headset', defaultPath: '/calls?tab=calls' },
+  { key: 'tier2', label: '2. Xử lý & Tổng đài', icon: 'ticket', defaultPath: '/etickets?status=PROCESSING' },
+  { key: 'tier3', label: '3. Giám sát SLA & CSAT', icon: 'shield', defaultPath: '/etickets?sla=breached' },
+  { key: 'tier4', label: '4. KH 360°, BI & Master', icon: 'chart', defaultPath: '/reports' },
+]
+
+const PROCESS_TIERS = [
   {
-    key: 'overview',
-    label: 'Tổng quan',
-    icon: 'dashboard',
-    defaultPath: '/',
-    coreItems: [
-      { to: '/', label: 'Tổng quan CSKH', icon: 'dashboard', end: true },
-      { to: '/etickets', label: 'Phiếu hỗ trợ (eTicket)', icon: 'ticket' },
-      { to: '/customers', label: 'Khách hàng 360°', icon: 'users' },
-      { to: '/calls', label: 'Tổng đài & CTI Auto-Ticket', icon: 'headset' },
-      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { to: '/reports', label: 'Trung tâm Báo cáo BI', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
+    key: 'tier1',
+    tierNo: 1,
+    phase: 'input',
+    title: 'Tầng 1 · Tiếp nhận & Phân bổ',
+    items: [
+      { to: '/', label: 'Tổng quan & Quy trình 7 bước', icon: 'dashboard', end: true },
+      { to: '/calls?tab=calls', label: 'Tổng đài & CTI Screen-pop', icon: 'headset' },
+      { to: '/calls?tab=conversations', label: 'Hội thoại Đa kênh', icon: 'users' },
+      { to: '/etickets', label: 'Tiếp nhận & Phân bổ eTicket', icon: 'ticket', exactPath: '/etickets' },
     ],
-    catalogGroups: []
   },
   {
-    key: 'tickets',
-    label: 'Ticket & CSKH',
-    icon: 'ticket',
-    defaultPath: '/etickets',
-    coreItems: [
-      { to: '/etickets', label: 'Phiếu hỗ trợ eTicket', icon: 'ticket', end: true },
+    key: 'tier2',
+    tierNo: 2,
+    phase: 'process',
+    title: 'Tầng 2 · Xử lý Nghiệp vụ',
+    items: [
+      { to: '/etickets?status=PROCESSING', label: 'Xử lý Ticket & Phối hợp', icon: 'ticket' },
+      { to: '/calls?tab=works', label: 'Công việc Xưởng & Kỹ thuật', icon: 'wrench' },
+      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
+      { to: '/kb', label: 'Kho Tri thức CSKH (KB)', icon: 'book' },
+    ],
+  },
+  {
+    key: 'tier3',
+    tierNo: 3,
+    phase: 'approve',
+    title: 'Tầng 3 · SLA, Leo thang & CSAT',
+    items: [
+      { to: '/etickets?sla=breached', label: 'Giám sát SLA & Quá hạn', icon: 'shield' },
       { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: 'order' },
-      { to: '/customers', label: 'Khách hàng 360°', icon: 'users' },
+      { to: '/campaigns?tab=cpn', label: 'Chiến dịch CSKH & Gọi ra', icon: 'megaphone' },
+      { to: '/campaigns?tab=forms', label: 'Khảo sát CSAT & Bồi thường', icon: 'finance' },
+      { to: '/campaigns?tab=zalo', label: 'Zalo OA & Email hàng loạt', icon: 'megaphone' },
     ],
-    catalogGroups: [
-      '2. eTicket, SLA & Quy trình',
-      '3. Khách hàng & Liên hệ',
-      '7. Sản phẩm, Xe & Dịch vụ (RO)'
-    ]
   },
   {
-    key: 'calls',
-    label: 'Tổng đài & Video',
-    icon: 'headset',
-    defaultPath: '/calls',
-    coreItems: [
-      { to: '/calls', label: 'Tổng đài & CTI Screen-pop', icon: 'headset', end: true },
-      { to: '/calls?tab=conversations', label: 'Hội thoại đa kênh', icon: 'users' },
-      { to: '/calls?tab=works', label: 'Công việc & SLA', icon: 'wrench' },
-      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-    ],
-    catalogGroups: [
-      '5. Tổng đài, Cuộc gọi & Âm thanh'
-    ]
-  },
-  {
-    key: 'campaigns',
-    label: 'Chiến dịch & KB',
-    icon: 'megaphone',
-    defaultPath: '/campaigns',
-    coreItems: [
-      { to: '/campaigns', label: 'Chiến dịch & Khảo sát', icon: 'megaphone' },
-      { to: '/kb', label: 'Kho tri thức CSKH', icon: 'book' },
-    ],
-    catalogGroups: [
-      '4. Chiến dịch, Khảo sát & OmniChannel',
-      '6. Tri thức (KB) & Tin tức'
-    ]
-  },
-  {
-    key: 'catalogs',
-    label: 'Danh mục & Báo cáo',
-    icon: 'layers',
-    defaultPath: '/reports',
-    coreItems: [
+    key: 'tier4',
+    tierNo: 4,
+    phase: 'done',
+    title: 'Tầng 4 · KH 360°, BI & Master',
+    items: [
+      { to: '/customers', label: 'Khách hàng 360° Hợp nhất', icon: 'users' },
       { to: '/reports', label: 'Trung tâm Báo cáo BI / SLA', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
     ],
-    catalogGroups: [
-      '8. Màn hình động & Cấu hình cột',
-      '9. Hệ thống, Phân quyền & Inos',
-      '10. Hóa đơn, Thuế & Thanh toán',
-      '11. Webhook, Sequence & Tích hợp',
-      '12. Danh mục Chung (Mst*)'
-    ]
-  }
+  },
+]
+
+const MASTER_GROUPS_ORDER = [
+  '2. eTicket, SLA & Quy trình',
+  '3. Khách hàng & Liên hệ',
+  '4. Chiến dịch, Khảo sát & OmniChannel',
+  '5. Tổng đài, Cuộc gọi & Âm thanh',
+  '6. Tri thức (KB) & Tin tức',
+  '7. Sản phẩm, Xe & Dịch vụ (RO)',
+  '8. Màn hình động & Cấu hình cột',
+  '9. Hệ thống, Phân quyền & Inos',
+  '10. Hóa đơn, Thuế & Thanh toán',
+  '11. Webhook, Sequence & Tích hợp',
+  '12. Danh mục Chung (Mst*)',
 ]
 
 function resolveGroupIcon(groupName = '') {
@@ -116,31 +109,48 @@ function resolveGroupIcon(groupName = '') {
   return 'layers'
 }
 
-function inferTabFromRoute(pathname) {
-  if (pathname === '/' || pathname === '') return 'overview'
-  if (pathname.startsWith('/etickets') || pathname.startsWith('/customers')) return 'tickets'
-  if (pathname.startsWith('/calls') || pathname.startsWith('/meeting')) return 'calls'
-  if (pathname.startsWith('/campaigns') || pathname.startsWith('/kb')) return 'campaigns'
-  if (pathname.startsWith('/reports')) return 'catalogs'
-  if (pathname.startsWith('/catalog/')) {
-    const id = pathname.replace('/catalog/', '')
-    const mod = CATALOG_REGISTRY.find(m => m.id === id)
-    if (mod) {
-      const owner = TOP_TABS.find(t => t.catalogGroups.includes(mod.group))
-      if (owner) return owner.key
+function isLinkMatched(to, loc) {
+  const [p, qs] = to.split('?')
+  if (qs) {
+    const targetSp = new URLSearchParams(qs)
+    const curSp = new URLSearchParams(loc.search)
+    if (loc.pathname !== p) return false
+    for (const [k, v] of targetSp.entries()) {
+      if (curSp.get(k) !== v) return false
     }
-    return 'catalogs'
+    return true
   }
+  if (loc.pathname !== p) return false
+  if (p === '/etickets' && (loc.search.includes('tab=') || loc.search.includes('status=') || loc.search.includes('sla='))) return false
+  if (p === '/calls' && loc.search.includes('tab=')) return false
+  if (p === '/campaigns' && loc.search.includes('tab=')) return false
+  return true
+}
+
+function inferTabFromRoute(pathname, search = '') {
+  if (pathname === '/' || pathname === '') return 'overview'
+  const full = pathname + search
+  for (const tier of PROCESS_TIERS) {
+    if (tier.items.some(it => it.to !== '/' && isLinkMatched(it.to, { pathname, search }))) {
+      return tier.key
+    }
+  }
+  if (pathname.startsWith('/calls')) return search.includes('tab=works') ? 'tier2' : 'tier1'
+  if (pathname.startsWith('/etickets')) return search.includes('sla=breached') ? 'tier3' : 'tier2'
+  if (pathname.startsWith('/meeting') || pathname.startsWith('/kb')) return 'tier2'
+  if (pathname.startsWith('/campaigns')) return 'tier3'
+  if (pathname.startsWith('/customers') || pathname.startsWith('/reports') || pathname.startsWith('/catalog/')) return 'tier4'
   return 'overview'
 }
 
 function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   const loc = useLocation()
   const nav = useNavigate()
-  const [activeTabKey, setActiveTabKey] = useState(() => inferTabFromRoute(loc.pathname))
+  const [activeTabKey, setActiveTabKey] = useState(() => inferTabFromRoute(loc.pathname, loc.search))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [navQuery, setNavQuery] = useState('')
+  const [masterOpen, setMasterOpen] = useState(() => loc.pathname.startsWith('/catalog/'))
   const [cmdOpen, setCmdOpen] = useState(false)
   const [consentModalOpen, setConsentModalOpen] = useState(false)
   const [consentState, setConsentState] = useState({
@@ -152,9 +162,10 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   const [consentBusy, setConsentBusy] = useState(false)
 
   useEffect(() => {
-    setActiveTabKey(inferTabFromRoute(loc.pathname))
+    setActiveTabKey(inferTabFromRoute(loc.pathname, loc.search))
+    if (loc.pathname.startsWith('/catalog/')) setMasterOpen(true)
     setMobileNavOpen(false)
-  }, [loc.pathname])
+  }, [loc.pathname, loc.search])
 
   const handleSaveConsent = async (e) => {
     e.preventDefault()
@@ -195,9 +206,9 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
 
   const activeTab = TOP_TABS.find(t => t.key === activeTabKey) || TOP_TABS[0]
 
-  const subGroups = useMemo(() => {
-    const groups = [{ key: 'core', title: activeTab.label, items: activeTab.coreItems }]
-    for (const gName of activeTab.catalogGroups) {
+  const masterGroups = useMemo(() => {
+    const groups = []
+    for (const gName of MASTER_GROUPS_ORDER) {
       const mods = catalogByGroup.get(gName) || []
       if (mods.length > 0) {
         const icon = resolveGroupIcon(gName)
@@ -209,7 +220,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
       }
     }
     return groups
-  }, [activeTab, catalogByGroup])
+  }, [catalogByGroup])
 
   const commandItems = useMemo(() => {
     const core = [
@@ -286,6 +297,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
 
   const handleSelectTopTab = (tab) => {
     setActiveTabKey(tab.key)
+    if (tab.key === 'tier4') setMasterOpen(true)
     setNavQuery('')
     nav(tab.defaultPath)
   }
@@ -380,7 +392,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
       <div className="cskh-body">
         <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ đang chọn">
           <div className="cskh-sidebar-head">
-            <span className="cskh-sidebar-title">{activeTab.label}</span>
+            <span className="cskh-sidebar-title">Quy trình 4 Tầng · CSKH</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button
                 type="button"
@@ -404,48 +416,78 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
 
           <div className="cskh-sidebar-search">
             <input
-              placeholder={`Lọc trong ${activeTab.label}...`}
+              placeholder="Lọc nhanh & Danh mục Master..."
               value={navQuery}
               onChange={e => setNavQuery(e.target.value)}
             />
           </div>
 
           <nav className="cskh-subnav">
-            {subGroups.map(g => {
-              const visible = filterItems(g.items)
-              if (visible.length === 0) return null
+            {PROCESS_TIERS.map(tier => {
+              const visible = filterItems(tier.items)
+              const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q) || loc.pathname.startsWith('/catalog/'))
+              const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
+              if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
+              const isTierActive = activeTabKey === tier.key
               return (
-                <div key={g.key}>
-                  {g.key !== 'core' && (
-                    <div className="cskh-subgroup-label" title={g.title}>{g.title}</div>
+                <div key={tier.key} className={`cskh-tier-block ${isTierActive ? 'tier-active' : ''}`}>
+                  <div className={`cskh-tier-head tier-phase-${tier.phase}`} title={tier.title}>
+                    <span className="cskh-tier-no">{tier.tierNo}</span>
+                    <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
+                  </div>
+                  {visible.map(it => {
+                    const active = isLinkMatched(it.to, loc)
+                    return (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        end={it.end}
+                        title={it.label}
+                        className={() => `cskh-sublink ${active ? 'active' : ''}`}
+                      >
+                        <span className="cskh-sublink-inner">
+                          <Icon name={it.icon || 'layers'} size={15} />
+                          <span className="cskh-sublink-text">{it.label}</span>
+                        </span>
+                        {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
+                      </NavLink>
+                    )
+                  })}
+                  {tier.key === 'tier4' && (
+                    <>
+                      <button
+                        type="button"
+                        className="cskh-master-toggle"
+                        onClick={() => setMasterOpen(o => !o)}
+                        aria-expanded={showMasterInsideTier4}
+                      >
+                        <span>Danh mục Master ({CATALOG_REGISTRY.length})</span>
+                        <span>{showMasterInsideTier4 ? '▴' : '▾'}</span>
+                      </button>
+                      {showMasterInsideTier4 && masterGroups.map(g => {
+                        const mVis = filterItems(g.items)
+                        if (mVis.length === 0) return null
+                        return (
+                          <div key={g.key}>
+                            <div className="cskh-subgroup-label" title={g.title}>{g.title}</div>
+                            {mVis.map(it => (
+                              <NavLink
+                                key={it.to}
+                                to={it.to}
+                                title={it.label}
+                                className={({ isActive }) => `cskh-sublink ${isActive ? 'active' : ''}`}
+                              >
+                                <span className="cskh-sublink-inner">
+                                  <Icon name={it.icon || 'layers'} size={14} />
+                                  <span className="cskh-sublink-text">{it.label}</span>
+                                </span>
+                              </NavLink>
+                            ))}
+                          </div>
+                        )
+                      })}
+                    </>
                   )}
-                  {visible.map(it => (
-                    <NavLink
-                      key={it.to}
-                      to={it.to}
-                      end={it.end}
-                      title={it.label}
-                      className={({ isActive }) => {
-                        if (it.to.includes('?')) {
-                          const activeQuery = (loc.pathname + loc.search) === it.to
-                          return `cskh-sublink ${activeQuery ? 'active' : ''}`
-                        }
-                        if (it.to === '/etickets' && loc.search.includes('tab=legacy')) {
-                          return 'cskh-sublink'
-                        }
-                        if (it.to === '/calls' && (loc.search.includes('tab=conversations') || loc.search.includes('tab=works'))) {
-                          return 'cskh-sublink'
-                        }
-                        return `cskh-sublink ${isActive ? 'active' : ''}`
-                      }}
-                    >
-                      <span className="cskh-sublink-inner">
-                        <Icon name={it.icon || 'layers'} size={15} />
-                        <span className="cskh-sublink-text">{it.label}</span>
-                      </span>
-                      {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
-                    </NavLink>
-                  ))}
                 </div>
               )
             })}
@@ -537,6 +579,7 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
         key={user?.userCode || user?.email || 'cskh'}
         botName="CskhCopilot"
         roleLabel={`${user?.role || 'Agent'} · CSKH 360°`}
+        providerLabel="Gemini 3.5 Flash"
         suggestedPrompts={[
           'Danh sách eTicket rủi ro SLA sắp trễ hạn',
           'Tra cứu hồ sơ khách hàng 360',

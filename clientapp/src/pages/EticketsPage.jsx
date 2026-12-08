@@ -31,11 +31,13 @@ function resolveEtStepIndex(status) {
  * @param {{ currentUser?: object }} props
  */
 export default function EticketsPage({ currentUser }) {
-  const [sp] = useSearchParams()
+  const [sp, setSp] = useSearchParams()
   const [tab, setTab] = useState(sp.get('tab') === 'legacy' ? 'legacy' : 'v20')
   const initialTicketId = sp.get('ticketId')
   const initialLegacyId = sp.get('legacyId') ? Number(sp.get('legacyId')) : null
   const initialQuery = sp.get('q') || ''
+  const initialStatus = sp.get('status') || ''
+  const slaOnly = sp.get('sla') === 'breached'
   const createFor = sp.get('createFor') ? {
     customerCode: sp.get('createFor'),
     customerName: sp.get('name') || '',
@@ -58,18 +60,18 @@ export default function EticketsPage({ currentUser }) {
         </button>
       </div>
       {tab === 'v20'
-        ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} createFor={createFor} />
+        ? <EticketV20Panel currentUser={currentUser} initialTicketId={initialTicketId} initialStatus={initialStatus} slaOnly={slaOnly} onClearSla={() => { sp.delete('sla'); setSp(sp, { replace: true }) }} createFor={createFor} />
         : <LegacyTicketsPanel initialLegacyId={initialLegacyId} initialQuery={initialQuery} />}
     </div>
   )
 }
 
 /** Bảng danh sách & điều phối eTicket Đa kênh */
-function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null }) {
+function EticketV20Panel({ currentUser, initialTicketId = null, initialStatus = '', slaOnly = false, onClearSla = null, createFor = null }) {
   const [rows, setRows] = useState([])
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
-  const [filter, setFilter] = useState({ TicketID: '', TicketName: '', TicketStatus: '', TicketPriority: '', DepartmentCode: '', AgentCode: '' })
+  const [filter, setFilter] = useState({ TicketID: '', TicketName: '', TicketStatus: initialStatus, TicketPriority: '', DepartmentCode: '', AgentCode: '' })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(Boolean(createFor))
@@ -95,8 +97,16 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
     finally { setLoading(false) }
   }
 
-  useEffect(() => { load(filter) }, [])
-  const pagedRows = rows.slice((page - 1) * pageSize, page * pageSize)
+  useEffect(() => {
+    const nextFilter = { TicketID: '', TicketName: '', TicketStatus: initialStatus || '', TicketPriority: '', DepartmentCode: '', AgentCode: '' }
+    setFilter(nextFilter)
+    load(nextFilter)
+  }, [initialStatus, slaOnly])
+
+  const visibleRows = slaOnly
+    ? rows.filter(r => r.flagOutOfDate || String(r.ticketPriority || '').toUpperCase() === 'URGENT')
+    : rows
+  const pagedRows = visibleRows.slice((page - 1) * pageSize, page * pageSize)
 
   return (
     <div className="card">
@@ -114,6 +124,13 @@ function EticketV20Panel({ currentUser, initialTicketId = null, createFor = null
       </div>
 
       <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      {slaOnly && (
+        <div className="flash err" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
+          <span>Đang lọc danh sách <b>phiếu quá hạn SLA / Khẩn cấp</b> ({visibleRows.length} phiếu).</span>
+          <button type="button" className="btn xs ghost" onClick={() => onClearSla?.()}>Xem tất cả</button>
+        </div>
+      )}
 
       <div className="filter-bar">
         <div className="f-item">
@@ -549,6 +566,13 @@ function EticketDetailModal({ ticketId, currentUser, onClose, onChanged }) {
       onClose={onClose}
     >
       <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      {slaOnly && (
+        <div className="flash err" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
+          <span>Đang lọc danh sách <b>phiếu quá hạn SLA / Khẩn cấp</b> ({visibleRows.length} phiếu).</span>
+          <button type="button" className="btn xs ghost" onClick={() => onClearSla?.()}>Xem tất cả</button>
+        </div>
+      )}
       {!t ? <div className="muted">Đang tải chi tiết phiếu hỗ trợ...</div> : (
         <>
           <WorkflowStepper steps={ET_WORKFLOW_STEPS} currentIdx={resolveEtStepIndex(t.ticketStatus)} />
@@ -840,6 +864,13 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
         </div>
       </div>
       <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      {slaOnly && (
+        <div className="flash err" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
+          <span>Đang lọc danh sách <b>phiếu quá hạn SLA / Khẩn cấp</b> ({visibleRows.length} phiếu).</span>
+          <button type="button" className="btn xs ghost" onClick={() => onClearSla?.()}>Xem tất cả</button>
+        </div>
+      )}
       <div className="filter-bar">
         <div className="f-item">
           <label>Trạng thái</label>
@@ -963,6 +994,13 @@ function LegacyTicketDetailModal({ id, onClose, onChanged }) {
   return (
     <Modal title={t ? `${t.code} — ${t.subject}` : 'Đang tải...'} size="wide" onClose={onClose}>
       <Flash msg={msg} onClose={() => setMsg(null)} />
+
+      {slaOnly && (
+        <div className="flash err" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
+          <span>Đang lọc danh sách <b>phiếu quá hạn SLA / Khẩn cấp</b> ({visibleRows.length} phiếu).</span>
+          <button type="button" className="btn xs ghost" onClick={() => onClearSla?.()}>Xem tất cả</button>
+        </div>
+      )}
       {t && (
         <>
           <div className="dl">

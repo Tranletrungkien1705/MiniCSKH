@@ -16,6 +16,7 @@ import {
   WorkflowStepper
 } from '../components/EnterprisePrimitives'
 import { Flash, Modal, StatusBadge, clickableRowProps } from '../components/UiKit'
+import { VinaWorkflowMap } from '../vinacore-ui/index.js'
 
 const PRIORITY_RANK = { URGENT: 0, HIGH: 1, NORMAL: 2, LOW: 3 }
 const STEP_LABELS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
@@ -65,7 +66,12 @@ export default function DashboardPage() {
     }).catch(e => setErr(e.message))
   }
 
-  useEffect(() => { loadDashboard() }, [])
+  useEffect(() => {
+    loadDashboard()
+    const onRefresh = () => loadDashboard()
+    window.addEventListener('vinacore:refresh', onRefresh)
+    return () => window.removeEventListener('vinacore:refresh', onRefresh)
+  }, [])
 
   const quickUpdateStatus = async (ticketID, ticketStatus) => {
     try {
@@ -82,6 +88,104 @@ export default function DashboardPage() {
   const dash = data?.dash
   const slaBreachTotal = (et?.overdue ?? 0) + (et?.slaBreached ?? 0)
   const csatScore = data?.csat?.avgScore ?? 0
+
+  const workflowSteps = useMemo(() => {
+    const channelCount = (data?.callStats?.todayTotal ?? 0) + (data?.convTotal ?? 0)
+    const openCount = et?.open ?? 0
+    const processingCount = et?.processing ?? 0
+    const closedCount = (et?.solved ?? 0) + (et?.byStatus?.CLOSED ?? 0)
+    const csatResponded = data?.csat?.responded ?? 0
+    const customerCount = data?.customersTotal ?? 0
+
+    return [
+      {
+        id: 'b1',
+        stepNo: 1,
+        phase: 'input',
+        title: 'Tiếp nhận Đa kênh (Call/Zalo/Web)',
+        subtitle: 'CTI Screen-pop, Zalo OA & Web Portal tự động ghi nhận hội thoại và mở phiếu.',
+        role: 'Tổng đài',
+        count: channelCount,
+        countLabel: 'phiên',
+        status: (data?.callStats?.missed ?? 0) > 0 ? 'warn' : 'ok',
+        to: '/calls?tab=calls',
+      },
+      {
+        id: 'b2',
+        stepNo: 2,
+        phase: 'input',
+        title: 'Phân loại & Tự động phân bổ Agent',
+        subtitle: 'Định tuyến eTicket theo loại vấn đề, mức độ ưu tiên & phòng ban phụ trách.',
+        role: 'Điều phối',
+        count: openCount,
+        countLabel: 'chờ phân bổ',
+        pendingCount: openCount,
+        status: openCount > 0 ? 'warn' : 'ok',
+        to: '/etickets?status=OPEN',
+      },
+      {
+        id: 'b3',
+        stepNo: 3,
+        phase: 'process',
+        title: 'Xử lý Ticket & Phối hợp Xưởng/Kỹ thuật',
+        subtitle: 'Xử lý tác nghiệp đa kênh, giao việc Xưởng RO & hỗ trợ qua Video Call.',
+        role: 'Chuyên viên',
+        count: processingCount,
+        countLabel: 'đang xử lý',
+        status: 'ok',
+        to: '/etickets?status=PROCESSING',
+      },
+      {
+        id: 'b4',
+        stepNo: 4,
+        phase: 'approve',
+        title: 'Giám sát SLA & Leo thang Quá hạn',
+        subtitle: 'Cảnh báo vi phạm SLA theo thời gian thực và kích hoạt leo thang Trưởng nhóm.',
+        role: 'Trưởng nhóm',
+        count: slaBreachTotal,
+        countLabel: 'quá hạn SLA',
+        pendingCount: slaBreachTotal,
+        status: slaBreachTotal > 0 ? 'danger' : 'ok',
+        to: '/etickets?sla=breached',
+      },
+      {
+        id: 'b5',
+        stepNo: 5,
+        phase: 'process',
+        title: 'Giải quyết & Đóng hồ sơ',
+        subtitle: 'Chốt kết quả xử lý, liên kết bài viết tri thức KB & hoàn tất vòng đời phiếu.',
+        role: 'Chuyên viên',
+        count: closedCount,
+        countLabel: 'đã xong',
+        status: 'ok',
+        to: '/etickets?status=SOLVED',
+      },
+      {
+        id: 'b6',
+        stepNo: 6,
+        phase: 'finance',
+        title: 'Khảo sát CSAT & Chi phí Bồi thường',
+        subtitle: 'Đo lường hài lòng 1–5 sao, chăm sóc lại sau dịch vụ & chi phí đền bù.',
+        role: 'CSKH',
+        count: csatResponded,
+        countLabel: `đánh giá · ${csatScore}/5★`,
+        status: csatScore > 0 && csatScore < 3.5 ? 'warn' : 'ok',
+        to: '/campaigns?tab=forms',
+      },
+      {
+        id: 'b7',
+        stepNo: 7,
+        phase: 'done',
+        title: 'Khách hàng 360° & Báo cáo BI',
+        subtitle: 'Tổng hợp hồ sơ Khách hàng 360°, hiệu suất KPI/SLA & xuất báo cáo Excel/PDF.',
+        role: 'Quản lý',
+        count: customerCount,
+        countLabel: 'KH 360°',
+        status: 'ok',
+        to: '/reports',
+      },
+    ]
+  }, [data, et, slaBreachTotal, csatScore])
 
   const kpiCards = [
     {
@@ -196,6 +300,14 @@ export default function DashboardPage() {
 
   return (
     <div>
+      <VinaWorkflowMap
+        title="Bản đồ Luồng Nghiệp vụ CSKH Đa kênh & SLA 7 Bước"
+        subtitle="Theo dõi trực tiếp từ Tiếp nhận đa kênh → Phân bổ Agent → Xử lý Xưởng → Giám sát SLA → Đóng phiếu → Khảo sát CSAT → Khách hàng 360° & BI."
+        steps={workflowSteps}
+        activeStepId={slaBreachTotal > 0 ? 'b4' : (et?.open ?? 0) > 0 ? 'b2' : 'b1'}
+        onSelectStep={(step) => step?.to && nav(step.to)}
+      />
+
       <div className="card">
         <div className="card-header" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <div>

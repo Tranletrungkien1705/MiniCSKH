@@ -135,6 +135,27 @@ body {
 .cskh-sidebar-search input:focus { outline: none; border-color: var(--brand); background: #fff; }
 
 .cskh-subnav { flex: 1; overflow-y: auto; padding: 8px 10px 18px; }
+.cskh-tier-block { margin-bottom: 8px; }
+.cskh-tier-head {
+  display: flex; align-items: center; gap: 7px; padding: 7px 8px 4px; margin-top: 4px;
+  font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  color: #475569; border-bottom: 1px dashed #e2e8f0;
+}
+.cskh-tier-no {
+  width: 17px; height: 17px; border-radius: 5px; display: inline-grid; place-items: center;
+  font-size: 10px; font-weight: 800; color: #fff; background: var(--brand); flex-shrink: 0;
+}
+.cskh-tier-head.tier-phase-input .cskh-tier-no { background: #2563eb; }
+.cskh-tier-head.tier-phase-process .cskh-tier-no { background: #4f46e5; }
+.cskh-tier-head.tier-phase-approve .cskh-tier-no { background: #d97706; }
+.cskh-tier-head.tier-phase-done .cskh-tier-no { background: #0f766e; }
+.cskh-tier-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cskh-master-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; margin: 6px 0 2px; border: 1px dashed #cbd5e1; border-radius: 8px;
+  background: #f8fafc; color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.cskh-master-toggle:hover { background: var(--brand-soft); color: var(--brand); border-color: var(--brand-border); }
 .cskh-subgroup-label {
   font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   color: var(--text-muted); padding: 10px 10px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -152,9 +173,12 @@ body {
 .cskh-sidebar.collapsed .cskh-sublink-text,
 .cskh-sidebar.collapsed .cskh-sub-badge,
 .cskh-sidebar.collapsed .cskh-subgroup-label,
+.cskh-sidebar.collapsed .cskh-tier-name,
+.cskh-sidebar.collapsed .cskh-master-toggle,
 .cskh-sidebar.collapsed .cskh-sidebar-title,
 .cskh-sidebar.collapsed .cskh-sidebar-search,
 .cskh-sidebar.collapsed .cskh-sidebar-foot { display: none; }
+.cskh-sidebar.collapsed .cskh-tier-head { justify-content: center; border-bottom: none; padding: 6px 0 2px; }
 .cskh-sidebar.collapsed .cskh-sublink { justify-content: center; padding: 10px; }
 
 .cskh-sidebar-foot {
