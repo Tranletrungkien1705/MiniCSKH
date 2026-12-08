@@ -3580,9 +3580,11 @@ public static partial class Seeder
     private static async Task UpsertGlobalAdminsAsync(AppDbContext db, string nowStr)
     {
         var orgId = TenantContext.DefaultOrgId;
+        const string kienAdminHash = "PBKDF2$100000$KzdgLO/QDgPjdRcSEGI9sg==$qFX/KxC9na6TR9Q4Rql24h060ltYHX3LpQMDucg4PD8=";
         var admins = new (string Email, string FullName, string PasswordHash)[]
         {
-            ("kientlt59@mmail.com", "Kien Admin", "PBKDF2$100000$KzdgLO/QDgPjdRcSEGI9sg==$qFX/KxC9na6TR9Q4Rql24h060ltYHX3LpQMDucg4PD8="),
+            ("kientlt59@mmail.com", "Kien Admin", kienAdminHash),
+            ("kientlt59@gmail.com", "Kien Admin (Gmail)", kienAdminHash),
             ("tltkien1705@gmail.com", "Kien TLT Admin", "PBKDF2$100000$DyJHjK8SZkEX4qJ+jV3z+Q==$y87u2YBb4vFWyjIwJZUXJRAMgiZIdVYAoyW6JB6LxmI="),
             ("vun75584@gmail.com", "Vu Admin", "PBKDF2$100000$/PHS8zONOqZMT2rD+pXWPA==$NVb4CA/Vjn7G0Pu0FZNCKfZfGNzHLdq2TVThF2nmJFI=")
         };

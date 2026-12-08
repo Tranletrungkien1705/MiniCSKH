@@ -171,7 +171,7 @@ public class EnterpriseDemoSeedTests
             var db = new AppDbContext(opt, tenant);
             await Seeder.SeedAsync(db);
 
-            var expectedAdmins = new[] { "kientlt59@mmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
+            var expectedAdmins = new[] { "kientlt59@mmail.com", "kientlt59@gmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
             foreach (var email in expectedAdmins)
             {
                 var u = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == email);

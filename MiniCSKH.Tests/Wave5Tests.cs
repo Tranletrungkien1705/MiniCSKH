@@ -130,7 +130,7 @@ public class Wave5Tests
         var (_, _, sysSvc, _, conn) = await NewCtx();
         using (conn)
         {
-            Assert.Equal(6, (await sysSvc.SearchUsersAsync()).Total);
+            Assert.Equal(7, (await sysSvc.SearchUsersAsync()).Total);
             Assert.Equal(3, (await sysSvc.SearchGroupsAsync()).Total);
 
             // Guard: invalid department / duplicate user
