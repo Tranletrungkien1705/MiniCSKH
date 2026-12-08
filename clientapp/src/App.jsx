@@ -10,6 +10,8 @@ import { api, auth } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
+import { VinaCopilotDrawer } from './vinacore-ui/components/VinaCopilotDrawer'
+import { VinaConsentCheckbox, submitVinaConsent, validateVinaConsentState } from './vinacore-ui/components/VinaConsentCheckbox'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
@@ -137,12 +139,50 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   const nav = useNavigate()
   const [activeTabKey, setActiveTabKey] = useState(() => inferTabFromRoute(loc.pathname))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [navQuery, setNavQuery] = useState('')
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [consentModalOpen, setConsentModalOpen] = useState(false)
+  const [consentState, setConsentState] = useState({
+    consentProfileAndLogin: false,
+    consentPreferencesAndAiHistory: true,
+  })
+  const [consentErr, setConsentErr] = useState('')
+  const [consentDone, setConsentDone] = useState('')
+  const [consentBusy, setConsentBusy] = useState(false)
 
   useEffect(() => {
     setActiveTabKey(inferTabFromRoute(loc.pathname))
+    setMobileNavOpen(false)
   }, [loc.pathname])
+
+  const handleSaveConsent = async (e) => {
+    e.preventDefault()
+    const check = validateVinaConsentState(consentState.consentProfileAndLogin)
+    if (!check.valid) {
+      setConsentErr(check.message)
+      return
+    }
+    setConsentBusy(true)
+    setConsentErr('')
+    try {
+      await submitVinaConsent('', {
+        userId: user?.userCode || user?.email || 'cskh-agent',
+        email: user?.email || 'agent@cskh.vn',
+        fullName: user?.userName || 'Chuyên viên CSKH',
+        phone: '',
+        role: user?.role || 'Agent',
+        systemCode: 'MiniCSKH',
+        consentProfileAndLogin: consentState.consentProfileAndLogin,
+        consentPreferencesAndAiHistory: consentState.consentPreferencesAndAiHistory,
+      })
+      setConsentDone('Đã ghi nhận đồng thuận NĐ 13/2023 cho tài khoản hiện hành.')
+    } catch (ex) {
+      setConsentErr(ex?.message || 'Không thể lưu đồng thuận.')
+    } finally {
+      setConsentBusy(false)
+    }
+  }
 
   const catalogByGroup = useMemo(() => {
     const map = new Map()
@@ -253,10 +293,18 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
   return (
     <div className="cskh-shell">
       <header className="cskh-topbar">
+        <button
+          type="button"
+          className="vc-hamburger-btn cskh-hamburger-btn"
+          aria-label="Mở menu điều hướng"
+          onClick={() => setMobileNavOpen(v => !v)}
+        >
+          ☰
+        </button>
         <a
           href="#/"
           className="cskh-brand"
-          onClick={(e) => { e.preventDefault(); handleSelectTopTab(TOP_TABS[0]) }}
+          onClick={(e) => { e.preventDefault(); handleSelectTopTab(TOP_TABS[0]); setMobileNavOpen(false) }}
         >
           <div className="cskh-brand-mark">
             <Icon name="headset" size={18} />
@@ -325,19 +373,33 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
         </div>
       </header>
 
+      {mobileNavOpen ? (
+        <div className="vc-mobile-backdrop" onClick={() => setMobileNavOpen(false)} />
+      ) : null}
+
       <div className="cskh-body">
-        <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="Menu phân hệ đang chọn">
+        <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ đang chọn">
           <div className="cskh-sidebar-head">
             <span className="cskh-sidebar-title">{activeTab.label}</span>
-            <button
-              type="button"
-              className="cskh-collapse-btn"
-              onClick={() => setSidebarCollapsed(c => !c)}
-              title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              aria-label="Thu gọn hoặc mở rộng menu trái"
-            >
-              {sidebarCollapsed ? '›' : '‹'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                className="cskh-collapse-btn"
+                onClick={() => setSidebarCollapsed(c => !c)}
+                title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+                aria-label="Thu gọn hoặc mở rộng menu trái"
+              >
+                {sidebarCollapsed ? '›' : '‹'}
+              </button>
+              <button
+                type="button"
+                className="vc-sidebar-close cskh-mobile-close"
+                aria-label="Đóng menu"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="cskh-sidebar-search">
@@ -390,6 +452,9 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
           </nav>
 
           <div className="cskh-sidebar-foot">
+            <button type="button" onClick={() => { setConsentErr(''); setConsentDone(''); setConsentModalOpen(true); setMobileNavOpen(false) }}>
+              NĐ 13/2023
+            </button>
             <Link to="/portal">Cổng Hỗ trợ</Link>
             <button type="button" onClick={onLogout}>Đăng xuất</button>
           </div>
@@ -434,6 +499,52 @@ function Shell({ user, orgs, onSwitchOrg, onLogout }) {
         onClose={() => setCmdOpen(false)}
         items={commandItems}
         onNavigate={(path) => nav(path)}
+      />
+
+      {consentModalOpen ? (
+        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Đồng thuận Dữ liệu Cá nhân NĐ 13/2023" onClick={() => setConsentModalOpen(false)}>
+          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 17, color: '#0f172a' }}>
+                Quyền riêng tư &amp; Đồng thuận NĐ 13/2023/NĐ-CP
+              </h3>
+              <button type="button" className="btn xs ghost" onClick={() => setConsentModalOpen(false)}>Đóng</button>
+            </div>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Quản lý đồng thuận lưu trữ thông tin chuyên viên CSKH và lịch sử hội thoại CskhCopilot.
+            </p>
+            <form onSubmit={handleSaveConsent}>
+              <VinaConsentCheckbox
+                consentProfileAndLogin={consentState.consentProfileAndLogin}
+                consentPreferencesAndAiHistory={consentState.consentPreferencesAndAiHistory}
+                onChange={setConsentState}
+                showError={Boolean(consentErr)}
+              />
+              {consentErr ? <div className="flash err" style={{ marginTop: 10 }}>{consentErr}</div> : null}
+              {consentDone ? <div className="flash ok" style={{ marginTop: 10 }}>{consentDone}</div> : null}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+                <button type="button" className="btn ghost" onClick={() => setConsentModalOpen(false)}>Đóng</button>
+                <button type="submit" className="btn" disabled={consentBusy || !consentState.consentProfileAndLogin}>
+                  {consentBusy ? 'Đang lưu...' : 'Xác nhận Đồng thuận'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      <VinaCopilotDrawer
+        key={user?.userCode || user?.email || 'cskh'}
+        botName="CskhCopilot"
+        roleLabel={`${user?.role || 'Agent'} · CSKH 360°`}
+        suggestedPrompts={[
+          'Danh sách eTicket rủi ro SLA sắp trễ hạn',
+          'Tra cứu hồ sơ khách hàng 360',
+          'Tra mã lỗi ErridnSkyCS.ET_Ticket_CheckDB_TicketStatusNotMatched',
+          'Tạo eTicket cho khách hàng Minh Anh về lỗi đăng nhập mức cao',
+        ]}
+        welcomeMessage="Xin chào! Tôi là CskhCopilot — trợ lý AI Tổng đài & CSKH 360°. Tôi có thể liệt kê eTicket rủi ro SLA, tra cứu Khách hàng 360°, tra 493+ mã lỗi SkyCS hoặc tạo eTicket mới (qua Thẻ Xác Nhận)."
+        onActionConfirmed={() => window.dispatchEvent(new CustomEvent('vinacore:refresh'))}
       />
     </div>
   )

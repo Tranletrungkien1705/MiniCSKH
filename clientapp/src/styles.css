@@ -425,3 +425,98 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--brand); outline-offs
   .cskh-topbar, .cskh-sidebar, .cskh-subbar, .no-print { display: none !important; }
   .content-body { padding: 0 !important; max-width: none !important; }
 }
+
+/* ── Mobile Responsive 390x844 & Drawer <= 1024px ────────────────────────── */
+.cskh-hamburger-btn {
+  display: none;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+.cskh-mobile-close {
+  display: none;
+  background: #f1f5f9;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 1024px) {
+  .cskh-hamburger-btn {
+    display: inline-flex;
+  }
+  .cskh-collapse-btn {
+    display: none;
+  }
+  .cskh-mobile-close {
+    display: inline-flex;
+  }
+  .cskh-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(296px, 84vw);
+    min-width: 0;
+    height: 100dvh;
+    z-index: 1200;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.26);
+  }
+  .cskh-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .cskh-topbar {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .cskh-top-tabs {
+    order: 3;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    padding: 4px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .cskh-top-right {
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .cskh-top-user {
+    display: none;
+  }
+  .cskh-subbar {
+    padding: 10px 12px;
+  }
+  .content-body {
+    padding: 12px 12px 76px;
+  }
+  .card {
+    padding: 14px;
+  }
+  .kpi-grid,
+  .form-grid,
+  .dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-bg {
+    padding: 12px;
+  }
+  .modal,
+  .modal.wide,
+  .modal.xl {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: 90dvh;
+  }
+  .login-card {
+    padding: 20px 16px;
+  }
+}

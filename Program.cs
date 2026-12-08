@@ -7,6 +7,8 @@ using Microsoft.IdentityModel.Tokens;
 using MiniCSKH.Data;
 using MiniCSKH.Services;
 using Serilog;
+using VinaCore.Core;
+using VinaCore.Core.Copilot;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc từ MiniSSO
 // Npgsql: DateTime (Kind Local/Unspecified) '' timestamp without time zone (khong phai timestamptz)
@@ -106,6 +108,29 @@ builder.Services.AddScoped<ISlaEscalationEngine>(sp => sp.GetRequiredService<EtT
 builder.Services.AddScoped<ISurveyAnalyticsService, SurveyAnalyticsService>();
 builder.Services.AddSingleton<ICskhErrorCodeRegistry, CskhErrorCodeRegistry>();
 builder.Services.AddHostedService<SlaEscalationHostedService>();
+builder.Services.AddSingleton<IVinaCopilotTool, ListSlaAtRiskTicketsTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, LookupCustomer360Tool>();
+builder.Services.AddSingleton<IVinaCopilotTool, CreateEticketDraftTool>();
+builder.Services.AddSingleton<IVinaCopilotTool, LookupErrorCodeTool>();
+builder.Services.AddVinaCorePlatform(opts =>
+{
+    opts.ConnectionString = usePostgres ? DbUtil.ToNpgsql(conn) : conn;
+    opts.SystemCode = "MiniCSKH";
+    opts.ResolveActor = CskhCopilotHelper.ResolveActor;
+    opts.Persona = new VinaCopilotPersona(
+        BotName: "CskhCopilot",
+        SystemCode: "MiniCSKH",
+        RoleTitle: "Tổng đài viên, Trưởng nhóm CSKH & Admin",
+        WelcomeMessage: "Xin chào! Tôi là CskhCopilot — trợ lý AI vận hành CSKH 360°. Tôi có thể liệt kê eTicket rủi ro SLA, tra cứu Khách hàng 360°, tra mã lỗi SkyCS hoặc tạo eTicket mới (qua Thẻ Xác Nhận).",
+        SuggestedPrompts:
+        [
+            "Danh sách eTicket rủi ro SLA sắp trễ hạn",
+            "Tra cứu hồ sơ khách hàng 360",
+            "Tra mã lỗi ErridnSkyCS.ET_Ticket_CheckDB_TicketStatusNotMatched",
+            "Tạo eTicket cho khách hàng Minh Anh về lỗi đăng nhập mức cao"
+        ],
+        SystemInstruction: "Bạn là CskhCopilot — trợ lý AI nghiệp vụ Tổng đài & Chăm sóc Khách hàng (MiniCSKH). Luôn đối chiếu SLA eTicket, hồ sơ Khách hàng 360°, danh mục 493+ mã lỗi SkyCS và bắt buộc qua Thẻ Xác Nhận trước khi tạo eTicket.");
+});
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -252,6 +277,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 });
 
 app.MapControllers();
+app.UseVinaCorePlatform();
 app.MapHub<MiniCSKH.Hubs.WebRtcSignalingHub>("/hubs/webrtc");
 app.MapFallbackToFile("index.html");
 app.Run();

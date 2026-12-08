@@ -5,9 +5,10 @@ ENV DOTNET_PROCESSOR_COUNT=1 \
     DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 \
     DOTNET_NOLOGO=1
 COPY *.csproj ./
+COPY Platform/VinaCore.Core/VinaCore.Core.csproj ./Platform/VinaCore.Core/
 RUN dotnet restore
 COPY . .
-RUN dotnet publish -c Release -o /app/publish -p:UseAppHost=false -p:UseSharedCompilation=false -p:BuildInParallel=false -m:1 /nr:false
+RUN dotnet publish MiniCSKH.csproj -c Release -p:LangVersion=12.0 -o /app/publish -p:UseAppHost=false -p:UseSharedCompilation=false -p:BuildInParallel=false -m:1 /nr:false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
