@@ -254,7 +254,7 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
         var code = model.NNTType.Trim();
         if (await db.MstNntTypes.AnyAsync(x => x.NNTType == code))
             return (false, 409, MstOrgNntErr.Mst_NNT_Create_InvalidInput, $"Loại NNT '{code}' đã tồn tại.", null);
-        var row = new MstNntType { NNTType = code, NNTTypeName = model.NNTTypeName.Trim(), FlagActive = model.FlagActive == "0" ? "0" : "1", LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new MstNntType { NNTType = code, NNTTypeName = model.NNTTypeName.Trim(), FlagActive = model.FlagActive == "0" ? "0" : "1", LogLUDTimeUTC = NowStr(), LogLUBy = user, TaxScaleTier = model.TaxScaleTier?.Trim(), RequireTaxCode = model.RequireTaxCode, SupportMultiBranch = model.SupportMultiBranch, DefaultSlaLevel = model.DefaultSlaLevel?.Trim(), Description = model.Description?.Trim() };
         db.MstNntTypes.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo loại NNT '{code}'.", row);

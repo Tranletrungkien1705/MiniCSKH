@@ -63,6 +63,12 @@ public class ConfigSurveyFormET : IOrgOwned
     public string? FrmSurveyName { get; set; }                // Config_SurveyFormET.cs:15
     public string? LogLUDTimeUTC { get; set; }                // Config_SurveyFormET.cs:13
     public string? LogLUBy { get; set; }                      // Config_SurveyFormET.cs:14
+    public string? FrmSurveyDesc { get; set; } // Mô tả mẫu khảo sát
+    public string? TriggerStatus { get; set; } // Trạng thái kích hoạt
+    public string? SendChannel { get; set; } // Kênh gửi khảo sát
+    public int DelayMinutes { get; set; } = 5; // Độ trễ gửi (phút)
+    public int ExpireHours { get; set; } = 72; // Hiệu lực liên kết (giờ)
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>

@@ -6,7 +6,7 @@ namespace MiniCSKH.Services;
 
 public record MstProvincePage(List<MstProvince> Items, int Total, int Page, int PageSize);
 public record MstProvinceUpdateReq(string? ProvinceName = null, string? PostCode = null, string? CountryCode = null, string? FlagActive = null);
-public record MstDistrictUpdateReq(string? DistrictName = null, string? ProvinceCode = null, string? FlagActive = null);
+public record MstDistrictUpdateReq(string? DistrictName = null, string? ProvinceCode = null, string? FlagActive = null, string? ProvinceName = null, string? PostalCode = null, string? RegionCode = null, string? SlaZoneTier = null, string? ServiceHubCode = null);
 public record MstWardUpdateReq(string? WardName = null, string? ProvinceCode = null, string? DistrictCode = null, string? FlagActive = null, string? NetworkID = null);
 public record MstAreaUpdateReq(string? AreaName = null, string? AreaCodeParent = null, string? AreaBUCode = null, string? AreaDesc = null, string? FlagActive = null, string? AreaBUPattern = null, string? AreaLevel = null, string? NetworkID = null);
 
@@ -140,7 +140,12 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
             DistrictName = model.DistrictName.Trim(),
             FlagActive = model.FlagActive == "0" ? "0" : "1",
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            ProvinceName = model.ProvinceName?.Trim(),
+            PostalCode = model.PostalCode?.Trim(),
+            RegionCode = model.RegionCode?.Trim(),
+            SlaZoneTier = model.SlaZoneTier?.Trim(),
+            ServiceHubCode = model.ServiceHubCode?.Trim()
         };
         db.MstDistricts.Add(row);
         await db.SaveChangesAsync();
@@ -158,6 +163,11 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.ProvinceName != null) item.ProvinceName = req.ProvinceName.Trim();
+        if (req.PostalCode != null) item.PostalCode = req.PostalCode.Trim();
+        if (req.RegionCode != null) item.RegionCode = req.RegionCode.Trim();
+        if (req.SlaZoneTier != null) item.SlaZoneTier = req.SlaZoneTier.Trim();
+        if (req.ServiceHubCode != null) item.ServiceHubCode = req.ServiceHubCode.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Quận/Huyện '{c}'.", item);
     }

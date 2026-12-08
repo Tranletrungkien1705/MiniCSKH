@@ -204,7 +204,12 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
             PackageId = pid,
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            PackageName = model.PackageName?.Trim(),
+            MaxAgents = model.MaxAgents,
+            MonthlyFeeVnd = model.MonthlyFeeVnd,
+            EffectiveDate = model.EffectiveDate?.Trim(),
+            ExpiredDate = model.ExpiredDate?.Trim()
         };
         db.MstSvInosPackages.Add(row);
         await db.SaveChangesAsync();

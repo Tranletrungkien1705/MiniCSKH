@@ -301,9 +301,13 @@ export const api = {
   kbPostDelete: (postId) => apiFetch(`/kb-posts/${encodeURIComponent(postId)}`, { method: 'DELETE' }),
   kbLegacy: (q) => apiFetch('/kb' + qs({ q })).then(extractList),
 
-  // Reports & Live BI + SLA + Portal + Public Survey
+  // Reports & Live BI + SLA + Portal + Public Survey + Error Codes
   reportKpiSla: (f) => apiFetch('/reports/kpi-sla' + qs(f)),
   reportBiOverview: (f) => apiFetch('/reports/bi-overview' + qs(f)),
+  errorCodes: (f) => apiFetch('/error-codes' + qs(f)),
+  errorCodeGet: (code) => apiFetch(`/error-codes/${encodeURIComponent(code)}`),
+  exportCatalogReportXlsx: (reportId) => downloadBlob(`/reports/catalog/${encodeURIComponent(reportId)}/export.xlsx`, `${reportId}.xlsx`),
+  exportCatalogReportPdf: (reportId) => downloadBlob(`/reports/catalog/${encodeURIComponent(reportId)}/export.pdf`, `${reportId}.pdf`),
   slaEvaluate: () => apiFetch('/sla/evaluate', { method: 'POST', body: {} }),
   slaHolidays: () => apiFetch('/sla/holidays').then(extractList),
   slaResolutionCodes: () => apiFetch('/sla/resolution-codes').then(extractList),

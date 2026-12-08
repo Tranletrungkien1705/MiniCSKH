@@ -38,6 +38,11 @@ public class SysSolution : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Const.Main.cs:2063
     public string? LogLUDTimeUTC { get; set; }                // Const.Main.cs:2064
     public string? LogLUBy { get; set; }                      // Const.Main.cs:2065
+    public string? VersionTag { get; set; } // Phiên bản phát hành
+    public string? CategoryGroup { get; set; } // Nhóm giải pháp
+    public string? BaseUrl { get; set; } // Đường dẫn truy cập
+    public string? SupportEmail { get; set; } // Email hỗ trợ kỹ thuật
+    public string? Description { get; set; } // Mô tả giải pháp
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
@@ -54,6 +59,11 @@ public class SysObjectInModules : IOrgOwned
     public string ObjectCode { get; set; } = "";              // Const.Main.cs:2055
     public string? LogLUDTimeUTC { get; set; }                // Const.Main.cs:2056
     public string? LogLUBy { get; set; }                      // Const.Main.cs:2057
+    public string? ModuleName { get; set; } // Tên phân hệ chức năng
+    public string? ObjectName { get; set; } // Tên đối tượng chức năng
+    public int OrderIdx { get; set; } = 1; // Thứ tự menu
+    public bool IsMenuVisible { get; set; } = true; // Hiển thị trên Menu
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>License sử dụng theo User. Port 1:1 <c>Sys_UserLicense</c> (<c>RT_Sys_UserLicense.cs</c>).</summary>
@@ -88,6 +98,10 @@ public class SysAbilityViewCall : IOrgOwned
     public bool FlagViewAll { get; set; }                     // Xem toàn bộ cuộc gọi
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? GroupName { get; set; } // Tên nhóm quyền tổng đài
+    public bool CanListenRecording { get; set; } = true; // Nghe lại file ghi âm
+    public bool CanDownloadRecording { get; set; } = false; // Tải file ghi âm (.wav)
+    public bool CanMonitorLive { get; set; } = false; // Giám sát cuộc gọi trực tiếp
 }
 
 /// <summary>Tổ chức OpenService Inos. Port 1:1 <c>OS_Inos_Org.cs</c>.</summary>
@@ -150,6 +164,12 @@ public class OsInosUserLicense : IOrgOwned
     public string UserId { get; set; } = "";                  // OS_Inos_UserLicense.cs:12
     public string SolutionCode { get; set; } = "SKYCS";       // OS_Inos_UserLicense.cs:13
     public string? ModulesJson { get; set; }                  // OS_Inos_UserLicense.cs:14 (List<string> Modules JSON)
+    public string? UserName { get; set; } // Tên người dùng
+    public string? RoleLevel { get; set; } // Vai trò cấp phép
+    public int AssignedModulesCount { get; set; } = 5; // Số phân hệ được cấp
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? GrantedDTimeUTC { get; set; } // Ngày cấp phép
+    public string? ExpiredDTimeUTC { get; set; } // Ngày hết hạn
 }
 
 /// <summary>Giải pháp gán cho Tổ chức Inos. Port 1:1 <c>OS_Inos_OrgSolution</c> (<c>RQ_OS_Inos_OrgSolution.cs</c>).</summary>
@@ -165,4 +185,8 @@ public class OsInosOrgSolution : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Cờ kích hoạt
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? SolutionName { get; set; } // Tên giải pháp phần mềm
+    public string? LicenseTier { get; set; } // Gói bản quyền
+    public int SeatQuota { get; set; } = 25; // Số chỗ ngồi cấp phép
+    public string? ExpiredDTimeUTC { get; set; } // Ngày hết hạn bản quyền
 }

@@ -73,6 +73,11 @@ public class ConfigEmailNotiCallNoRecord : IOrgOwned
     public string? Remark { get; set; }                       // Ghi chú
     public string? LogLUDTimeUTC { get; set; }                // Thời điểm cập nhật cuối
     public string? LogLUBy { get; set; }                      // Người cập nhật cuối
+    public string? CcEmailList { get; set; } // Danh sách Email CC
+    public int ThresholdSeconds { get; set; } = 15; // Ngưỡng tối thiểu (giây)
+    public int AlertIntervalMinutes { get; set; } = 60; // Chu kỳ gửi cảnh báo (phút)
+    public string? QueueFilter { get; set; } // Lọc hàng đợi tổng đài
+    public string? NotifyChannel { get; set; } // Kênh cảnh báo
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";

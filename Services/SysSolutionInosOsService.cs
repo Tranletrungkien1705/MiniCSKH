@@ -4,10 +4,10 @@ using MiniCSKH.Models;
 
 namespace MiniCSKH.Services;
 
-public record SysSolutionUpdateReq(string? SolutionName = null, string? FlagActive = null);
+public record SysSolutionUpdateReq(string? SolutionName = null, string? FlagActive = null, string? VersionTag = null, string? CategoryGroup = null, string? BaseUrl = null, string? SupportEmail = null, string? Description = null);
 public record OsInosOrgUpdateReq(string? ParentId = null, string? Name = null, string? BizType = null, string? BizField = null, string? OrgSize = null, string? ContactName = null, string? Email = null, string? PhoneNo = null, string? Description = null, bool? Enable = null, string? CurrentUserRole = null, string? FlagActive = null, string? FlagNetworkExist = null);
 public record OsInosUserUpdateReq(string? Name = null, string? Language = null, int? TimeZone = null, string? Avatar = null);
-public record OsInosUserLicenseUpdateReq(string? ModulesJson = null);
+public record OsInosUserLicenseUpdateReq(string? ModulesJson = null, string? UserName = null, string? RoleLevel = null, int? AssignedModulesCount = null, string? FlagActive = null, string? GrantedDTimeUTC = null, string? ExpiredDTimeUTC = null);
 
 public interface ISysSolutionInosOsService
 {
@@ -62,7 +62,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
         var code = model.SolutionCode.Trim().ToUpperInvariant();
         if (await db.SysSolutions.AnyAsync(x => x.SolutionCode == code))
             return (false, 409, SysSolutionInosOsErr.Sys_Access_Save_InvalidInput, $"Solution '{code}' đã tồn tại.", null);
-        var row = new SysSolution { SolutionCode = code, SolutionName = model.SolutionName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new SysSolution { SolutionCode = code, SolutionName = model.SolutionName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user, VersionTag = model.VersionTag?.Trim(), CategoryGroup = model.CategoryGroup?.Trim(), BaseUrl = model.BaseUrl?.Trim(), SupportEmail = model.SupportEmail?.Trim(), Description = model.Description?.Trim() };
         db.SysSolutions.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo Giải pháp '{code}'.", row);
@@ -77,6 +77,11 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.VersionTag != null) item.VersionTag = req.VersionTag.Trim();
+        if (req.CategoryGroup != null) item.CategoryGroup = req.CategoryGroup.Trim();
+        if (req.BaseUrl != null) item.BaseUrl = req.BaseUrl.Trim();
+        if (req.SupportEmail != null) item.SupportEmail = req.SupportEmail.Trim();
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Giải pháp '{code}'.", item);
     }
@@ -119,7 +124,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
         var oc = model.ObjectCode.Trim();
         if (await db.SysObjectInModules.AnyAsync(x => x.ModuleCode == mc && x.ObjectCode == oc))
             return (false, 409, SysSolutionInosOsErr.Sys_Access_Save_InvalidInput, $"'{oc}' đã thuộc Module '{mc}'.", null);
-        var row = new SysObjectInModules { ModuleCode = mc, ObjectCode = oc, LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new SysObjectInModules { ModuleCode = mc, ObjectCode = oc, LogLUDTimeUTC = NowStr(), LogLUBy = user, ModuleName = model.ModuleName?.Trim(), ObjectName = model.ObjectName?.Trim(), OrderIdx = model.OrderIdx, IsMenuVisible = model.IsMenuVisible, FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim() };
         db.SysObjectInModules.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã gán '{oc}' vào '{mc}'.", row);
@@ -194,7 +199,11 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
                 FlagViewCompany = model.FlagViewCompany,
                 FlagViewAll = model.FlagViewAll,
                 LogLUDTimeUTC = now,
-                LogLUBy = user
+                LogLUBy = user,
+                GroupName = model.GroupName?.Trim(),
+                CanListenRecording = model.CanListenRecording,
+                CanDownloadRecording = model.CanDownloadRecording,
+                CanMonitorLive = model.CanMonitorLive
             };
             db.SysAbilityViewCalls.Add(item);
         }
@@ -352,7 +361,13 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
                 SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
                 UserId = uid,
                 SolutionCode = sln,
-                ModulesJson = model.ModulesJson
+                ModulesJson = model.ModulesJson,
+                UserName = model.UserName?.Trim(),
+                RoleLevel = model.RoleLevel?.Trim(),
+                AssignedModulesCount = model.AssignedModulesCount,
+                FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
+                GrantedDTimeUTC = model.GrantedDTimeUTC?.Trim(),
+                ExpiredDTimeUTC = model.ExpiredDTimeUTC?.Trim()
             };
             db.OsInosUserLicenses.Add(item);
         }
@@ -369,6 +384,12 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
         var item = await db.OsInosUserLicenses.FirstOrDefaultAsync(x => x.Id == id);
         if (item == null) return (false, 404, SysSolutionInosOsErr.Inos_LicService_GetCurrentUserLicense, $"Không tìm thấy OsInosUserLicense #{id}.", null);
         if (req.ModulesJson != null) item.ModulesJson = req.ModulesJson; // Anti-wipe
+        if (req.UserName != null) item.UserName = req.UserName.Trim();
+        if (req.RoleLevel != null) item.RoleLevel = req.RoleLevel.Trim();
+        if (req.AssignedModulesCount.HasValue) item.AssignedModulesCount = req.AssignedModulesCount.Value;
+        if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim();
+        if (req.GrantedDTimeUTC != null) item.GrantedDTimeUTC = req.GrantedDTimeUTC.Trim();
+        if (req.ExpiredDTimeUTC != null) item.ExpiredDTimeUTC = req.ExpiredDTimeUTC.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật OsInosUserLicense #{id}.", item);
     }
@@ -395,7 +416,11 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
             NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            SolutionName = model.SolutionName?.Trim(),
+            LicenseTier = model.LicenseTier?.Trim(),
+            SeatQuota = model.SeatQuota,
+            ExpiredDTimeUTC = model.ExpiredDTimeUTC?.Trim()
         };
         db.OsInosOrgSolutions.Add(row);
         await db.SaveChangesAsync();

@@ -7,7 +7,7 @@ namespace MiniCSKH.Services;
 public record RptSvSysUserCreateReq(string UserCode, string UserName, string? NetworkID = null, string? DLCode = null, string? UserPassword = null, string? UserPasswordNew = null, string? PhoneNo = null, string? UserID = null, string? FlagSysAdmin = null, string? FlagActive = null);
 public record RptSvSysUserUpdateReq(string? UserName = null, string? NetworkID = null, string? DLCode = null, string? UserPassword = null, string? UserPasswordNew = null, string? PhoneNo = null, string? UserID = null, string? FlagSysAdmin = null, string? FlagActive = null);
 public record MstAgentUpdateReq(string? NetworkID = null, string? ProvinceCode = null, string? DistrictCode = null, string? AgentName = null, string? AgentAddress = null, string? FlagActive = null);
-public record MstCustomerNntTypeUpdateReq(string? NetworkID = null, string? CustomerNNTTypeName = null, string? Remark = null, string? FlagActive = null);
+public record MstCustomerNntTypeUpdateReq(string? NetworkID = null, string? CustomerNNTTypeName = null, string? Remark = null, string? FlagActive = null, string? TaxGroupCode = null, bool? InvoiceRequired = null, int? DefaultPaymentTermDays = null, decimal? CreditLimitVnd = null);
 
 public interface IRptSvUserCksAgentService
 {
@@ -278,6 +278,10 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.TaxGroupCode != null) item.TaxGroupCode = req.TaxGroupCode.Trim();
+        if (req.InvoiceRequired.HasValue) item.InvoiceRequired = req.InvoiceRequired.Value;
+        if (req.DefaultPaymentTermDays.HasValue) item.DefaultPaymentTermDays = req.DefaultPaymentTermDays.Value;
+        if (req.CreditLimitVnd.HasValue) item.CreditLimitVnd = req.CreditLimitVnd.Value;
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Mst_CustomerNNTType '{code}'.", item);
     }

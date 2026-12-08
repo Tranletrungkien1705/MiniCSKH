@@ -38,6 +38,12 @@ public class MstSvOrgInNetwork : IOrgOwned
     public string MST { get; set; } = "";                     // MstSv_OrgInNetwork.cs:15
     public string? OrgIDSln { get; set; }                     // MstSv_OrgInNetwork.cs:17
     public string? OrgParent { get; set; }                    // MstSv_OrgInNetwork.cs:20
+    public string? OrgName { get; set; } // Tên đơn vị thành viên
+    public string? ProvinceCode { get; set; } // Mã Tỉnh/TP
+    public string? PhoneNo { get; set; } // Hotline đơn vị
+    public string? TierLevel { get; set; } // Cấp tổ chức
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Tài khoản Quản trị MasterServer. Port 1:1 <c>MstSv_Sys_User.cs</c>.</summary>
@@ -72,6 +78,12 @@ public class SeqCommon : IOrgOwned
     public string? Param_Prefix { get; set; }                 // Seq_Common.cs:13 — Tiền tố
     public string? Param_Postfix { get; set; }                // Seq_Common.cs:15 — Hậu tố
     public long SequenceAmount { get; set; }                  // Seq_Common.cs:16 — Giá trị hiện tại
+    public string? SequenceName { get; set; } // Tên bộ sinh mã
+    public string? ResetPeriod { get; set; } // Chu kỳ reset bộ đếm
+    public int PaddingLength { get; set; } = 6; // Độ dài đệm số
+    public string? LastGeneratedCode { get; set; } // Mã cấp gần nhất
+    public string? ModuleScope { get; set; } // Phân hệ sử dụng
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>Nhóm quyền trên Report Server. Port 1:1 <c>RptSv_Sys_Group.cs</c>.</summary>
@@ -86,6 +98,10 @@ public class RptSvSysGroup : IOrgOwned
     public string FlagActive { get; set; } = "1";             // RptSv_Sys_Group.cs:13
     public string? LogLUDTimeUTC { get; set; }                // RptSv_Sys_Group.cs:14
     public string? LogLUBy { get; set; }                      // RptSv_Sys_Group.cs:15
+    public string? GroupDesc { get; set; } // Mô tả nhóm báo cáo
+    public int MemberCount { get; set; } = 1; // Số thành viên
+    public int ReportCount { get; set; } = 10; // Số báo cáo được cấp
+    public string? DataScope { get; set; } // Phạm vi dữ liệu
 }
 
 /// <summary>Đối tượng chức năng trên Report Server. Port 1:1 <c>RptSv_Sys_Object.cs</c>.</summary>
@@ -118,6 +134,11 @@ public class MstCountry : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Const.Main.cs:917
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? IsoAlpha3 { get; set; } // Mã ISO Alpha-3
+    public string? DialCode { get; set; } // Mã vùng điện thoại
+    public string? CurrencyCode { get; set; } // Mã tiền tệ
+    public string? TimeZoneOffset { get; set; } // Múi giờ mặc định
+    public string? LanguageCode { get; set; } // Ngôn ngữ chính
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngừng";

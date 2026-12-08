@@ -63,6 +63,11 @@ public class MstFund : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_Fund.cs:17
     public string? LogLUDTimeUTC { get; set; }                // Mst_Fund.cs:19
     public string? LogLUBy { get; set; }                      // Mst_Fund.cs:21
+    public string? OrganName { get; set; } // Tên đơn vị quản lý quỹ
+    public string? CurrencyCode { get; set; } // Loại tiền tệ
+    public string? BankName { get; set; } // Ngân hàng mở tài khoản
+    public string? BankAccountNo { get; set; } // Số tài khoản quỹ
+    public decimal DailyQuotaVnd { get; set; } = 0; // Hạn mức chi ngày (VNĐ)
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
@@ -84,6 +89,10 @@ public class MstGovIdType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_GovIDType.cs:19
     public string? LogLUDTimeUTC { get; set; }                // Mst_GovIDType.cs:21
     public string? LogLUBy { get; set; }                      // Mst_GovIDType.cs:23
+    public string? CountryCode { get; set; } // Quốc gia cấp
+    public int MinLength { get; set; } = 9; // Độ dài tối thiểu
+    public int MaxLength { get; set; } = 15; // Độ dài tối đa
+    public string? RegexPattern { get; set; } // Mẫu kiểm tra định dạng
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";

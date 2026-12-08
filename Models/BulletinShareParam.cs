@@ -54,6 +54,11 @@ public class MstBulletinType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_BulletinType.cs:13
     public string? LogLUDTimeUTC { get; set; }                // Mst_BulletinType.cs:14
     public string? LogLUBy { get; set; }                      // Mst_BulletinType.cs:15
+    public string? PriorityLevel { get; set; } // Mức ưu tiên bản tin
+    public string? TargetAudience { get; set; } // Đối tượng nhận tin
+    public bool RequireAck { get; set; } = false; // Yêu cầu xác nhận đã đọc
+    public int RetentionDays { get; set; } = 90; // Số ngày lưu bản tin
+    public string? Description { get; set; } // Mô tả loại bản tin
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
@@ -116,4 +121,10 @@ public class MstParamPrivate : IOrgOwned
     public string? ParamValue { get; set; }                   // Mst_ParamPrivate.cs:15
     public string? LogLUDTimeUTC { get; set; }                // Mst_ParamPrivate.cs:17
     public string? LogLUBy { get; set; }                      // Mst_ParamPrivate.cs:19
+    public string? ParamGroup { get; set; } // Nhóm tham số
+    public string? DataType { get; set; } // Kiểu dữ liệu
+    public string? DefaultValue { get; set; } // Giá trị mặc định
+    public bool IsSecret { get; set; } = false; // Tham số bảo mật
+    public string? Description { get; set; } // Giải thích công dụng
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }

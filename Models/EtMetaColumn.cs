@@ -49,6 +49,11 @@ public class EtDynamicColumn : IOrgOwned
     public string? ColValue { get; set; }                     // ET_DynamicColumns.cs:12 — Giá trị cột động
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? ColCode { get; set; } // Mã cột động
+    public string? ColCaption { get; set; } // Tên trường dữ liệu
+    public string? ColDataType { get; set; } // Kiểu dữ liệu
+    public string? CustomerName { get; set; } // Khách hàng trên phiếu
+    public string? TicketStatus { get; set; } // Trạng thái eTicket
 }
 
 /// <summary>
@@ -67,6 +72,10 @@ public class EtMetaColumnDataType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // ET_MetaColumnDataType.cs:15
     public string? LogLUDTimeUTC { get; set; }                // ET_MetaColumnDataType.cs:16
     public string? LogLUBy { get; set; }                      // ET_MetaColumnDataType.cs:17
+    public string? DisplayFormat { get; set; } // Định dạng hiển thị
+    public int MaxLength { get; set; } = 255; // Độ dài tối đa
+    public bool SupportsFilter { get; set; } = true; // Hỗ trợ lọc tìm kiếm
+    public string? SampleValue { get; set; } // Giá trị mẫu
 
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
 }
@@ -87,6 +96,10 @@ public class EtMetaColumnOperatorType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // ET_MetaColumnOperatorType.cs:15
     public string? LogLUDTimeUTC { get; set; }                // ET_MetaColumnOperatorType.cs:16
     public string? LogLUBy { get; set; }                      // ET_MetaColumnOperatorType.cs:17
+    public string? Symbol { get; set; } // Ký hiệu toán tử
+    public string? AppliesToTypes { get; set; } // Áp dụng cho kiểu
+    public bool RequiresSecondValue { get; set; } = false; // Cần giá trị thứ hai
+    public string? ExampleExpr { get; set; } // Ví dụ điều kiện
 
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
 }
@@ -104,4 +117,10 @@ public class EtOptionValue : IOrgOwned
     public string Key { get; set; } = "";                     // ET_OptionValue.cs:11 — Khóa lựa chọn
     public string Value { get; set; } = "";                   // ET_OptionValue.cs:12 — Nhãn hiển thị
     public int OrderIdx { get; set; }                         // ET_OptionValue.cs:13 — Thứ tự hiển thị
+    public string? ColCode { get; set; } // Mã cột danh mục
+    public string? ColorHex { get; set; } // Mã màu hiển thị
+    public bool IsDefault { get; set; } = false; // Giá trị mặc định
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Ngày cập nhật
+    public string? LogLUBy { get; set; } // Người cập nhật
 }

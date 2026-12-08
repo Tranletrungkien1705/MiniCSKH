@@ -52,7 +52,13 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
         {
             SrcOrgCallId = model.SrcOrgCallId > 0 ? model.SrcOrgCallId : DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             Name = model.Name.Trim(),
-            IsNetwork = model.IsNetwork
+            IsNetwork = model.IsNetwork,
+            SipServerHost = model.SipServerHost?.Trim(),
+            HotlineOut = model.HotlineOut?.Trim(),
+            AutoRecord = model.AutoRecord,
+            AutoPopupTicket = model.AutoPopupTicket,
+            MaxWaitSeconds = model.MaxWaitSeconds,
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim()
         };
         db.OrgCallConfigs.Add(row);
         await db.SaveChangesAsync();

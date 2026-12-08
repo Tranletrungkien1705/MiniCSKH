@@ -4,12 +4,12 @@ using MiniCSKH.Models;
 
 namespace MiniCSKH.Services;
 
-public record MstBizTypeUpdateReq(string? BizTypeName = null, string? FlagActive = null);
+public record MstBizTypeUpdateReq(string? BizTypeName = null, string? FlagActive = null, string? ModuleScope = null, string? DefaultWorkflowCode = null, bool? SlaEnabled = null, int? SortOrder = null, string? Description = null);
 public record MstBizColumnUpdateReq(string? BizColType = null, string? BizColName = null, string? CountryCode = null, string? FlagActive = null);
 public record MstChannelEmailConfigUpdateReq(string? SrcOrgID = null, string? NetworkID = null, string? MailTo = null, string? FlagIsDelete = null, string? FlagActive = null);
 public record MstChannelSmsUpdateReq(string? SrcOrgID = null, string? NetworkID = null, string? BrandName = null, string? Provider = null, string? FlagActive = null);
 public record MstSourceDataUpdateReq(string? SourceDataType = null, string? SourceDataName = null, string? CountryCode = null, string? FlagActive = null);
-public record MstParamSubmissFormTypeUpdateReq(string? ParamSFTypeName = null, string? CountryCode = null, string? FlagActive = null);
+public record MstParamSubmissFormTypeUpdateReq(string? ParamSFTypeName = null, string? CountryCode = null, string? FlagActive = null, string? ChannelScope = null, bool? SupportDynamicToken = null, int? MaxVariables = null, string? Description = null);
 public record MstParamSubmissFormUpdateReq(string? ParamSFType = null, string? ParamSFName = null, string? ParamSFValue = null, string? SourceDataType = null, string? CountryCode = null, string? FlagActive = null);
 
 public interface IOmniChannelBizService
@@ -69,7 +69,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
         var bt = model.BizType.Trim();
         if (await db.MstBizTypes.AnyAsync(x => x.BizType == bt))
             return (false, 409, OmniChannelBizErr.Mst_BizType_CheckDB_BizTypeExist, $"BizType '{bt}' đã tồn tại.", null);
-        var row = new MstBizType { BizType = bt, BizTypeName = model.BizTypeName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new MstBizType { BizType = bt, BizTypeName = model.BizTypeName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user, ModuleScope = model.ModuleScope?.Trim(), DefaultWorkflowCode = model.DefaultWorkflowCode?.Trim(), SlaEnabled = model.SlaEnabled, SortOrder = model.SortOrder, Description = model.Description?.Trim() };
         db.MstBizTypes.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo BizType '{bt}'.", row);
@@ -84,6 +84,11 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.ModuleScope != null) item.ModuleScope = req.ModuleScope.Trim();
+        if (req.DefaultWorkflowCode != null) item.DefaultWorkflowCode = req.DefaultWorkflowCode.Trim();
+        if (req.SlaEnabled.HasValue) item.SlaEnabled = req.SlaEnabled.Value;
+        if (req.SortOrder.HasValue) item.SortOrder = req.SortOrder.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật BizType '{bt}'.", item);
     }
@@ -352,7 +357,11 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
             CountryCode = model.CountryCode?.Trim() ?? "VN",
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            ChannelScope = model.ChannelScope?.Trim(),
+            SupportDynamicToken = model.SupportDynamicToken,
+            MaxVariables = model.MaxVariables,
+            Description = model.Description?.Trim()
         };
         db.MstParamSubmissFormTypes.Add(row);
         await db.SaveChangesAsync();
@@ -369,6 +378,10 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.ChannelScope != null) item.ChannelScope = req.ChannelScope.Trim();
+        if (req.SupportDynamicToken.HasValue) item.SupportDynamicToken = req.SupportDynamicToken.Value;
+        if (req.MaxVariables.HasValue) item.MaxVariables = req.MaxVariables.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật ParamSFType '{t}'.", item);
     }

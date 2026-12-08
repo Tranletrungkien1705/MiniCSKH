@@ -5,7 +5,7 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record MstDealerPage(List<MstDealer> Items, int Total, int Page, int PageSize);
-public record MstPartnerTypeUpdateReq(string? PartnerTypeName = null, string? FlagActive = null, string? NetworkID = null);
+public record MstPartnerTypeUpdateReq(string? PartnerTypeName = null, string? FlagActive = null, string? NetworkID = null, string? TierCode = null, string? SlaSupportPriority = null, decimal? CommissionRatePct = null, string? WarrantyScope = null, string? Description = null);
 public record MstBrandUpdateReq(string? BrandName = null, string? NetworkBrandCode = null, string? Remark = null, string? FlagActive = null, string? NetworkID = null);
 public record MstDealerUpdateReq(string? DLName = null, string? DLType = null, string? ProvinceCode = null, string? DLAddress = null, string? DLPresentBy = null, string? DLEmail = null, string? DLPhoneNo = null, string? Remark = null, string? FlagActive = null, string? DLCodeParent = null, string? NetworkID = null, string? DLBUCode = null, string? DLBUPattern = null, string? DLLevel = null, string? DLGovIDNumber = null, string? FlagRoot = null, string? InvCode = null, string? PMType = null);
 
@@ -56,7 +56,12 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
             PartnerTypeName = model.PartnerTypeName.Trim(),
             FlagActive = model.FlagActive == "0" ? "0" : "1",
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            TierCode = model.TierCode?.Trim(),
+            SlaSupportPriority = model.SlaSupportPriority?.Trim(),
+            CommissionRatePct = model.CommissionRatePct,
+            WarrantyScope = model.WarrantyScope?.Trim(),
+            Description = model.Description?.Trim()
         };
         db.MstPartnerTypes.Add(row);
         await db.SaveChangesAsync();
@@ -79,6 +84,11 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.TierCode != null) item.TierCode = req.TierCode.Trim();
+        if (req.SlaSupportPriority != null) item.SlaSupportPriority = req.SlaSupportPriority.Trim();
+        if (req.CommissionRatePct.HasValue) item.CommissionRatePct = req.CommissionRatePct.Value;
+        if (req.WarrantyScope != null) item.WarrantyScope = req.WarrantyScope.Trim();
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật loại đối tác '{c}'.", item);
     }

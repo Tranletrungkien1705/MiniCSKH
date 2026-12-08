@@ -55,6 +55,11 @@ public class MstBizType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Cờ kích hoạt ("1"/"0")
     public string? LogLUDTimeUTC { get; set; }                // Thời điểm cập nhật cuối
     public string? LogLUBy { get; set; }                      // Người cập nhật cuối
+    public string? ModuleScope { get; set; } // Phân hệ áp dụng
+    public string? DefaultWorkflowCode { get; set; } // Quy trình mặc định
+    public bool SlaEnabled { get; set; } = true; // Áp dụng SLA
+    public int SortOrder { get; set; } = 1; // Thứ tự hiển thị
+    public string? Description { get; set; } // Mô tả nghiệp vụ
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
@@ -140,6 +145,10 @@ public class MstParamSubmissFormType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Cờ kích hoạt
     public string? LogLUDTimeUTC { get; set; }                // Thời điểm cập nhật cuối
     public string? LogLUBy { get; set; }                      // Người cập nhật cuối
+    public string? ChannelScope { get; set; } // Kênh biểu mẫu áp dụng
+    public bool SupportDynamicToken { get; set; } = true; // Hỗ trợ biến {{...}}
+    public int MaxVariables { get; set; } = 10; // Số biến tối đa
+    public string? Description { get; set; } // Mô tả nhóm tham số
 }
 
 /// <summary>Tham số biểu mẫu thông báo hệ thống. Port 1:1 <c>Mst_ParamSubmissForm</c>.</summary>

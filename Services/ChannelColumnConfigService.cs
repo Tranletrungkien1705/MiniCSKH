@@ -21,7 +21,7 @@ public record MstChannelCallSaveReq(
     bool? FlagCreSVByCreditFundFrom = null,
     string? FlagActive = null);
 
-public record MstChannelTypeUpdateReq(string? ChannelTypeName = null, string? FlagActive = null);
+public record MstChannelTypeUpdateReq(string? ChannelTypeName = null, string? FlagActive = null, string? CategoryGroup = null, int? SlaFirstResponseMin = null, bool? SupportsAttachment = null, string? WebhookEndpoint = null, string? Description = null);
 public record MstColumnConfigUpdateReq(string? ColumnConfigGrpCode = null, string? ColumnFormat = null, string? ColumnDesc = null, string? FlagActive = null);
 public record MdMetaColGroupSpecUpdateReq(
     string? ColOperatorType = null,
@@ -146,7 +146,12 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
             ChannelTypeName = model.ChannelTypeName.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CategoryGroup = model.CategoryGroup?.Trim(),
+            SlaFirstResponseMin = model.SlaFirstResponseMin,
+            SupportsAttachment = model.SupportsAttachment,
+            WebhookEndpoint = model.WebhookEndpoint?.Trim(),
+            Description = model.Description?.Trim()
         };
         db.MstChannelTypes.Add(row);
         await db.SaveChangesAsync();
@@ -169,6 +174,11 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.CategoryGroup != null) item.CategoryGroup = req.CategoryGroup.Trim();
+        if (req.SlaFirstResponseMin.HasValue) item.SlaFirstResponseMin = req.SlaFirstResponseMin.Value;
+        if (req.SupportsAttachment.HasValue) item.SupportsAttachment = req.SupportsAttachment.Value;
+        if (req.WebhookEndpoint != null) item.WebhookEndpoint = req.WebhookEndpoint.Trim();
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật loại kênh '{ct}'.", item);
     }

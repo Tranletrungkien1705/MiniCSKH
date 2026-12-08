@@ -98,6 +98,10 @@ public class InosMstBizField : IOrgOwned
     public string FlagActive { get; set; } = "1";             // iNOS_Mst_BizField.cs:17
     public string? LogLUDTimeUTC { get; set; }                // iNOS_Mst_BizField.cs:19
     public string? LogLUBy { get; set; }                      // iNOS_Mst_BizField.cs:21
+    public string? IndustryGroup { get; set; } // Nhóm ngành nghề
+    public string? DefaultSlaTier { get; set; } // Hạng SLA khuyến nghị
+    public int PriorityWeight { get; set; } = 1; // Trọng số ưu tiên
+    public string? Description { get; set; } // Mô tả ngành nghề
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngừng";
@@ -121,4 +125,9 @@ public class MstSysConfig : IOrgOwned
     public string FlagInventoryIntergration { get; set; } = "0"; // Mst_Sys_Config.cs:17 — Tích hợp kho
     public string? LogLUDTimeUTC { get; set; }                // Mst_Sys_Config.cs:18
     public string? LogLUBy { get; set; }                      // Mst_Sys_Config.cs:19
+    public string? DefaultLanguage { get; set; } // Ngôn ngữ hệ thống
+    public string? SlaTimeZone { get; set; } // Múi giờ tính SLA
+    public int MaxAttachSizeMb { get; set; } = 20; // Giới hạn tệp đính kèm (MB)
+    public bool AutoCreateTicketFromCall { get; set; } = true; // Tự tạo phiếu từ cuộc gọi
+    public bool AutoSendCsatOnSolved { get; set; } = true; // Tự gửi CSAT khi SOLVED
 }

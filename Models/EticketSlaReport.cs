@@ -230,6 +230,11 @@ public class RptCriteriaEticketOrgNotRelateTk : IOrgOwned
     public string PeriodType { get; set; } = "CUR";           // Rpt_CriteriaETicket_OrgNotRelateTK.cs:11
     public string SrcOrgID { get; set; } = "";                // Rpt_CriteriaETicket_OrgNotRelateTK.cs:12 (OrgID -> SrcOrgID)
     public string OrgName { get; set; } = "";                 // Rpt_CriteriaETicket_OrgNotRelateTK.cs:13
+    public string? RegionName { get; set; } // Khu vực
+    public int ActiveAgentCount { get; set; } = 0; // Số chuyên viên hoạt động
+    public int TotalCallsMonth { get; set; } = 0; // Cuộc gọi ghi nhận trong kỳ
+    public string? LastAuditDTime { get; set; } // Thời điểm rà soát
+    public string? AuditNote { get; set; } // Nhận xét kiểm toán
 }
 
 /// <summary>Đơn vị có eTicket vi phạm tiêu chí. Port 1:1 <c>Rpt_CriteriaETicket_OrgViolated.cs</c>.</summary>
@@ -243,6 +248,11 @@ public class RptCriteriaEticketOrgViolated : IOrgOwned
     public string SrcOrgID { get; set; } = "";                // Rpt_CriteriaETicket_OrgViolated.cs:12 (OrgID -> SrcOrgID)
     public string OrgName { get; set; } = "";                 // Rpt_CriteriaETicket_OrgViolated.cs:13
     public int QtyET { get; set; }                            // Rpt_CriteriaETicket_OrgViolated.cs:14
+    public int TotalTickets { get; set; } = 0; // Tổng số phiếu tiếp nhận
+    public decimal ViolationRatePct { get; set; } = 5.0m; // Tỷ lệ vi phạm SLA (%)
+    public string? MainCause { get; set; } // Nguyên nhân chính
+    public int EscalatedCount { get; set; } = 0; // Số phiếu leo thang L2
+    public string? LastIncidentDTime { get; set; } // Vi phạm gần nhất
 }
 
 /// <summary>Tiêu chí Quỹ Tín dụng — Cuộc gọi. Port 1:1 <c>Rpt_CriteriaCreditFund_Call.cs</c>.</summary>
@@ -255,6 +265,11 @@ public class RptCriteriaCreditFundCall : IOrgOwned
     public string PeriodType { get; set; } = "CUR";           // Rpt_CriteriaCreditFund_Call.cs:11
     public string UserName { get; set; } = "";                // Rpt_CriteriaCreditFund_Call.cs:13
     public int Qty { get; set; }                              // Rpt_CriteriaCreditFund_Call.cs:14
+    public string? DepartmentName { get; set; } // Đơn vị / Nhóm
+    public int SucceedQty { get; set; } = 0; // Cuộc gọi kết nối thành công
+    public int MissedQty { get; set; } = 0; // Cuộc gọi nhỡ
+    public int AvgTalkSeconds { get; set; } = 150; // Thời lượng TB (giây)
+    public decimal AnswerRatePct { get; set; } = 95.0m; // Tỷ lệ bắt máy (%)
 }
 
 /// <summary>Tiêu chí Quỹ Tín dụng — eTicket. Port 1:1 <c>Rpt_CriteriaCreditFund_eTicket.cs</c>.</summary>
@@ -267,4 +282,9 @@ public class RptCriteriaCreditFundEticket : IOrgOwned
     public string PeriodType { get; set; } = "CUR";           // Rpt_CriteriaCreditFund_eTicket.cs:11
     public string UserName { get; set; } = "";                // Rpt_CriteriaCreditFund_eTicket.cs:13
     public int Qty { get; set; }                              // Rpt_CriteriaCreditFund_eTicket.cs:14
+    public string? DepartmentName { get; set; } // Phòng ban xử lý
+    public int SolvedQty { get; set; } = 0; // Đã giải quyết xong
+    public int OverdueQty { get; set; } = 0; // Phiếu quá hạn SLA
+    public decimal SlaRatePct { get; set; } = 94.0m; // Tỷ lệ đạt SLA (%)
+    public decimal AvgCsat { get; set; } = 4.8m; // CSAT TB
 }

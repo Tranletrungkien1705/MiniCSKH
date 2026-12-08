@@ -157,4 +157,10 @@ public class CustomerInCustomerV20 : IOrgOwned
     public string CustomerCodeSysOrg { get; set; } = "";      // Customer_InCustomerV20.cs:13 — Mã KH tổ chức
     public string? LogLUDTimeUTC { get; set; }                // Customer_InCustomerV20.cs:14
     public string? LogLUBy { get; set; }                      // Customer_InCustomerV20.cs:15
+    public string? PersonName { get; set; } // Họ tên người liên hệ
+    public string? OrgName { get; set; } // Tên doanh nghiệp chủ quản
+    public string? RelationRole { get; set; } // Vai trò liên hệ
+    public string? PhoneNo { get; set; } // SĐT liên hệ
+    public string? Email { get; set; } // Email liên hệ
+    public bool IsPrimaryContact { get; set; } = false; // Liên hệ chính
 }

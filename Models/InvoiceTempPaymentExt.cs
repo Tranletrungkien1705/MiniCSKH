@@ -147,6 +147,11 @@ public class MstPaymentMethod : IOrgOwned
     public string FlagActive { get; set; } = "1";             // TblMst_PaymentMethods.FlagActive
     public string? LogLUDTimeUTC { get; set; }                // TblMst_PaymentMethods.LogLUDTimeUTC
     public string? LogLUBy { get; set; }                      // TblMst_PaymentMethods.LogLUBy
+    public string? PmtMethodType { get; set; } // Nhóm phương thức
+    public string? IntegrationGateway { get; set; } // Cổng thanh toán liên kết
+    public decimal FeePercent { get; set; } = 0; // Phí giao dịch (%)
+    public int SettlementDays { get; set; } = 1; // Thời gian đối soát (ngày)
+    public bool SupportRefund { get; set; } = true; // Hỗ trợ hoàn tiền
 }
 
 /// <summary>Loại phương thức thanh toán. Port 1:1 <c>TblMst_PmtMethodType</c>.</summary>
@@ -159,6 +164,12 @@ public class MstPmtMethodType : IOrgOwned
     public string PmtMethodType { get; set; } = "";           // TblMst_PmtMethodType.PmtMethodType
     public string PmtMethodTypeName { get; set; } = "";       // TblMst_PmtMethodType.PmtMethodTypeName
     public string FlagActive { get; set; } = "1";             // TblMst_PmtMethodType.FlagActive
+    public string? CategoryGroup { get; set; } // Nhóm thanh toán
+    public bool IsInstantConfirm { get; set; } = true; // Xác nhận tức thì
+    public bool RequiresWebhook { get; set; } = true; // Cần Webhook đối soát
+    public string? CurrencySupported { get; set; } // Tiền tệ hỗ trợ
+    public string? Description { get; set; } // Mô tả chi tiết
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Lệnh thanh toán đơn hàng. Port 1:1 <c>TblPmt_PaymentOrder</c>.</summary>

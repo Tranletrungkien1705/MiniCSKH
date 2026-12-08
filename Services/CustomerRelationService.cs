@@ -138,7 +138,13 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
             AreaCode = a,
             NetworkID = model.NetworkID?.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CustomerName = model.CustomerName?.Trim(),
+            AreaName = model.AreaName?.Trim(),
+            ProvinceCode = model.ProvinceCode?.Trim(),
+            AssignedBranchCode = model.AssignedBranchCode?.Trim(),
+            ServiceTier = model.ServiceTier?.Trim(),
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim()
         };
         db.MstCustomerInAreas.Add(row);
         await db.SaveChangesAsync();

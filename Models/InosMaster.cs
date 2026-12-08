@@ -91,6 +91,11 @@ public class MstSvInosPackage : IOrgOwned
     public string FlagActive { get; set; } = "1";             // MstSv_Inos_Package.cs:15
     public string? LogLUDTimeUTC { get; set; }                // MstSv_Inos_Package.cs:17
     public string? LogLUBy { get; set; }                      // MstSv_Inos_Package.cs:19
+    public string? PackageName { get; set; } // Tên gói dịch vụ
+    public int MaxAgents { get; set; } = 20; // Số Agent tối đa
+    public decimal MonthlyFeeVnd { get; set; } = 0; // Phí thuê bao/tháng (VNĐ)
+    public string? EffectiveDate { get; set; } // Ngày hiệu lực
+    public string? ExpiredDate { get; set; } // Ngày hết hạn
 }
 
 /// <summary>

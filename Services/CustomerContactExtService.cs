@@ -348,7 +348,13 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
                 Detail = model.Detail,
                 FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
                 LogLUDTimeUTC = now,
-                LogLUBy = user
+                LogLUBy = user,
+                FieldCode = model.FieldCode?.Trim(),
+                FieldCaption = model.FieldCaption?.Trim(),
+                FieldDataType = model.FieldDataType?.Trim(),
+                FieldGroup = model.FieldGroup?.Trim(),
+                IsRequired = model.IsRequired,
+                OrderIdx = model.OrderIdx
             };
             db.CustomerDynamicFields.Add(item);
         }

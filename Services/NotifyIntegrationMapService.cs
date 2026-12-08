@@ -268,7 +268,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
         if (await db.MapNetworkSysOutSides.AnyAsync(x => x.NetworkID == nid && x.SysOSCode == sys))
             return (false, 409, NotifyIntegrationMapErr.Map_Network_SysOutSide_CheckDB_NetworkSysOutSideExist, $"Liên kết '{nid} <-> {sys}' đã tồn tại.", null);
 
-        var row = new MapNetworkSysOutSide { NetworkID = nid, SysOSCode = sys, LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new MapNetworkSysOutSide { NetworkID = nid, SysOSCode = sys, LogLUDTimeUTC = NowStr(), LogLUBy = user, SysOSName = model.SysOSName?.Trim(), IntegrationType = model.IntegrationType?.Trim(), BaseEndpointUrl = model.BaseEndpointUrl?.Trim(), SyncDirection = model.SyncDirection?.Trim(), RetryMaxCount = model.RetryMaxCount, FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim() };
         db.MapNetworkSysOutSides.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã liên kết Network '{nid}' với hệ thống '{sys}'.", row);

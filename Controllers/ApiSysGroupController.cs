@@ -72,7 +72,11 @@ public class ApiSysGroupController(ISysUserGroupService svc) : ControllerBase
             GroupCode = r.GroupCode ?? "",
             GroupName = r.GroupName ?? "",
             GroupDesc = r.GroupDesc,
-            FlagActive = r.FlagActive ?? SysUserGroupConst.FLAG_ACTIVE
+            FlagActive = r.FlagActive ?? SysUserGroupConst.FLAG_ACTIVE,
+            GroupType = r.GroupType,
+            DepartmentCode = r.DepartmentCode,
+            ScopeLevel = r.ScopeLevel,
+            PermissionCount = r.PermissionCount ?? 12
         };
 
         var res = await svc.CreateGroupAsync(entity, CurrentUser());
@@ -145,6 +149,10 @@ public class ApiSysGroupController(ISysUserGroupService svc) : ControllerBase
         g.FlagActive,
         activeText = g.ActiveText,
         g.QtyUser,
+        g.GroupType,
+        g.DepartmentCode,
+        g.ScopeLevel,
+        g.PermissionCount,
         g.LogLUDTimeUTC,
         g.LogLUBy
     };
@@ -156,6 +164,10 @@ public class SysGroupCreateDto
     public string? GroupName { get; set; }
     public string? GroupDesc { get; set; }
     public string? FlagActive { get; set; }
+    public string? GroupType { get; set; }
+    public string? DepartmentCode { get; set; }
+    public string? ScopeLevel { get; set; }
+    public int? PermissionCount { get; set; }
 }
 
 public class GroupMemberDto

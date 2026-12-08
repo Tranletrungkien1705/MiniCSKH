@@ -4,9 +4,9 @@ using MiniCSKH.Models;
 
 namespace MiniCSKH.Services;
 
-public record MstBulletinTypeUpdateReq(string? BulletinTypeName = null, string? FlagActive = null);
+public record MstBulletinTypeUpdateReq(string? BulletinTypeName = null, string? FlagActive = null, string? PriorityLevel = null, string? TargetAudience = null, bool? RequireAck = null, int? RetentionDays = null, string? Description = null);
 public record MstCateShareTypeUpdateReq(string? CateShareTypeName = null, string? Remark = null, string? FlagActive = null, int? OrderIdx = null);
-public record MstParamPrivateUpdateReq(string? ParamValue = null, string? NetworkID = null);
+public record MstParamPrivateUpdateReq(string? ParamValue = null, string? NetworkID = null, string? ParamGroup = null, string? DataType = null, string? DefaultValue = null, bool? IsSecret = null, string? Description = null, string? FlagActive = null);
 
 public interface IBulletinShareParamService
 {
@@ -55,7 +55,12 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
             BulletinTypeName = model.BulletinTypeName.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            PriorityLevel = model.PriorityLevel?.Trim(),
+            TargetAudience = model.TargetAudience?.Trim(),
+            RequireAck = model.RequireAck,
+            RetentionDays = model.RetentionDays,
+            Description = model.Description?.Trim()
         };
         db.MstBulletinTypes.Add(row);
         await db.SaveChangesAsync();
@@ -78,6 +83,11 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.PriorityLevel != null) item.PriorityLevel = req.PriorityLevel.Trim();
+        if (req.TargetAudience != null) item.TargetAudience = req.TargetAudience.Trim();
+        if (req.RequireAck.HasValue) item.RequireAck = req.RequireAck.Value;
+        if (req.RetentionDays.HasValue) item.RetentionDays = req.RetentionDays.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật loại bản tin '{b}'.", item);
     }
@@ -219,7 +229,13 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
                 NetworkID = model.NetworkID?.Trim() ?? "NW_DEFAULT",
                 ParamValue = model.ParamValue?.Trim(),
                 LogLUDTimeUTC = now,
-                LogLUBy = user
+                LogLUBy = user,
+                ParamGroup = model.ParamGroup?.Trim(),
+                DataType = model.DataType?.Trim(),
+                DefaultValue = model.DefaultValue?.Trim(),
+                IsSecret = model.IsSecret,
+                Description = model.Description?.Trim(),
+                FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim()
             };
             db.MstParamPrivates.Add(item);
         }

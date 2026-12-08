@@ -48,6 +48,11 @@ public class MstSvImprvItemType : IOrgOwned
     public string SvImprvItemTypeName { get; set; } = "";     // Tên loại tiêu chí âm thanh
     public string? NetworkID { get; set; }                    // Mã Network
     public string FlagActive { get; set; } = "1";             // Trạng thái hoạt động
+    public decimal WeightPercent { get; set; } = 25; // Trọng số chấm điểm (%)
+    public decimal MaxScore { get; set; } = 10; // Điểm tối đa nhóm
+    public string? EvaluationScope { get; set; } // Phạm vi đánh giá
+    public decimal AutoAlertThreshold { get; set; } = 6; // Ngưỡng cảnh báo QA
+    public string? Description { get; set; } // Tiêu chuẩn QA giọng nói
 }
 
 /// <summary>Hạng mục cải thiện âm thanh cuộc gọi. Port 1:1 Postman <c>MstSvImprvItem/GetAllActive</c>.</summary>
@@ -75,4 +80,11 @@ public class IGossOrgCall : IOrgOwned
     public long SrcOrgCallId { get; set; }                    // iGoss/OrgCall.cs:11 (Id -> SrcOrgCallId)
     public string Name { get; set; } = "";                    // iGoss/OrgCall.cs:12 — Tên đơn vị tổng đài
     public bool IsNetwork { get; set; }                       // iGoss/OrgCall.cs:13 — Có phải cấp Network
+    public string? SipDomain { get; set; } // Tên miền SIP PBX
+    public string? TrunkCode { get; set; } // Mã đường truyền Trunk
+    public string? HotlineNumber { get; set; } // Đầu số Hotline
+    public int MaxConcurrentCalls { get; set; } = 30; // Số cuộc gọi đồng thời
+    public int RecordingRetentionDays { get; set; } = 180; // Lưu ghi âm (ngày)
+    public string? RegionCode { get; set; } // Khu vực tổng đài
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }

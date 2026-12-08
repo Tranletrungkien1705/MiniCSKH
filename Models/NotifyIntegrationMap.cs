@@ -61,6 +61,12 @@ public class MapUserInNotifyType : IOrgOwned
     public bool FlagNotify { get; set; } = true;              // Map_UserInNotifyType.cs:13
     public string? LogLUDTimeUTC { get; set; }                // Map_UserInNotifyType.cs:14
     public string? LogLUBy { get; set; }                      // Map_UserInNotifyType.cs:15
+    public string? UserName { get; set; } // Họ tên chuyên viên
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public bool ChannelEmail { get; set; } = true; // Gửi qua Email
+    public bool ChannelZalo { get; set; } = true; // Gửi qua Zalo OA
+    public bool ChannelWebPush { get; set; } = true; // Thông báo trên Web SPA
+    public string? PriorityFilter { get; set; } // Ngưỡng ưu tiên nhận tin
 }
 
 /// <summary>
@@ -106,4 +112,10 @@ public class MapNetworkSysOutSide : IOrgOwned
     public string SysOSCode { get; set; } = "";               // Map_Network_SysOutSide.cs:13
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? SysOSName { get; set; } // Tên hệ thống tích hợp ngoài
+    public string? IntegrationType { get; set; } // Giao thức kết nối
+    public string? BaseEndpointUrl { get; set; } // Địa chỉ Endpoint API
+    public string? SyncDirection { get; set; } // Chiều đồng bộ
+    public int RetryMaxCount { get; set; } = 3; // Số lần thử lại tối đa
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }

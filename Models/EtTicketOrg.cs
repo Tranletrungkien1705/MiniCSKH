@@ -38,6 +38,12 @@ public class EtTicketOrg : IOrgOwned
     public string? NNTFullName { get; set; }                  // ET_TicketOrg.cs:13 — Tên đơn vị NNT
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? TicketName { get; set; } // Tiêu đề eTicket
+    public string? OrgRole { get; set; } // Vai trò phối hợp
+    public string? DepartmentCode { get; set; } // Phòng ban xử lý
+    public string? HandlerAgentCode { get; set; } // Chuyên viên đầu mối
+    public string? CoordStatus { get; set; } // Trạng thái phối hợp
+    public string? Remark { get; set; } // Ghi chú phối hợp
 }
 
 /// <summary>

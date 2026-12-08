@@ -310,7 +310,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
         var item = await db.MstImagePrivateConfigs.FirstOrDefaultAsync(x => x.NetworkID == nw);
         if (item == null)
         {
-            item = new MstImagePrivateConfig { NetworkID = nw, JsonListImage = model.JsonListImage };
+            item = new MstImagePrivateConfig { NetworkID = nw, JsonListImage = model.JsonListImage, StorageProvider = model.StorageProvider?.Trim(), PrivateBucketName = model.PrivateBucketName?.Trim(), MaxFileSizeMb = model.MaxFileSizeMb, AllowedExtensions = model.AllowedExtensions?.Trim(), WatermarkEnabled = model.WatermarkEnabled, RetentionDays = model.RetentionDays, FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = model.LogLUDTimeUTC?.Trim() };
             db.MstImagePrivateConfigs.Add(item);
         }
         else if (model.JsonListImage != null)

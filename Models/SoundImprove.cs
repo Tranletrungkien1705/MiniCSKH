@@ -34,6 +34,12 @@ public class OrgCallConfig : IOrgOwned
     public long SrcOrgCallId { get; set; }                    // OrgCall.cs:11 (Id -> SrcOrgCallId)
     public string Name { get; set; } = "";                    // OrgCall.cs:12 — Tên đơn vị/network tổng đài
     public bool IsNetwork { get; set; }                       // OrgCall.cs:13 — Có phải cấp Network không
+    public string? SipServerHost { get; set; } // Máy chủ SIP/WebRTC
+    public string? HotlineOut { get; set; } // Số gọi ra mặc định
+    public bool AutoRecord { get; set; } = true; // Tự động ghi âm 100%
+    public bool AutoPopupTicket { get; set; } = true; // Tự bật Screen-pop Ticket
+    public int MaxWaitSeconds { get; set; } = 45; // Thời gian chờ tối đa (s)
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>

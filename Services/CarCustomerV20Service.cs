@@ -514,7 +514,13 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
             CustomerCodeSysOrg = orgCode,
             CustomerCodeSysPerson = perCode,
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            PersonName = model.PersonName?.Trim(),
+            OrgName = model.OrgName?.Trim(),
+            RelationRole = model.RelationRole?.Trim(),
+            PhoneNo = model.PhoneNo?.Trim(),
+            Email = model.Email?.Trim(),
+            IsPrimaryContact = model.IsPrimaryContact
         };
         db.CustomerInCustomerV20s.Add(row);
         await db.SaveChangesAsync();

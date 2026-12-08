@@ -86,6 +86,11 @@ public class MstOa : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_OA.cs:14
     public string? LogLUDTimeUTC { get; set; }                // Mst_OA.cs:15
     public string? LogLUBy { get; set; }                      // Mst_OA.cs:16
+    public string? OaType { get; set; } // Loại tài khoản OA
+    public string? AppId { get; set; } // Mã ứng dụng tích hợp
+    public int FollowerCount { get; set; } = 0; // Số người theo dõi
+    public int ZnsTemplateCount { get; set; } = 0; // Số mẫu ZNS đã duyệt
+    public string? WebhookStatus { get; set; } // Trạng thái Webhook
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
@@ -104,4 +109,10 @@ public class MstManageNotify : IOrgOwned
     public string UserName { get; set; } = "";                // Mst_ManageNotify.cs:12
     public string? LogLUDTimeUTC { get; set; }                // Mst_ManageNotify.cs:13
     public string? LogLUBy { get; set; }                      // Mst_ManageNotify.cs:14
+    public string? UserEmail { get; set; } // Email nhận thông báo
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public string? NotifyChannels { get; set; } // Kênh nhận cảnh báo
+    public bool ReceiveSlaBreach { get; set; } = true; // Cảnh báo vi phạm SLA
+    public bool ReceiveMissedCall { get; set; } = true; // Cảnh báo cuộc gọi nhỡ
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }

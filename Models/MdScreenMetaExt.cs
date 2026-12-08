@@ -97,6 +97,11 @@ public class CtmMapMetaColumnCtmColumn : IOrgOwned
     public string FlagActive { get; set; } = "1";             // TblCtmMap_MetaColumnCtmColumn.FlagActive
     public string? LogLUDTimeUTC { get; set; }                // TblCtmMap_MetaColumnCtmColumn.LogLUDTimeUTC
     public string? LogLUBy { get; set; }                      // TblCtmMap_MetaColumnCtmColumn.LogLUBy
+    public string? ColCaption { get; set; } // Nhãn cột hiển thị
+    public string? ColDataType { get; set; } // Kiểu dữ liệu cột
+    public int OrderIdx { get; set; } = 1; // Thứ tự hiển thị
+    public bool IsRequired { get; set; } = false; // Bắt buộc nhập
+    public string? Remark { get; set; } // Ghi chú ánh xạ
 }
 
 /// <summary>Nhóm hiển thị cột (GroupView). Port 1:1 <c>TblView_GroupView</c>.</summary>
@@ -111,6 +116,11 @@ public class ViewGroupView : IOrgOwned
     public string GroupViewName { get; set; } = "";           // TblView_GroupView.GroupViewName
     public string? Remark { get; set; }                       // TblView_GroupView.Remark
     public string FlagActive { get; set; } = "1";             // TblView_GroupView.FlagActive
+    public string? ScreenCode { get; set; } // Mã màn hình áp dụng
+    public string? LayoutMode { get; set; } // Kiểu bố cục bảng
+    public int DefaultPageSize { get; set; } = 15; // Số dòng mặc định
+    public bool IsDefaultView { get; set; } = true; // Giao diện mặc định
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Cấu hình cột hiển thị (ColumnView). Port 1:1 <c>TblView_ColumnView</c>.</summary>
@@ -125,6 +135,11 @@ public class ViewColumnView : IOrgOwned
     public string ColumnViewName { get; set; } = "";          // TblView_ColumnView.ColumnViewName
     public string? Remark { get; set; }                       // TblView_ColumnView.Remark
     public string FlagActive { get; set; } = "1";             // TblView_ColumnView.FlagActive
+    public string? FieldKey { get; set; } // Trường dữ liệu JSON
+    public string? DataType { get; set; } // Kiểu định dạng
+    public string? Align { get; set; } // Căn lề cột
+    public bool IsSortable { get; set; } = true; // Cho phép sắp xếp
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Gán cột hiển thị vào nhóm hiển thị. Port 1:1 <c>TblView_ColumnInGroup</c>.</summary>
@@ -139,4 +154,9 @@ public class ViewColumnInGroup : IOrgOwned
     public string ColumnViewCode { get; set; } = "";          // TblView_ColumnInGroup.ColumnViewCode
     public string? Remark { get; set; }                       // TblView_ColumnInGroup.Remark
     public string FlagActive { get; set; } = "1";             // TblView_ColumnInGroup.FlagActive
+    public string? ColumnViewName { get; set; } // Tên cột hiển thị
+    public int OrderIdx { get; set; } = 1; // Thứ tự cột
+    public int WidthPx { get; set; } = 140; // Độ rộng mặc định (px)
+    public bool IsPinned { get; set; } = false; // Cố định cột trái
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }

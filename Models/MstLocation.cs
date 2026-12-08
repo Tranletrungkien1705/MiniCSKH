@@ -55,6 +55,11 @@ public class MstDistrict : IOrgOwned
     public string FlagActive { get; set; } = "1";             // TblMst_District.FlagActive
     public string? LogLUDTimeUTC { get; set; }                // TblMst_District.LogLUDTimeUTC
     public string? LogLUBy { get; set; }                      // TblMst_District.LogLUBy
+    public string? ProvinceName { get; set; } // Tên Tỉnh / Thành phố
+    public string? PostalCode { get; set; } // Mã bưu chính
+    public string? RegionCode { get; set; } // Vùng miền CSKH
+    public string? SlaZoneTier { get; set; } // Phân vùng SLA hiện trường
+    public string? ServiceHubCode { get; set; } // Trạm hỗ trợ phụ trách
 
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
 }

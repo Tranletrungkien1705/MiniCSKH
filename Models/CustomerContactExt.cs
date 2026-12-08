@@ -151,6 +151,12 @@ public class CustomerDynamicField : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Const.Main.cs:4152
     public string? LogLUDTimeUTC { get; set; }                // Const.Main.cs:4153
     public string? LogLUBy { get; set; }                      // Const.Main.cs:4154
+    public string? FieldCode { get; set; } // Mã trường động
+    public string? FieldCaption { get; set; } // Tên hiển thị trường
+    public string? FieldDataType { get; set; } // Kiểu dữ liệu
+    public string? FieldGroup { get; set; } // Nhóm thông tin
+    public bool IsRequired { get; set; } = false; // Bắt buộc nhập
+    public int OrderIdx { get; set; } = 1; // Thứ tự sắp xếp
 }
 
 /// <summary>Doanh số &amp; thưởng theo tháng của Khách hàng. Port 1:1 <c>TblCustomer_Sales</c> (Const.Main.cs:4079).</summary>

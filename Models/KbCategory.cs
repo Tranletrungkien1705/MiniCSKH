@@ -67,6 +67,10 @@ public class KbPostCategory : IOrgOwned
     public string? LogLUDTimeUTC { get; set; }                // KB_PostCategory.cs:15
     public string? LogLUBy { get; set; }                      // KB_PostCategory.cs:16
     public string? kbc_CategoryName { get; set; }             // KB_PostCategory.cs:17
+    public string? PostTitle { get; set; } // Tiêu đề bài viết KB
+    public int OrderIdx { get; set; } = 1; // Thứ tự hiển thị
+    public bool IsPrimary { get; set; } = true; // Danh mục chính
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>
@@ -85,4 +89,8 @@ public class KbPostShareType : IOrgOwned
     public string? Remark { get; set; }                       // KB_PostShareType.cs:15
     public string? LogLUDTimeUTC { get; set; }                // KB_PostShareType.cs:16
     public string? LogLUBy { get; set; }                      // KB_PostShareType.cs:17
+    public string? PostTitle { get; set; } // Tiêu đề bài viết
+    public string? VisibilityScope { get; set; } // Phạm vi hiển thị
+    public string? TargetDepartments { get; set; } // Phòng ban áp dụng
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }

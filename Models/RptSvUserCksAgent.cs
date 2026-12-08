@@ -55,6 +55,13 @@ public class RptSvSysAccess : IOrgOwned
 
     public string GroupCode { get; set; } = "";               // TblRptSv_Sys_Access.GroupCode
     public string ObjectCode { get; set; } = "";              // TblRptSv_Sys_Access.ObjectCode
+    public string? GroupName { get; set; } // Tên nhóm quyền báo cáo
+    public string? ObjectName { get; set; } // Tên báo cáo / Chức năng
+    public bool CanView { get; set; } = true; // Quyền xem
+    public bool CanExportExcel { get; set; } = true; // Quyền xuất Excel/PDF
+    public string? DataScope { get; set; } // Phạm vi dữ liệu
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Chứng thư số (CKS) người dùng. Port 1:1 <c>TblSys_UserCKS</c>.</summary>
@@ -102,4 +109,8 @@ public class MstCustomerNntType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // TblMst_CustomerNNTType.FlagActive
     public string? LogLUDTimeUTC { get; set; }                // TblMst_CustomerNNTType.LogLUDTimeUTC
     public string? LogLUBy { get; set; }                      // TblMst_CustomerNNTType.LogLUBy
+    public string? TaxGroupCode { get; set; } // Nhóm đối tượng thuế
+    public bool InvoiceRequired { get; set; } = true; // Bắt buộc xuất HĐĐT
+    public int DefaultPaymentTermDays { get; set; } = 15; // Hạn thanh toán (ngày)
+    public decimal CreditLimitVnd { get; set; } = 0; // Hạn mức công nợ (VNĐ)
 }

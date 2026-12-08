@@ -128,6 +128,12 @@ public class MstAttribute : IOrgOwned
     public string AttributeCode { get; set; } = "";           // TblMst_Attribute.AttributeCode — Mã thuộc tính
     public string AttributeName { get; set; } = "";           // TblMst_Attribute.AttributeName — Tên thuộc tính
     public string FlagActive { get; set; } = "1";             // TblMst_Attribute.FlagActive
+    public string? DataType { get; set; } // Kiểu dữ liệu
+    public string? UnitOfMeasure { get; set; } // Đơn vị đo
+    public bool IsVariantAxis { get; set; } = false; // Trục phân loại biến thể
+    public bool IsWarrantyRelevant { get; set; } = false; // Ảnh hưởng bảo hành
+    public string? Description { get; set; } // Mô tả thuộc tính
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Giá trị thuộc tính gắn với sản phẩm. Port 1:1 <c>TblPrd_Attribute</c>.</summary>
@@ -140,4 +146,10 @@ public class PrdAttribute : IOrgOwned
     public string ProductCode { get; set; } = "";             // Mã sản phẩm / SpecCode liên kết
     public string AttributeCode { get; set; } = "";           // TblPrd_Attribute.AttributeCode
     public string AttributeValue { get; set; } = "";          // TblPrd_Attribute.AttributeValue
+    public string? ProductName { get; set; } // Tên sản phẩm / Gói dịch vụ
+    public string? AttributeName { get; set; } // Tên thuộc tính
+    public string? UnitOfMeasure { get; set; } // Đơn vị
+    public int OrderIdx { get; set; } = 1; // Thứ tự hiển thị
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }

@@ -104,6 +104,7 @@ builder.Services.AddScoped<EtTicketWorkflowEngine>();
 builder.Services.AddScoped<IEtTicketStateMachine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
 builder.Services.AddScoped<ISlaEscalationEngine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
 builder.Services.AddScoped<ISurveyAnalyticsService, SurveyAnalyticsService>();
+builder.Services.AddSingleton<ICskhErrorCodeRegistry, CskhErrorCodeRegistry>();
 builder.Services.AddHostedService<SlaEscalationHostedService>();
 // SSO chung: tin token MiniSSO (OIDC RS256).
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";

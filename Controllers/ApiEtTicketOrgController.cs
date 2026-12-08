@@ -24,7 +24,18 @@ public class ApiEtTicketOrgController(IEtTicketOrgService svc) : ControllerBase
     public async Task<IActionResult> UpsertOrg([FromBody] EtTicketOrgCreateDto? r)
     {
         if (r == null) return BadRequest(new { ok = false, errorCode = EtTicketOrgErr.ET_Ticket_Create_InvalidInput, error = "Body JSON rỗng." });
-        var model = new EtTicketOrg { TicketID = r.TicketID ?? "", SrcOrgID = r.SrcOrgID ?? "", NNTFullName = r.NNTFullName };
+        var model = new EtTicketOrg
+        {
+            TicketID = r.TicketID ?? "",
+            SrcOrgID = r.SrcOrgID ?? "",
+            NNTFullName = r.NNTFullName,
+            TicketName = r.TicketName,
+            OrgRole = r.OrgRole,
+            DepartmentCode = r.DepartmentCode,
+            HandlerAgentCode = r.HandlerAgentCode,
+            CoordStatus = r.CoordStatus,
+            Remark = r.Remark
+        };
         var res = await svc.UpsertTicketOrgAsync(model, r.Lst_ET_TicketOrgFollow, CurrentUser());
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
@@ -96,5 +107,11 @@ public class EtTicketOrgCreateDto
     public string? TicketID { get; set; }
     public string? SrcOrgID { get; set; }
     public string? NNTFullName { get; set; }
+    public string? TicketName { get; set; }
+    public string? OrgRole { get; set; }
+    public string? DepartmentCode { get; set; }
+    public string? HandlerAgentCode { get; set; }
+    public string? CoordStatus { get; set; }
+    public string? Remark { get; set; }
     public List<EtTicketOrgFollow>? Lst_ET_TicketOrgFollow { get; set; }
 }

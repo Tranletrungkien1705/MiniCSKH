@@ -144,6 +144,11 @@ public class RptCpnSurveyTicketResult : IOrgOwned
     public string AgentCode { get; set; } = "";               // Const.Main.cs:5798
     public string AgentName { get; set; } = "";               // Const.Main.cs:5799
     public string? RespondDTime { get; set; }                 // Const.Main.cs:5800
+    public string? CustomerName { get; set; } // Khách hàng
+    public string? TicketID { get; set; } // Mã eTicket
+    public int CsatScore { get; set; } = 5; // Điểm CSAT
+    public int NpsScore { get; set; } = 9; // Điểm NPS
+    public string? SurveyStatus { get; set; } // Trạng thái khảo sát
 }
 
 /// <summary>Bảng tiêu chí tổng hợp eTicket theo kỳ. Port 1:1 <c>TblRpt_CriteriaETicket</c> (Const.Main.cs:5708).</summary>

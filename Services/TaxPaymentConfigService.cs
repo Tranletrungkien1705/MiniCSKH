@@ -26,7 +26,7 @@ public record MstPaymentTermUpdateReq(
 public record InosMstBizFieldUpdateReq(
     string? NetworkID = null,
     string? BizFieldName = null,
-    string? FlagActive = null);
+    string? FlagActive = null, string? IndustryGroup = null, string? DefaultSlaTier = null, int? PriorityWeight = null, string? Description = null);
 
 public record MstSysConfigUpdateReq(
     string? FlagCurrency = null,
@@ -261,7 +261,11 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
             BizFieldName = model.BizFieldName.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            IndustryGroup = model.IndustryGroup?.Trim(),
+            DefaultSlaTier = model.DefaultSlaTier?.Trim(),
+            PriorityWeight = model.PriorityWeight,
+            Description = model.Description?.Trim()
         };
         db.InosMstBizFields.Add(row);
         await db.SaveChangesAsync();
@@ -287,6 +291,10 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.IndustryGroup != null) item.IndustryGroup = req.IndustryGroup.Trim();
+        if (req.DefaultSlaTier != null) item.DefaultSlaTier = req.DefaultSlaTier.Trim();
+        if (req.PriorityWeight.HasValue) item.PriorityWeight = req.PriorityWeight.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật ngành nghề '{code}'.", item);
     }
@@ -319,7 +327,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
         var item = await db.MstSysConfigs.FirstOrDefaultAsync(x => x.NetworkID == nw);
         if (item == null)
         {
-            item = new MstSysConfig { NetworkID = nw };
+            item = new MstSysConfig { NetworkID = nw, DefaultLanguage = model.DefaultLanguage?.Trim(), SlaTimeZone = model.SlaTimeZone?.Trim(), MaxAttachSizeMb = model.MaxAttachSizeMb, AutoCreateTicketFromCall = model.AutoCreateTicketFromCall, AutoSendCsatOnSolved = model.AutoSendCsatOnSolved };
             db.MstSysConfigs.Add(item);
         }
         item.FlagCurrency = model.FlagCurrency == "1" ? "1" : "0";

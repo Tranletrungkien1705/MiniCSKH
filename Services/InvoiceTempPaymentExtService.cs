@@ -7,7 +7,7 @@ namespace MiniCSKH.Services;
 public record OsInvoiceTempDtlUpdateReq(string? NetworkID = null, string? SpecCode = null, string? SpecName = null, string? ProductID = null, string? ProductName = null, string? VATRateCode = null, decimal? VATRate = null, string? UnitCode = null, string? UnitName = null, decimal? UnitPrice = null, decimal? Qty = null, decimal? ValInvoice = null, decimal? ValTax = null, string? InventoryCode = null, decimal? DiscountRate = null, decimal? ValDiscount = null, string? InvoiceDtlStatus = null, string? Remark = null, string? InvoiceDCF1 = null, string? InvoiceDCF2 = null, string? InvoiceDCF3 = null, string? InvoiceDCF4 = null, string? InvoiceDCF5 = null);
 public record InvoiceTempGroupUpdateReq(string? NetworkID = null, string? MST = null, string? VATType = null, string? InvoiceTGroupName = null, string? InvoiceTGroupBody = null, string? FilePathThumbnail = null, string? Spec_Prd_Type = null, string? FlagActive = null);
 public record MstTemplateUpdateReq(string? NetworkID = null, string? SrcOrgID = null, string? CatTplType = null, string? TplCode = null, string? TplName = null, string? TplDesc = null, string? TplAvatar = null, string? FlagESign = null, string? FlagAttachFile = null, string? FlagSignFlowIdx = null, string? FlagActive = null);
-public record MstPaymentMethodUpdateReq(string? NetworkID = null, string? PaymentMethodName = null, string? Remark = null, string? FlagActive = null);
+public record MstPaymentMethodUpdateReq(string? NetworkID = null, string? PaymentMethodName = null, string? Remark = null, string? FlagActive = null, string? PmtMethodType = null, string? IntegrationGateway = null, decimal? FeePercent = null, int? SettlementDays = null, bool? SupportRefund = null);
 public record PmtPaymentOrderUpdateReq(string? NetworkID = null, string? SrcOrgID = null, string? CustomerCodeSysUser = null, string? CustomerCodeUser = null, string? CustomerNameUser = null, string? PmtOrdType = null, string? PmtOrdNoPayGate = null, string? PmtPayGateOSCode = null, string? PmtMethodType = null, string? OrderNoSys = null, string? OrderSysType = null, string? UserCodeOwner = null, decimal? PmtVal = null, string? CurrencyCode = null, decimal? ExchangeRate = null, string? ProcessDTimeUTC = null, string? ProcessBy = null, string? ProcessByCustomerCodeSys = null, string? ProcessByCustomerCode = null, string? ProcessByCustomerName = null, string? ApprDTimeUTC = null, string? ApprBy = null, string? ApprByCustomerCodeSys = null, string? ApprByCustomerCode = null, string? ApprByCustomerName = null, string? CancelDTimeUTC = null, string? CancelBy = null, string? CancelByCustomerCodeSys = null, string? CancelByCustomerCode = null, string? CancelByCustomerName = null, string? PmtStatus = null, string? Remark = null, string? ct_CustomerCode = null, string? ct_CustomerName = null);
 
 public interface IInvoiceTempPaymentExtService
@@ -304,6 +304,11 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.PmtMethodType != null) item.PmtMethodType = req.PmtMethodType.Trim();
+        if (req.IntegrationGateway != null) item.IntegrationGateway = req.IntegrationGateway.Trim();
+        if (req.FeePercent.HasValue) item.FeePercent = req.FeePercent.Value;
+        if (req.SettlementDays.HasValue) item.SettlementDays = req.SettlementDays.Value;
+        if (req.SupportRefund.HasValue) item.SupportRefund = req.SupportRefund.Value;
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Mst_PaymentMethods '{c}'.", item);
     }

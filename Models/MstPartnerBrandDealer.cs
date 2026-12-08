@@ -32,6 +32,11 @@ public class MstPartnerType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_PartnerType.cs:14
     public string? LogLUDTimeUTC { get; set; }                // Mst_PartnerType.cs:15
     public string? LogLUBy { get; set; }                      // Mst_PartnerType.cs:16
+    public string? TierCode { get; set; } // Phân hạng đối tác
+    public string? SlaSupportPriority { get; set; } // Mức ưu tiên SLA
+    public decimal CommissionRatePct { get; set; } = 0; // Tỷ lệ chiết khấu (%)
+    public string? WarrantyScope { get; set; } // Phạm vi bảo hành
+    public string? Description { get; set; } // Mô tả nhóm đối tác
 
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";
 }

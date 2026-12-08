@@ -16,7 +16,7 @@ public record ConfigEmailNotiCallNoRecordUpdateReq(
     string? NetworkID = null,
     string? EmailList = null,
     string? FlagActive = null,
-    string? Remark = null);
+    string? Remark = null, string? CcEmailList = null, int? ThresholdSeconds = null, int? AlertIntervalMinutes = null, string? QueueFilter = null, string? NotifyChannel = null);
 
 public record EtTicketRatedUpdateReq(
     string? SrcOrgID = null,
@@ -162,7 +162,12 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
                 FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
                 Remark = model.Remark?.Trim(),
                 LogLUDTimeUTC = now,
-                LogLUBy = user
+                LogLUBy = user,
+                CcEmailList = model.CcEmailList?.Trim(),
+                ThresholdSeconds = model.ThresholdSeconds,
+                AlertIntervalMinutes = model.AlertIntervalMinutes,
+                QueueFilter = model.QueueFilter?.Trim(),
+                NotifyChannel = model.NotifyChannel?.Trim()
             };
             db.ConfigEmailNotiCallNoRecords.Add(item);
         }
@@ -191,6 +196,11 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
         if (req.Remark != null) item.Remark = req.Remark.Trim();
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.CcEmailList != null) item.CcEmailList = req.CcEmailList.Trim();
+        if (req.ThresholdSeconds.HasValue) item.ThresholdSeconds = req.ThresholdSeconds.Value;
+        if (req.AlertIntervalMinutes.HasValue) item.AlertIntervalMinutes = req.AlertIntervalMinutes.Value;
+        if (req.QueueFilter != null) item.QueueFilter = req.QueueFilter.Trim();
+        if (req.NotifyChannel != null) item.NotifyChannel = req.NotifyChannel.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật cấu hình Email '{org}'.", item);
     }

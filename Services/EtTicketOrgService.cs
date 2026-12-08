@@ -5,7 +5,16 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record EtTicketOrgPage(List<EtTicketOrg> Items, int Total, int Page, int PageSize);
-public record EtTicketOrgBatchReq(string? SrcOrgID = null, string? NNTFullName = null, List<EtTicketOrgFollow>? Lst_ET_TicketOrgFollow = null);
+public record EtTicketOrgBatchReq(
+    string? SrcOrgID = null,
+    string? NNTFullName = null,
+    List<EtTicketOrgFollow>? Lst_ET_TicketOrgFollow = null,
+    string? TicketName = null,
+    string? OrgRole = null,
+    string? DepartmentCode = null,
+    string? HandlerAgentCode = null,
+    string? CoordStatus = null,
+    string? Remark = null);
 
 public interface IEtTicketOrgService
 {
@@ -60,6 +69,12 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
                 TicketID = tid,
                 SrcOrgID = oid,
                 NNTFullName = model.NNTFullName?.Trim(),
+                TicketName = model.TicketName?.Trim(),
+                OrgRole = model.OrgRole?.Trim(),
+                DepartmentCode = model.DepartmentCode?.Trim(),
+                HandlerAgentCode = model.HandlerAgentCode?.Trim(),
+                CoordStatus = model.CoordStatus?.Trim(),
+                Remark = model.Remark?.Trim(),
                 LogLUDTimeUTC = now,
                 LogLUBy = user
             };
@@ -68,6 +83,12 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
         else
         {
             if (!string.IsNullOrWhiteSpace(model.NNTFullName)) item.NNTFullName = model.NNTFullName.Trim();
+            if (!string.IsNullOrWhiteSpace(model.TicketName)) item.TicketName = model.TicketName.Trim();
+            if (!string.IsNullOrWhiteSpace(model.OrgRole)) item.OrgRole = model.OrgRole.Trim();
+            if (!string.IsNullOrWhiteSpace(model.DepartmentCode)) item.DepartmentCode = model.DepartmentCode.Trim();
+            if (!string.IsNullOrWhiteSpace(model.HandlerAgentCode)) item.HandlerAgentCode = model.HandlerAgentCode.Trim();
+            if (!string.IsNullOrWhiteSpace(model.CoordStatus)) item.CoordStatus = model.CoordStatus.Trim();
+            if (!string.IsNullOrWhiteSpace(model.Remark)) item.Remark = model.Remark.Trim();
             item.LogLUDTimeUTC = now;
             item.LogLUBy = user;
         }
@@ -105,6 +126,12 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
 
         var now = NowStr();
         if (req.NNTFullName != null) item.NNTFullName = string.IsNullOrWhiteSpace(req.NNTFullName) ? null : req.NNTFullName.Trim();
+        if (req.TicketName != null) item.TicketName = req.TicketName.Trim();
+        if (req.OrgRole != null) item.OrgRole = req.OrgRole.Trim();
+        if (req.DepartmentCode != null) item.DepartmentCode = req.DepartmentCode.Trim();
+        if (req.HandlerAgentCode != null) item.HandlerAgentCode = req.HandlerAgentCode.Trim();
+        if (req.CoordStatus != null) item.CoordStatus = req.CoordStatus.Trim();
+        if (req.Remark != null) item.Remark = req.Remark.Trim();
         item.LogLUDTimeUTC = now;
         item.LogLUBy = user;
 

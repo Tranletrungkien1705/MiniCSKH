@@ -73,6 +73,11 @@ public class MstChannelType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_ChannelType.cs:13
     public string? LogLUDTimeUTC { get; set; }                // Mst_ChannelType.cs:14
     public string? LogLUBy { get; set; }                      // Mst_ChannelType.cs:15
+    public string? CategoryGroup { get; set; } // Nhóm kênh tương tác
+    public int SlaFirstResponseMin { get; set; } = 15; // SLA phản hồi đầu (phút)
+    public bool SupportsAttachment { get; set; } = true; // Hỗ trợ tệp đính kèm
+    public string? WebhookEndpoint { get; set; } // Endpoint Webhook đồng bộ
+    public string? Description { get; set; } // Mô tả kênh tiếp nhận
 
     [NotMapped]
     public string ActiveText => FlagActive == "1" ? "Hoạt động" : "Ngưng hoạt động";

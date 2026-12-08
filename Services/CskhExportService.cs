@@ -22,11 +22,13 @@ public interface ICskhExportService
     Task<byte[]> ExportCskhXlsxAsync(CancellationToken ct = default);
     Task<byte[]> ExportCskhPdfAsync(CancellationToken ct = default);
     Task<byte[]?> ExportTicketSlipPdfAsync(string id, CancellationToken ct = default);
+    Task<byte[]?> ExportCatalogReportXlsxAsync(string reportId, CancellationToken ct = default);
+    Task<byte[]?> ExportCatalogReportPdfAsync(string reportId, CancellationToken ct = default);
     byte[] ExportTableXlsx(TableExportRequest req);
     byte[] ExportTablePdf(TableExportRequest req);
 }
 
-public sealed class CskhExportService(AppDbContext db) : ICskhExportService
+public sealed partial class CskhExportService(AppDbContext db) : ICskhExportService
 {
     private static readonly XLColor TealBg = XLColor.FromHtml("#0F766E");
     private static readonly XLColor ZebraBg = XLColor.FromHtml("#F8FAFC");
@@ -449,7 +451,10 @@ public sealed class CskhExportService(AppDbContext db) : ICskhExportService
         if (req.Columns is { Count: > 0 }) return req.Columns;
         var first = req.Rows?.FirstOrDefault();
         if (first is null || first.Count == 0) return [new ExportColumnDto("Dữ liệu", "value", 25)];
-        return first.Keys.Select(k => new ExportColumnDto(k, k, 22)).ToList();
+        return first.Keys
+            .Where(k => !k.Contains("Json", StringComparison.OrdinalIgnoreCase) && !string.Equals(k, "orgId", StringComparison.OrdinalIgnoreCase))
+            .Select(k => new ExportColumnDto(k, k, 22))
+            .ToList();
     }
 
     private static object? GetCellValue(Dictionary<string, object?> row, string key)

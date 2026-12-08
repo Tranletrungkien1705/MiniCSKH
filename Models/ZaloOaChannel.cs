@@ -118,4 +118,12 @@ public class MstImagePrivateConfig : IOrgOwned
 
     public string NetworkID { get; set; } = "";               // Mst_ImagePrivateConfig.cs:11
     public string? JsonListImage { get; set; }                // Mst_ImagePrivateConfig.cs:12 — JSON danh sách ảnh
+    public string? StorageProvider { get; set; } // Nhà cung cấp lưu trữ
+    public string? PrivateBucketName { get; set; } // Tên Bucket riêng tư
+    public int MaxFileSizeMb { get; set; } = 10; // Dung lượng tối đa (MB)
+    public string? AllowedExtensions { get; set; } // Định dạng cho phép
+    public bool WatermarkEnabled { get; set; } = true; // Đóng dấu bản quyền
+    public int RetentionDays { get; set; } = 365; // Thời hạn lưu trữ (ngày)
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Ngày cập nhật
 }

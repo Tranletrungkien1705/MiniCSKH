@@ -96,6 +96,13 @@ public class CallCallBizRef : IOrgOwned
     public string BizType { get; set; } = "";                 // Call_CallBizRef.cs:13 — ETICKET / CUSTOMER / TAG
     public string? LogLUDTimeUTC { get; set; }                // Call_CallBizRef.cs:14
     public string? LogLUBy { get; set; }                      // Call_CallBizRef.cs:15
+    public string? CustomerCodeSys { get; set; } // Mã KH hệ thống
+    public string? CustomerName { get; set; } // Tên khách hàng
+    public string? TicketID { get; set; } // Mã eTicket liên kết
+    public string? CampaignCode { get; set; } // Mã chiến dịch
+    public string? CallDirection { get; set; } // Hướng cuộc gọi
+    public string? AgentCode { get; set; } // Chuyên viên xử lý
+    public string? Remark { get; set; } // Ghi chú nghiệp vụ
 }
 
 /// <summary>

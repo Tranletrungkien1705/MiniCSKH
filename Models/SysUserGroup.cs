@@ -118,6 +118,10 @@ public class SysGroup : IOrgOwned
     public string? LogLUDTimeUTC { get; set; }                 // Sys_Group.cs:21
     public string? LogLUBy { get; set; }                       // Sys_Group.cs:23
     public int QtyUser { get; set; }                           // Sys_Group.cs:24 — Số thành viên
+    public string? GroupType { get; set; } // Loại nhóm phân quyền
+    public string? DepartmentCode { get; set; } // Phòng ban chủ quản
+    public string? ScopeLevel { get; set; } // Phạm vi dữ liệu
+    public int PermissionCount { get; set; } = 12; // Số quyền chức năng
 
     public string ActiveText => SysUserGroupConst.ActiveText(FlagActive);
 }

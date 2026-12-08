@@ -55,7 +55,25 @@ public class ApiSysAccessController(ISysAccessService svc) : ControllerBase
     public async Task<IActionResult> ListAccess([FromQuery] string? groupCode, [FromQuery] string? objectCode)
     {
         var items = await svc.ListAccessAsync(groupCode, objectCode);
-        return Ok(new { items = items.Select(x => new { x.Id, x.GroupCode, x.ObjectCode, x.LogLUDTimeUTC, x.LogLUBy }), total = items.Count });
+        return Ok(new
+        {
+            items = items.Select(x => new
+            {
+                x.Id,
+                x.GroupCode,
+                x.ObjectCode,
+                x.GroupName,
+                x.ObjectName,
+                x.ModuleCode,
+                x.CanView,
+                x.CanCreate,
+                x.CanUpdate,
+                x.CanExport,
+                x.LogLUDTimeUTC,
+                x.LogLUBy
+            }),
+            total = items.Count
+        });
     }
 
     [HttpPost]

@@ -7,7 +7,7 @@ namespace MiniCSKH.Services;
 public record MstSpecType1UpdateReq(string? SrcOrgID = null, string? NetworkID = null, string? SpecType1Name = null, string? Remark = null, string? FlagActive = null);
 public record MstSpecType2UpdateReq(string? SrcOrgID = null, string? NetworkID = null, string? SpecType2Name = null, string? Remark = null, string? FlagActive = null);
 public record MstProductGroupUpdateReq(string? SrcOrgID = null, string? NetworkID = null, string? ProductGrpCodeParent = null, string? ProductGrpBUCode = null, string? ProductGrpBUPattern = null, string? ProductGrpName = null, int? ProductGrpLevel = null, string? FlagActive = null);
-public record MstAttributeUpdateReq(string? NetworkID = null, string? AttributeName = null, string? FlagActive = null);
+public record MstAttributeUpdateReq(string? NetworkID = null, string? AttributeName = null, string? FlagActive = null, string? DataType = null, string? UnitOfMeasure = null, bool? IsVariantAxis = null, bool? IsWarrantyRelevant = null, string? Description = null, string? LogLUDTimeUTC = null);
 
 public interface IPrdSpecMediaCatalogService
 {
@@ -316,6 +316,12 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
         if (req.NetworkID != null) item.NetworkID = req.NetworkID.Trim();
         if (req.AttributeName != null) item.AttributeName = req.AttributeName.Trim();
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
+                if (req.DataType != null) item.DataType = req.DataType.Trim();
+        if (req.UnitOfMeasure != null) item.UnitOfMeasure = req.UnitOfMeasure.Trim();
+        if (req.IsVariantAxis.HasValue) item.IsVariantAxis = req.IsVariantAxis.Value;
+        if (req.IsWarrantyRelevant.HasValue) item.IsWarrantyRelevant = req.IsWarrantyRelevant.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
+        if (req.LogLUDTimeUTC != null) item.LogLUDTimeUTC = req.LogLUDTimeUTC.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Mst_Attribute '{code}'.", item);
     }

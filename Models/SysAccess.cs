@@ -65,4 +65,11 @@ public class SysAccess : IOrgOwned
     public string ObjectCode { get; set; } = "";                // TblSys_Access.ObjectCode
     public string? LogLUDTimeUTC { get; set; }
     public string? LogLUBy { get; set; }
+    public string? GroupName { get; set; } // Tên nhóm người dùng
+    public string? ObjectName { get; set; } // Tên chức năng / Màn hình
+    public string? ModuleCode { get; set; } // Mã phân hệ
+    public bool CanView { get; set; } = true; // Quyền xem
+    public bool CanCreate { get; set; } = true; // Quyền thêm mới
+    public bool CanUpdate { get; set; } = true; // Quyền cập nhật
+    public bool CanExport { get; set; } = true; // Quyền xuất Excel/PDF
 }

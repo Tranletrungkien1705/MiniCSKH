@@ -4,7 +4,7 @@ using MiniCSKH.Models;
 
 namespace MiniCSKH.Services;
 
-public record MstCustomerDefaultTiketUpdateReq(string? CustomerCodeSys = null, string? Remark = null);
+public record MstCustomerDefaultTiketUpdateReq(string? CustomerCodeSys = null, string? Remark = null, string? CustomerName = null, string? DefaultTicketType = null, string? DefaultPriority = null, string? DepartmentCode = null, string? AgentCode = null, string? ChannelCode = null, string? FlagActive = null, string? LogLUDTimeUTC = null);
 
 public interface ICustomerExtService
 {
@@ -57,7 +57,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
         var item = await db.MstCustomerDefaultTikets.FirstOrDefaultAsync(x => x.SrcOrgID == orgId);
         if (item == null)
         {
-            item = new MstCustomerDefaultTiket { SrcOrgID = orgId, CustomerCodeSys = model.CustomerCodeSys.Trim(), Remark = model.Remark?.Trim() };
+            item = new MstCustomerDefaultTiket { SrcOrgID = orgId, CustomerCodeSys = model.CustomerCodeSys.Trim(), Remark = model.Remark?.Trim(), CustomerName = model.CustomerName?.Trim(), DefaultTicketType = model.DefaultTicketType?.Trim(), DefaultPriority = model.DefaultPriority?.Trim(), DepartmentCode = model.DepartmentCode?.Trim(), AgentCode = model.AgentCode?.Trim(), ChannelCode = model.ChannelCode?.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = model.LogLUDTimeUTC?.Trim() };
             db.MstCustomerDefaultTikets.Add(item);
         }
         else
@@ -85,6 +85,14 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
             item.CustomerCodeSys = req.CustomerCodeSys.Trim();
         }
         if (req.Remark != null) item.Remark = req.Remark.Trim();
+                if (req.CustomerName != null) item.CustomerName = req.CustomerName.Trim();
+        if (req.DefaultTicketType != null) item.DefaultTicketType = req.DefaultTicketType.Trim();
+        if (req.DefaultPriority != null) item.DefaultPriority = req.DefaultPriority.Trim();
+        if (req.DepartmentCode != null) item.DepartmentCode = req.DepartmentCode.Trim();
+        if (req.AgentCode != null) item.AgentCode = req.AgentCode.Trim();
+        if (req.ChannelCode != null) item.ChannelCode = req.ChannelCode.Trim();
+        if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim();
+        if (req.LogLUDTimeUTC != null) item.LogLUDTimeUTC = req.LogLUDTimeUTC.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật KH mặc định '{orgId}'.", item);
     }
@@ -127,7 +135,12 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
             NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CustomerName = model.CustomerName?.Trim(),
+            UserNameMng = model.UserNameMng?.Trim(),
+            DepartmentCode = model.DepartmentCode?.Trim(),
+            AssignmentRole = model.AssignmentRole?.Trim(),
+            Remark = model.Remark?.Trim()
         };
         db.MstCustomerUserManagers.Add(row);
         await db.SaveChangesAsync();
@@ -168,7 +181,12 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
             NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            UserName = model.UserName?.Trim(),
+            CustomerName = model.CustomerName?.Trim(),
+            DepartmentCode = model.DepartmentCode?.Trim(),
+            OwnerRole = model.OwnerRole?.Trim(),
+            ShareScope = model.ShareScope?.Trim()
         };
         db.UserOwnerCustomers.Add(row);
         await db.SaveChangesAsync();
@@ -209,7 +227,12 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
             NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            UserName = model.UserName?.Trim(),
+            CustomerName = model.CustomerName?.Trim(),
+            DepartmentCode = model.DepartmentCode?.Trim(),
+            OwnerRole = model.OwnerRole?.Trim(),
+            EffectiveFromUTC = model.EffectiveFromUTC?.Trim()
         };
         db.UserOwnerCustomerV20s.Add(row);
         await db.SaveChangesAsync();

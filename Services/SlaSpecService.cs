@@ -64,7 +64,13 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
             CustomerGrpCode = g,
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CustomerGrpName = model.CustomerGrpName?.Trim(),
+            SLALevel = model.SLALevel?.Trim(),
+            FirstResponseMin = model.FirstResponseMin,
+            ResolutionMin = model.ResolutionMin,
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
+            Remark = model.Remark?.Trim()
         };
         db.MstSlaCustomerGroupCns.Add(row);
         await db.SaveChangesAsync();
@@ -102,7 +108,13 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
             TicketCustomType = t,
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            TicketCustomTypeName = model.TicketCustomTypeName?.Trim(),
+            SLALevel = model.SLALevel?.Trim(),
+            FirstResponseMin = model.FirstResponseMin,
+            ResolutionMin = model.ResolutionMin,
+            BusinessHourMode = model.BusinessHourMode?.Trim(),
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim()
         };
         db.MstSlaTicketCustomTypes.Add(row);
         await db.SaveChangesAsync();

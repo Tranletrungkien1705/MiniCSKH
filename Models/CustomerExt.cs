@@ -38,6 +38,14 @@ public class MstCustomerDefaultTiket : IOrgOwned
     public string SrcOrgID { get; set; } = "";                // Mst_CustomerDefaultTiket.cs:11 (OrgID -> SrcOrgID)
     public string CustomerCodeSys { get; set; } = "";         // Mst_CustomerDefaultTiket.cs:12 — Mã KH hệ thống mặc định
     public string? Remark { get; set; }                       // Mst_CustomerDefaultTiket.cs:13 — Ghi chú
+    public string? CustomerName { get; set; } // Tên khách hàng mặc định
+    public string? DefaultTicketType { get; set; } // Loại phiếu mặc định
+    public string? DefaultPriority { get; set; } // Mức ưu tiên mặc định
+    public string? DepartmentCode { get; set; } // Phòng ban tiếp nhận
+    public string? AgentCode { get; set; } // Chuyên viên mặc định
+    public string? ChannelCode { get; set; } // Kênh tiếp nhận
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>
@@ -56,6 +64,11 @@ public class MstCustomerUserManager : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_CustomerUserManager.cs:15
     public string? LogLUDTimeUTC { get; set; }                // Mst_CustomerUserManager.cs:16
     public string? LogLUBy { get; set; }                      // Mst_CustomerUserManager.cs:17
+    public string? CustomerName { get; set; } // Tên khách hàng
+    public string? UserNameMng { get; set; } // Tên chuyên viên phụ trách
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public string? AssignmentRole { get; set; } // Vai trò chăm sóc
+    public string? Remark { get; set; } // Ghi chú phân công
 }
 
 /// <summary>
@@ -74,6 +87,11 @@ public class UserOwnerCustomer : IOrgOwned
     public string FlagActive { get; set; } = "1";             // UserOwner_Customer.cs:15
     public string? LogLUDTimeUTC { get; set; }                // UserOwner_Customer.cs:16
     public string? LogLUBy { get; set; }                      // UserOwner_Customer.cs:17
+    public string? UserName { get; set; } // Tên nhân viên sở hữu
+    public string? CustomerName { get; set; } // Tên khách hàng
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public string? OwnerRole { get; set; } // Vai trò sở hữu
+    public string? ShareScope { get; set; } // Phạm vi chia sẻ
 }
 
 /// <summary>
@@ -92,6 +110,11 @@ public class UserOwnerCustomerV20 : IOrgOwned
     public string FlagActive { get; set; } = "1";             // UserOwner_CustomerV20.cs:15
     public string? LogLUDTimeUTC { get; set; }                // UserOwner_CustomerV20.cs:16
     public string? LogLUBy { get; set; }                      // UserOwner_CustomerV20.cs:17
+    public string? UserName { get; set; } // Tên chuyên viên V20
+    public string? CustomerName { get; set; } // Tên khách hàng 360°
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public string? OwnerRole { get; set; } // Vai trò phụ trách
+    public string? EffectiveFromUTC { get; set; } // Hiệu lực từ ngày
 }
 
 /// <summary>

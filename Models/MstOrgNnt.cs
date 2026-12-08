@@ -112,4 +112,9 @@ public class MstNntType : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Mst_NNTType.cs:15
     public string? LogLUDTimeUTC { get; set; }                // Mst_NNTType.cs:17
     public string? LogLUBy { get; set; }                      // Mst_NNTType.cs:19
+    public string? TaxScaleTier { get; set; } // Quy mô đơn vị
+    public bool RequireTaxCode { get; set; } = true; // Bắt buộc Mã số thuế
+    public bool SupportMultiBranch { get; set; } = false; // Hỗ trợ đa chi nhánh
+    public string? DefaultSlaLevel { get; set; } // Hạng SLA mặc định
+    public string? Description { get; set; } // Mô tả loại tổ chức
 }

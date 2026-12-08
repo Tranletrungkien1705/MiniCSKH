@@ -161,4 +161,9 @@ public class SeqMsgId : IOrgOwned
     public long CurrentSeq { get; set; }                      // Giá trị hiện tại
     public string? LastMsgId { get; set; }                    // Mã MsgID gần nhất
     public string? LogLUDTimeUTC { get; set; }
+    public string? ChannelCode { get; set; } // Kênh tin nhắn
+    public string? OaId { get; set; } // Mã tài khoản OA/Page
+    public int DailyCount { get; set; } = 0; // Số tin trong ngày
+    public int RetryQueueSize { get; set; } = 0; // Hàng đợi gửi lại
+    public string? Status { get; set; } // Trạng thái luồng
 }

@@ -5,8 +5,8 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record EtDynamicColBatchReq(string TicketID, List<EtDynamicColumn>? Lst_ET_DynamicColumns = null);
-public record EtMetaDataTypeUpdateReq(string? ColDataTypeDesc = null, string? SqlDataType = null, string? FlagActive = null, string? NetworkID = null);
-public record EtMetaOperatorTypeUpdateReq(string? ColOperatorTypeDesc = null, string? SqlOperatorType = null, string? FlagActive = null, string? NetworkID = null);
+public record EtMetaDataTypeUpdateReq(string? ColDataTypeDesc = null, string? SqlDataType = null, string? FlagActive = null, string? NetworkID = null, string? DisplayFormat = null, int? MaxLength = null, bool? SupportsFilter = null, string? SampleValue = null);
+public record EtMetaOperatorTypeUpdateReq(string? ColOperatorTypeDesc = null, string? SqlOperatorType = null, string? FlagActive = null, string? NetworkID = null, string? Symbol = null, string? AppliesToTypes = null, bool? RequiresSecondValue = null, string? ExampleExpr = null);
 
 public interface IEtMetaColumnService
 {
@@ -52,7 +52,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
         var item = await db.EtDynamicColumns.FirstOrDefaultAsync(x => x.TicketID == tid && x.TicketColCfgCodeSys == cid);
         if (item == null)
         {
-            item = new EtDynamicColumn { TicketID = tid, TicketColCfgCodeSys = cid, ColValue = model.ColValue?.Trim(), LogLUDTimeUTC = now, LogLUBy = user };
+            item = new EtDynamicColumn { TicketID = tid, TicketColCfgCodeSys = cid, ColValue = model.ColValue?.Trim(), LogLUDTimeUTC = now, LogLUBy = user, ColCode = model.ColCode?.Trim(), ColCaption = model.ColCaption?.Trim(), ColDataType = model.ColDataType?.Trim(), CustomerName = model.CustomerName?.Trim(), TicketStatus = model.TicketStatus?.Trim() };
             db.EtDynamicColumns.Add(item);
         }
         else
@@ -128,7 +128,11 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
             SqlDataType = string.IsNullOrWhiteSpace(model.SqlDataType) ? "nvarchar(250)" : model.SqlDataType.Trim(),
             FlagActive = model.FlagActive == "0" ? "0" : "1",
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            DisplayFormat = model.DisplayFormat?.Trim(),
+            MaxLength = model.MaxLength,
+            SupportsFilter = model.SupportsFilter,
+            SampleValue = model.SampleValue?.Trim()
         };
         db.EtMetaColumnDataTypes.Add(row);
         await db.SaveChangesAsync();
@@ -154,6 +158,10 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.DisplayFormat != null) item.DisplayFormat = req.DisplayFormat.Trim();
+        if (req.MaxLength.HasValue) item.MaxLength = req.MaxLength.Value;
+        if (req.SupportsFilter.HasValue) item.SupportsFilter = req.SupportsFilter.Value;
+        if (req.SampleValue != null) item.SampleValue = req.SampleValue.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật kiểu dữ liệu '{code}'.", item);
     }
@@ -195,7 +203,11 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
             SqlOperatorType = string.IsNullOrWhiteSpace(model.SqlOperatorType) ? "=" : model.SqlOperatorType.Trim(),
             FlagActive = model.FlagActive == "0" ? "0" : "1",
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            Symbol = model.Symbol?.Trim(),
+            AppliesToTypes = model.AppliesToTypes?.Trim(),
+            RequiresSecondValue = model.RequiresSecondValue,
+            ExampleExpr = model.ExampleExpr?.Trim()
         };
         db.EtMetaColumnOperatorTypes.Add(row);
         await db.SaveChangesAsync();
@@ -219,6 +231,10 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
         if (req.FlagActive != null) item.FlagActive = req.FlagActive.Trim() == "1" ? "1" : "0";
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.Symbol != null) item.Symbol = req.Symbol.Trim();
+        if (req.AppliesToTypes != null) item.AppliesToTypes = req.AppliesToTypes.Trim();
+        if (req.RequiresSecondValue.HasValue) item.RequiresSecondValue = req.RequiresSecondValue.Value;
+        if (req.ExampleExpr != null) item.ExampleExpr = req.ExampleExpr.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật toán tử '{code}'.", item);
     }
@@ -250,7 +266,13 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
             TicketColCfgCodeSys = model.TicketColCfgCodeSys.Trim(),
             Key = model.Key.Trim(),
             Value = model.Value.Trim(),
-            OrderIdx = model.OrderIdx
+            OrderIdx = model.OrderIdx,
+            ColCode = model.ColCode?.Trim(),
+            ColorHex = model.ColorHex?.Trim(),
+            IsDefault = model.IsDefault,
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
+            LogLUDTimeUTC = model.LogLUDTimeUTC?.Trim(),
+            LogLUBy = model.LogLUBy?.Trim()
         };
         db.EtOptionValues.Add(row);
         await db.SaveChangesAsync();

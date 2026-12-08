@@ -8,7 +8,7 @@ namespace MiniCSKH.Data;
 /// Bộ khởi tạo dữ liệu mẫu và nâng cấp schema tự động cho MiniCSKH (SQLite và Neon Postgres).
 /// Đảm bảo idempotent tuyệt đối: chạy lặp lại nhiều lần không sinh trùng bản ghi.
 /// </summary>
-public static class Seeder
+public static partial class Seeder
 {
     /// <summary>
     /// Khởi tạo schema (SQLite/Postgres) và nạp dữ liệu nền tảng SkyCS.
@@ -3123,6 +3123,7 @@ public static class Seeder
         }
 
         await db.SaveChangesAsync();
+        await SeedEnrichedCatalogsAndReportsAsync(db);
     }
 
     /// <summary>DB Postgres cloud cũ: tạo Orgs + thêm cột OrgId nếu thiếu, backfill về org mặc định. Idempotent.</summary>
@@ -3551,7 +3552,26 @@ public static class Seeder
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
-        foreach (var s in sql)
-            try { await db.Database.ExecuteSqlRawAsync(s); } catch { }
+        var conn = db.Database.GetDbConnection();
+        var needClose = conn.State != System.Data.ConnectionState.Open;
+        if (needClose) await conn.OpenAsync();
+        try
+        {
+            foreach (var s in sql)
+            {
+                try
+                {
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = s;
+                    await cmd.ExecuteNonQueryAsync();
+                }
+                catch { }
+            }
+        }
+        finally
+        {
+            if (needClose) await conn.CloseAsync();
+        }
+        await MigratePostgresEnrichedColumnsAsync(db);
     }
 }

@@ -85,6 +85,12 @@ public class MstCustomerInArea : IOrgOwned
     public string? NetworkID { get; set; }                    // Mst_CustomerInArea.cs:14
     public string? LogLUDTimeUTC { get; set; }                // Mst_CustomerInArea.cs:15
     public string? LogLUBy { get; set; }                      // Mst_CustomerInArea.cs:16
+    public string? CustomerName { get; set; } // Tên khách hàng
+    public string? AreaName { get; set; } // Tên khu vực / Vùng
+    public string? ProvinceCode { get; set; } // Mã Tỉnh/TP
+    public string? AssignedBranchCode { get; set; } // Chi nhánh phụ trách
+    public string? ServiceTier { get; set; } // Phân hạng phục vụ
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>

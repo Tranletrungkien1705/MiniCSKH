@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, exportRowsToCsv } from '../api'
+import { api, exportRowsToCsv, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 
@@ -59,17 +59,36 @@ export default function GenericModulePage() {
 
   if (!mod) return <div className="card">Không tìm thấy phân hệ.</div>
 
-  // Hiển thị đầy đủ toàn bộ cột nghiệp vụ thật (không cắt .slice(0, 8))
+  const fieldMetaMap = useMemo(() => {
+    const map = {}
+    ;(mod.fields || []).forEach(f => {
+      if (f?.name) map[f.name.toLowerCase()] = f
+    })
+    return map
+  }, [mod])
+
+  // Hiển thị đầy đủ toàn bộ cột nghiệp vụ thật (loại bỏ các blob JSON thô khỏi bảng/xuất)
   const cols = useMemo(() => {
+    const isHiddenCol = (k) => {
+      const kl = k.toLowerCase()
+      return ['orgid', 'id'].includes(kl) || kl.includes('json')
+    }
     if (rows.length > 0) {
-      return Object.keys(rows[0]).filter(k => {
+      const rowKeys = Object.keys(rows[0]).filter(k => {
         const v = rows[0][k]
         if (v !== null && typeof v === 'object') return false
-        return !['orgId', 'id'].includes(k)
+        return !isHiddenCol(k)
       })
+      const preferredOrder = (mod.fields || [])
+        .map(f => rowKeys.find(rk => rk.toLowerCase() === f.name.toLowerCase()))
+        .filter(Boolean)
+      const rest = rowKeys.filter(rk => !preferredOrder.includes(rk))
+      return [...preferredOrder, ...rest]
     }
-    return (mod.fields || []).map(f => f.name)
+    return (mod.fields || []).map(f => f.name).filter(k => !isHiddenCol(k))
   }, [rows, mod])
+
+  const colLabel = (c) => fieldMetaMap[c.toLowerCase()]?.label || c
 
   const getRowKey = (row) => {
     const val = getPropCI(row, mod.keyParam)
@@ -97,7 +116,7 @@ export default function GenericModulePage() {
     } catch (e) { flash(false, e.message) }
   }
 
-  const exportColumns = cols.map(c => ({ header: c, key: c, width: 20 }))
+  const exportColumns = cols.map(c => ({ header: colLabel(c), key: c, width: 20 }))
 
   return (
     <div className="card">
@@ -181,7 +200,7 @@ export default function GenericModulePage() {
         <table>
           <thead>
             <tr>
-              {cols.map(c => <th key={c}>{c}</th>)}
+              {cols.map(c => <th key={c}>{colLabel(c)}</th>)}
               {(mod.canEdit || mod.canDelete) && <th>Thao tác</th>}
             </tr>
           </thead>
@@ -192,10 +211,15 @@ export default function GenericModulePage() {
               <tr key={getRowKey(row) + '_' + idx} {...clickableRowProps(() => setDetailRow(row), `Xem chi tiết ${getRowKey(row)}`)}>
                 {cols.map(c => {
                   const val = row[c]
-                  if (c.toLowerCase().includes('status') || c.toLowerCase() === 'flagactive') {
+                  const cl = c.toLowerCase()
+                  const meta = fieldMetaMap[cl]
+                  if (cl.includes('status') || cl === 'flagactive' || cl.startsWith('flag') || cl.startsWith('is')) {
                     return <td key={c}><StatusBadge value={val} /></td>
                   }
-                  return <td key={c} className={c.toLowerCase().endsWith('code') || c.toLowerCase().endsWith('id') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
+                  if (meta?.type === 'number' && typeof val === 'number') {
+                    return <td key={c} className="right tnum">{fmtNum(val)}</td>
+                  }
+                  return <td key={c} className={cl.endsWith('code') || cl.endsWith('id') ? 'mono' : ''}>{val === null || val === undefined || val === '' ? '—' : String(val)}</td>
                 })}
                 {(mod.canEdit || mod.canDelete) && (
                   <td>
@@ -241,12 +265,22 @@ export default function GenericModulePage() {
           <div className="dl">
             {Object.entries(detailRow)
               .filter(([, v]) => v === null || typeof v !== 'object')
-              .map(([k, v]) => (
-                <div className="dl-item" key={k}>
-                  <span className="k">{k}</span>
-                  <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
-                </div>
-              ))}
+              .map(([k, v]) => {
+                const raw = v === null || v === undefined || v === '' ? '—' : String(v)
+                const isJson = typeof v === 'string' && (v.trim().startsWith('{') || v.trim().startsWith('['))
+                let formatted = raw
+                if (isJson) {
+                  try { formatted = JSON.stringify(JSON.parse(v), null, 2) } catch { /* keep raw */ }
+                }
+                return (
+                  <div className="dl-item" key={k} style={isJson ? { gridColumn: '1 / -1' } : undefined}>
+                    <span className="k">{colLabel(k)}</span>
+                    {isJson
+                      ? <pre className="mono" style={{ margin: '4px 0 0', fontSize: 11.5, background: '#f8fafc', padding: 10, borderRadius: 6, overflowX: 'auto', maxHeight: 220 }}>{formatted}</pre>
+                      : <span className="v">{raw}</span>}
+                  </div>
+                )
+              })}
           </div>
         </Modal>
       )}

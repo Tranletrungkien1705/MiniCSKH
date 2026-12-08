@@ -14,7 +14,7 @@ public record MstSubmissionFormMessageUpdateReq(
     string? EmailTo = null,
     List<MstSubmissionFormZns>? Lst_Mst_SubmissionFormZNS = null);
 
-public record MstOaUpdateReq(string? OAName = null, string? OAAvatar = null, string? FlagActive = null);
+public record MstOaUpdateReq(string? OAName = null, string? OAAvatar = null, string? FlagActive = null, string? OaType = null, string? AppId = null, int? FollowerCount = null, int? ZnsTemplateCount = null, string? WebhookStatus = null);
 
 public interface ISubmissionOaNotifyService
 {
@@ -235,7 +235,12 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
             OAAvatar = model.OAAvatar?.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            OaType = model.OaType?.Trim(),
+            AppId = model.AppId?.Trim(),
+            FollowerCount = model.FollowerCount,
+            ZnsTemplateCount = model.ZnsTemplateCount,
+            WebhookStatus = model.WebhookStatus?.Trim()
         };
         db.MstOas.Add(row);
         await db.SaveChangesAsync();
@@ -259,6 +264,11 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.OaType != null) item.OaType = req.OaType.Trim();
+        if (req.AppId != null) item.AppId = req.AppId.Trim();
+        if (req.FollowerCount.HasValue) item.FollowerCount = req.FollowerCount.Value;
+        if (req.ZnsTemplateCount.HasValue) item.ZnsTemplateCount = req.ZnsTemplateCount.Value;
+        if (req.WebhookStatus != null) item.WebhookStatus = req.WebhookStatus.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật OA '{id}'.", item);
     }
@@ -294,7 +304,13 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
             UserCode = u,
             UserName = model.UserName.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            UserEmail = model.UserEmail?.Trim(),
+            DepartmentCode = model.DepartmentCode?.Trim(),
+            NotifyChannels = model.NotifyChannels?.Trim(),
+            ReceiveSlaBreach = model.ReceiveSlaBreach,
+            ReceiveMissedCall = model.ReceiveMissedCall,
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim()
         };
         db.MstManageNotifies.Add(row);
         await db.SaveChangesAsync();

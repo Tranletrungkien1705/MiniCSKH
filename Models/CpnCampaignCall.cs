@@ -31,6 +31,12 @@ public class CpnCampaignAgent : IOrgOwned
     public string? AgentName { get; set; }                    // Cpn_CampaignAgent.cs:17
     public string? LogLUDTimeUTC { get; set; }                // Cpn_CampaignAgent.cs:14
     public string? LogLUBy { get; set; }                      // Cpn_CampaignAgent.cs:15
+    public string? ExtensionNo { get; set; } // Số máy nhánh VoIP
+    public string? QueueCode { get; set; } // Hàng đợi tổng đài
+    public string? DepartmentCode { get; set; } // Mã phòng ban
+    public int AssignedQuota { get; set; } = 50; // Chỉ tiêu khách hàng
+    public int CompletedCount { get; set; } = 0; // Số khách đã gọi xong
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>

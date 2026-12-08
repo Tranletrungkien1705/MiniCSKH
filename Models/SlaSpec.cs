@@ -44,6 +44,12 @@ public class MstSlaCustomerGroupCn : IOrgOwned
     public string? SrcOrgID { get; set; }                     // Mst_SLACustomerGroupCN.cs:13 (OrgID -> SrcOrgID)
     public string? LogLUDTimeUTC { get; set; }                // Mst_SLACustomerGroupCN.cs:14
     public string? LogLUBy { get; set; }                      // Mst_SLACustomerGroupCN.cs:15
+    public string? CustomerGrpName { get; set; } // Tên nhóm khách hàng
+    public string? SLALevel { get; set; } // Hạng cam kết SLA
+    public int FirstResponseMin { get; set; } = 30; // Phản hồi đầu (phút)
+    public int ResolutionMin { get; set; } = 240; // Giải quyết tối đa (phút)
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
+    public string? Remark { get; set; } // Ghi chú chính sách
 }
 
 /// <summary>
@@ -60,6 +66,12 @@ public class MstSlaTicketCustomType : IOrgOwned
     public string TicketCustomType { get; set; } = "";        // Mst_SLATicketCustomType.cs:13
     public string? LogLUDTimeUTC { get; set; }                // Mst_SLATicketCustomType.cs:14
     public string? LogLUBy { get; set; }                      // Mst_SLATicketCustomType.cs:15
+    public string? TicketCustomTypeName { get; set; } // Tên phân loại phiếu
+    public string? SLALevel { get; set; } // Hạng SLA áp dụng
+    public int FirstResponseMin { get; set; } = 30; // Phản hồi đầu (phút)
+    public int ResolutionMin { get; set; } = 240; // Giải quyết tối đa (phút)
+    public string? BusinessHourMode { get; set; } // Lịch làm việc tính SLA
+    public string FlagActive { get; set; } = "1"; // Trạng thái hoạt động
 }
 
 /// <summary>

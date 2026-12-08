@@ -13,8 +13,8 @@ public record MstCurrencyExUpdateReq(
     string? UpdatedTime = null,
     string? Remark = null);
 
-public record MstFundUpdateReq(string? OrganCode = null, string? FundName = null, string? FlagActive = null);
-public record MstGovIdTypeUpdateReq(string? GovIDTypeName = null, string? Remark = null, string? FlagActive = null);
+public record MstFundUpdateReq(string? OrganCode = null, string? FundName = null, string? FlagActive = null, string? OrganName = null, string? CurrencyCode = null, string? BankName = null, string? BankAccountNo = null, decimal? DailyQuotaVnd = null);
+public record MstGovIdTypeUpdateReq(string? GovIDTypeName = null, string? Remark = null, string? FlagActive = null, string? CountryCode = null, int? MinLength = null, int? MaxLength = null, string? RegexPattern = null);
 
 public interface IFinanceGovCatalogService
 {
@@ -132,7 +132,12 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
             FundName = model.FundName.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            OrganName = model.OrganName?.Trim(),
+            CurrencyCode = model.CurrencyCode?.Trim(),
+            BankName = model.BankName?.Trim(),
+            BankAccountNo = model.BankAccountNo?.Trim(),
+            DailyQuotaVnd = model.DailyQuotaVnd
         };
         db.MstFunds.Add(row);
         await db.SaveChangesAsync();
@@ -156,6 +161,11 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.OrganName != null) item.OrganName = req.OrganName.Trim();
+        if (req.CurrencyCode != null) item.CurrencyCode = req.CurrencyCode.Trim();
+        if (req.BankName != null) item.BankName = req.BankName.Trim();
+        if (req.BankAccountNo != null) item.BankAccountNo = req.BankAccountNo.Trim();
+        if (req.DailyQuotaVnd.HasValue) item.DailyQuotaVnd = req.DailyQuotaVnd.Value;
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật quỹ '{c}'.", item);
     }
@@ -195,7 +205,11 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
             Remark = model.Remark?.Trim(),
             FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CountryCode = model.CountryCode?.Trim(),
+            MinLength = model.MinLength,
+            MaxLength = model.MaxLength,
+            RegexPattern = model.RegexPattern?.Trim()
         };
         db.MstGovIdTypes.Add(row);
         await db.SaveChangesAsync();
@@ -219,6 +233,10 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.CountryCode != null) item.CountryCode = req.CountryCode.Trim();
+        if (req.MinLength.HasValue) item.MinLength = req.MinLength.Value;
+        if (req.MaxLength.HasValue) item.MaxLength = req.MaxLength.Value;
+        if (req.RegexPattern != null) item.RegexPattern = req.RegexPattern.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật loại giấy tờ '{g}'.", item);
     }

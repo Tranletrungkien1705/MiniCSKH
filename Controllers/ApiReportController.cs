@@ -9,8 +9,11 @@ namespace MiniCSKH.Controllers;
 [ApiController]
 [Route("api/v1/reports")]
 [Produces("application/json")]
-public class ApiReportController(IReportService svc, ISurveyAnalyticsService biSvc) : ControllerBase
+public class ApiReportController(IReportService svc, ISurveyAnalyticsService biSvc, ICskhExportService exportSvc) : ControllerBase
 {
+    private const string XlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private const string PdfMime = "application/pdf";
+
     [HttpGet("kpi-sla")]
     public async Task<IActionResult> KpiSla([FromQuery] ReportFilter filter)
         => Ok(await svc.GetKpiSlaReportAsync(filter));
@@ -18,6 +21,22 @@ public class ApiReportController(IReportService svc, ISurveyAnalyticsService biS
     [HttpGet("bi-overview")]
     public async Task<IActionResult> BiOverview([FromQuery] ReportFilter filter, CancellationToken ct)
         => Ok(await biSvc.GetLiveBiOverviewAsync(filter, ct));
+
+    [HttpGet("catalog/{reportId}/export.xlsx")]
+    public async Task<IActionResult> ExportCatalogXlsx(string reportId, CancellationToken ct)
+    {
+        var bytes = await exportSvc.ExportCatalogReportXlsxAsync(reportId, ct);
+        if (bytes == null) return NotFound(new { ok = false, error = $"Không tìm thấy báo cáo '{reportId}'." });
+        return File(bytes, XlsxMime, $"{reportId}.xlsx");
+    }
+
+    [HttpGet("catalog/{reportId}/export.pdf")]
+    public async Task<IActionResult> ExportCatalogPdf(string reportId, CancellationToken ct)
+    {
+        var bytes = await exportSvc.ExportCatalogReportPdfAsync(reportId, ct);
+        if (bytes == null) return NotFound(new { ok = false, error = $"Không tìm thấy báo cáo '{reportId}'." });
+        return File(bytes, PdfMime, $"{reportId}.pdf");
+    }
 
     [HttpGet("export-csv")]
     public async Task<IActionResult> ExportCsv([FromQuery] ReportFilter filter, [FromQuery] string scope = "eticket")

@@ -12,7 +12,7 @@ public record MstSvSysUserUpdateReq(
 
 public record MstCountryUpdateReq(
     string? CountryName = null,
-    string? FlagActive = null);
+    string? FlagActive = null, string? IsoAlpha3 = null, string? DialCode = null, string? CurrencyCode = null, string? TimeZoneOffset = null, string? LanguageCode = null);
 
 public record OsInosOrderUpdateReq(
     string? DiscountCode = null,
@@ -178,7 +178,13 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
             SrcOrgID = org,
             MST = model.MST.Trim(),
             OrgIDSln = model.OrgIDSln?.Trim() ?? "SKYCS",
-            OrgParent = model.OrgParent?.Trim()
+            OrgParent = model.OrgParent?.Trim(),
+            OrgName = model.OrgName?.Trim(),
+            ProvinceCode = model.ProvinceCode?.Trim(),
+            PhoneNo = model.PhoneNo?.Trim(),
+            TierLevel = model.TierLevel?.Trim(),
+            FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(),
+            LogLUDTimeUTC = model.LogLUDTimeUTC?.Trim()
         };
         db.MstSvOrgInNetworks.Add(row);
         await db.SaveChangesAsync();
@@ -383,7 +389,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
         if (await db.MstCountries.AnyAsync(x => x.CountryCode == cc))
             return (false, 409, NetworkSeqRptAdminErr.Mst_Province_CheckDB_PaymentTermNotFound, $"Quốc gia '{cc}' đã tồn tại.", null);
 
-        var row = new MstCountry { CountryCode = cc, CountryName = model.CountryName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new MstCountry { CountryCode = cc, CountryName = model.CountryName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user, IsoAlpha3 = model.IsoAlpha3?.Trim(), DialCode = model.DialCode?.Trim(), CurrencyCode = model.CurrencyCode?.Trim(), TimeZoneOffset = model.TimeZoneOffset?.Trim(), LanguageCode = model.LanguageCode?.Trim() };
         db.MstCountries.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo Quốc gia '{cc}'.", row);
@@ -398,6 +404,11 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
         if (req.FlagActive != null && (req.FlagActive == "0" || req.FlagActive == "1")) item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.IsoAlpha3 != null) item.IsoAlpha3 = req.IsoAlpha3.Trim();
+        if (req.DialCode != null) item.DialCode = req.DialCode.Trim();
+        if (req.CurrencyCode != null) item.CurrencyCode = req.CurrencyCode.Trim();
+        if (req.TimeZoneOffset != null) item.TimeZoneOffset = req.TimeZoneOffset.Trim();
+        if (req.LanguageCode != null) item.LanguageCode = req.LanguageCode.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Quốc gia '{cc}'.", item);
     }

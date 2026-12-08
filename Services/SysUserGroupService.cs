@@ -51,7 +51,11 @@ public record SysGroupDetailView(
 public record SysGroupUpdateReq(
     string? GroupName = null,
     string? GroupDesc = null,
-    string? FlagActive = null);
+    string? FlagActive = null,
+    string? GroupType = null,
+    string? DepartmentCode = null,
+    string? ScopeLevel = null,
+    int? PermissionCount = null);
 
 public record GroupPermissionReq(
     bool? FlagViewUserAction = null,
@@ -403,6 +407,10 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             GroupDesc = model.GroupDesc?.Trim(),
             FlagActive = NormalizeFlag(model.FlagActive, SysUserGroupConst.FLAG_ACTIVE),
             QtyUser = 0,
+            GroupType = model.GroupType?.Trim(),
+            DepartmentCode = model.DepartmentCode?.Trim(),
+            ScopeLevel = model.ScopeLevel?.Trim(),
+            PermissionCount = model.PermissionCount > 0 ? model.PermissionCount : 12,
             LogLUDTimeUTC = now,
             LogLUBy = currentUser
         };
@@ -433,6 +441,10 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         }
         if (req.GroupDesc != null) item.GroupDesc = string.IsNullOrWhiteSpace(req.GroupDesc) ? null : req.GroupDesc.Trim();
         if (req.FlagActive != null) item.FlagActive = NormalizeFlag(req.FlagActive, item.FlagActive);
+        if (req.GroupType != null) item.GroupType = req.GroupType.Trim();
+        if (req.DepartmentCode != null) item.DepartmentCode = req.DepartmentCode.Trim();
+        if (req.ScopeLevel != null) item.ScopeLevel = req.ScopeLevel.Trim();
+        if (req.PermissionCount.HasValue) item.PermissionCount = req.PermissionCount.Value;
 
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = currentUser;

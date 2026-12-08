@@ -5,8 +5,8 @@ using MiniCSKH.Models;
 namespace MiniCSKH.Services;
 
 public record MstModelUpdateReq(string? NetworkModelCode = null, string? NetworkID = null, string? ModelName = null, string? OrgModelCode = null, string? BrandCode = null, string? Remark = null, string? FlagActive = null, string? mb_BrandCode = null, string? mb_BrandName = null);
-public record MstProductTypeUpdateReq(string? ProductTypeName = null, string? FlagActive = null);
-public record MstUnitUpdateReq(string? NetworkID = null, string? UnitName = null, string? Remark = null, string? FlagActive = null);
+public record MstProductTypeUpdateReq(string? ProductTypeName = null, string? FlagActive = null, string? CategoryGroup = null, bool? TrackSerialNo = null, int? DefaultWarrantyMonths = null, decimal? DefaultVatRate = null, string? Description = null, string? LogLUDTimeUTC = null);
+public record MstUnitUpdateReq(string? NetworkID = null, string? UnitName = null, string? Remark = null, string? FlagActive = null, string? UnitGroup = null, decimal? ConversionFactor = null, int? DecimalPlaces = null, bool? IsBaseUnit = null);
 
 public record MstSpecUpdateReq(
     string? NetworkSpecCode = null,
@@ -171,7 +171,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
         var pt = model.ProductType.Trim();
         if (await db.MstProductTypes.AnyAsync(x => x.ProductType == pt))
             return (false, 409, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Create, $"Loại SP '{pt}' đã tồn tại.", null);
-        var row = new MstProductType { ProductType = pt, ProductTypeName = model.ProductTypeName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim() };
+        var row = new MstProductType { ProductType = pt, ProductTypeName = model.ProductTypeName.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), CategoryGroup = model.CategoryGroup?.Trim(), TrackSerialNo = model.TrackSerialNo, DefaultWarrantyMonths = model.DefaultWarrantyMonths, DefaultVatRate = model.DefaultVatRate, Description = model.Description?.Trim(), LogLUDTimeUTC = model.LogLUDTimeUTC?.Trim() };
         db.MstProductTypes.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo Loại SP '{pt}'.", row);
@@ -184,6 +184,12 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
         if (item == null) return (false, 404, ProductCatalogExtErr.OS_PrdCenter_Mst_SpecType1_Get, $"Không tìm thấy Loại SP '{pt}'.", null);
         if (req.ProductTypeName != null) item.ProductTypeName = req.ProductTypeName.Trim();
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
+                if (req.CategoryGroup != null) item.CategoryGroup = req.CategoryGroup.Trim();
+        if (req.TrackSerialNo.HasValue) item.TrackSerialNo = req.TrackSerialNo.Value;
+        if (req.DefaultWarrantyMonths.HasValue) item.DefaultWarrantyMonths = req.DefaultWarrantyMonths.Value;
+        if (req.DefaultVatRate.HasValue) item.DefaultVatRate = req.DefaultVatRate.Value;
+        if (req.Description != null) item.Description = req.Description.Trim();
+        if (req.LogLUDTimeUTC != null) item.LogLUDTimeUTC = req.LogLUDTimeUTC.Trim();
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật Loại SP '{pt}'.", item);
     }
@@ -212,7 +218,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
         var code = model.UnitCode.Trim();
         if (await db.MstUnits.AnyAsync(x => x.UnitCode == code))
             return (false, 409, ProductCatalogExtErr.OS_PrdCenter_Mst_Unit_Create, $"Đơn vị tính '{code}' đã tồn tại.", null);
-        var row = new MstUnit { UnitCode = code, NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(), UnitName = model.UnitName.Trim(), Remark = model.Remark?.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user };
+        var row = new MstUnit { UnitCode = code, NetworkID = string.IsNullOrWhiteSpace(model.NetworkID) ? "NW_DEFAULT" : model.NetworkID.Trim(), UnitName = model.UnitName.Trim(), Remark = model.Remark?.Trim(), FlagActive = string.IsNullOrWhiteSpace(model.FlagActive) ? "1" : model.FlagActive.Trim(), LogLUDTimeUTC = NowStr(), LogLUBy = user, UnitGroup = model.UnitGroup?.Trim(), ConversionFactor = model.ConversionFactor, DecimalPlaces = model.DecimalPlaces, IsBaseUnit = model.IsBaseUnit };
         db.MstUnits.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo ĐVT '{code}'.", row);
@@ -229,6 +235,10 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
         if (req.FlagActive is "0" or "1") item.FlagActive = req.FlagActive;
         item.LogLUDTimeUTC = NowStr();
         item.LogLUBy = user;
+                if (req.UnitGroup != null) item.UnitGroup = req.UnitGroup.Trim();
+        if (req.ConversionFactor.HasValue) item.ConversionFactor = req.ConversionFactor.Value;
+        if (req.DecimalPlaces.HasValue) item.DecimalPlaces = req.DecimalPlaces.Value;
+        if (req.IsBaseUnit.HasValue) item.IsBaseUnit = req.IsBaseUnit.Value;
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã cập nhật ĐVT '{c}'.", item);
     }

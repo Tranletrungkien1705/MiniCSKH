@@ -1,14 +1,58 @@
 /**
  * ReportsHubPage.jsx — Trung tâm Báo cáo Điều hành BI & Phân tích KPI/SLA/CSAT/NPS CSKH.
- * Truy vấn dữ liệu sống từ backend, hiển thị KPI Cards, biểu đồ SVG, bảng phân trang 15/25/50
- * và xuất Excel (.xlsx) / PDF (.pdf) chuẩn tiếng Việt.
+ * Truy vấn dữ liệu sống từ backend, hiển thị KPI Cards, biểu đồ SVG cho toàn bộ 35 báo cáo,
+ * bảng tiếng Việt phân trang 15/25/50, xuất Excel (.xlsx) / PDF (.pdf), và Tra cứu Mã lỗi CSKH.
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, downloadCsv, exportRowsToCsv, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
-import { Flash, Modal, Pager, StatusBadge, clickableRowProps } from '../components/UiKit'
+import { Flash, Modal, Pager, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+
+const DONUT_PALETTE = ['#00703c', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#0f766e', '#64748b']
+
+function aggregateBarSeries(rows, chart) {
+  if (!rows?.length || !chart?.labelKey) return []
+  const map = new Map()
+  for (const r of rows) {
+    const rawLbl = getPropCI(r, chart.labelKey)
+    const lbl = rawLbl !== undefined && rawLbl !== null && String(rawLbl).trim() !== '' ? String(rawLbl).trim() : 'Khác'
+    const add = chart.valueKey === '_count' || !chart.valueKey
+      ? 1
+      : (Number(getPropCI(r, chart.valueKey)) || 0)
+    map.set(lbl, (map.get(lbl) || 0) + add)
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([label, value], i) => ({
+      label,
+      value: Number.isInteger(value) ? value : Math.round(value * 100) / 100,
+      color: i === 0 ? '#00703c' : i === 1 ? '#0f766e' : '#14b8a6'
+    }))
+}
+
+function aggregateDonutSeries(rows, chart) {
+  if (!rows?.length || !chart?.donutGroupKey) return []
+  const map = new Map()
+  for (const r of rows) {
+    const rawGrp = getPropCI(r, chart.donutGroupKey)
+    const grp = rawGrp !== undefined && rawGrp !== null && String(rawGrp).trim() !== '' ? String(rawGrp).trim() : 'Khác'
+    const add = chart.donutValueKey === '_count' || !chart.donutValueKey
+      ? 1
+      : (Number(getPropCI(r, chart.donutValueKey)) || 0)
+    map.set(grp, (map.get(grp) || 0) + add)
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 7)
+    .map(([label, value], idx) => ({
+      label,
+      value: Number.isInteger(value) ? value : Math.round(value * 100) / 100,
+      color: DONUT_PALETTE[idx % DONUT_PALETTE.length]
+    }))
+}
 
 /** Trung tâm Báo cáo phân tích BI & KPI/SLA CSKH */
 export default function ReportsHubPage() {
@@ -17,7 +61,7 @@ export default function ReportsHubPage() {
   const [selectedId, setSelectedId] = useState(sp.get('id') || 'kpi-sla')
   const [search, setSearch] = useState('')
   const [bi, setBi] = useState(null)
-  const [biTab, setBiTab] = useState('agents') // agents | sla | surveys | depts
+  const [biTab, setBiTab] = useState('agents')
   const [rows, setRows] = useState([])
   const [filters, setFilters] = useState({ fromDate: '', toDate: '', departmentCode: '', agentCode: '' })
   const [page, setPage] = useState(1)
@@ -26,16 +70,27 @@ export default function ReportsHubPage() {
   const [err, setErr] = useState('')
   const [okMsg, setOkMsg] = useState('')
   const [detailRow, setDetailRow] = useState(null)
+  const [showErrModal, setShowErrModal] = useState(false)
 
   useEffect(() => {
     const qId = sp.get('id')
     if (qId) setSelectedId(qId)
   }, [sp])
 
-  const visibleReports = useMemo(() => {
+  const groupedReports = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return REPORTS_CATALOG
-    return REPORTS_CATALOG.filter(r => r.title.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
+    const filtered = !q
+      ? REPORTS_CATALOG
+      : REPORTS_CATALOG.filter(r =>
+          `${r.title} ${r.code} ${r.category || ''} ${r.description || ''} ${r.path}`.toLowerCase().includes(q)
+        )
+    const groups = new Map()
+    for (const r of filtered) {
+      const cat = r.category || 'Báo cáo khác'
+      if (!groups.has(cat)) groups.set(cat, [])
+      groups.get(cat).push(r)
+    }
+    return Array.from(groups.entries())
   }, [search])
 
   const activeRpt = useMemo(() => REPORTS_CATALOG.find(r => r.id === selectedId) || null, [selectedId])
@@ -50,7 +105,7 @@ export default function ReportsHubPage() {
       } else {
         const rpt = REPORTS_CATALOG.find(x => x.id === id)
         if (!rpt) return
-        const res = await api.list(rpt.path, f)
+        const res = await api.list(rpt.path, { ...f, page: 1, pageSize: 500 })
         setRows(res.items || [])
         setBi(null)
       }
@@ -72,10 +127,22 @@ export default function ReportsHubPage() {
     } catch (e) { setErr(e.message) }
   }
 
-  const cols = useMemo(() => {
+  // Cột bảng có cấu trúc tiếng Việt từ activeRpt.columns (chặn cột JSON thô)
+  const tableCols = useMemo(() => {
+    if (activeRpt?.columns?.length > 0) {
+      return activeRpt.columns.filter(c => !String(c.key).toLowerCase().includes('json'))
+    }
     if (rows.length === 0) return []
-    return Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object')
-  }, [rows])
+    return Object.keys(rows[0])
+      .filter(k => (rows[0][k] === null || typeof rows[0][k] !== 'object') && !k.toLowerCase().includes('json') && k !== 'orgId')
+      .map(k => ({ key: k, header: k, type: typeof rows[0][k] === 'number' ? 'number' : 'text', width: 20 }))
+  }, [activeRpt, rows])
+
+  const colHeaderMap = useMemo(() => {
+    const m = {}
+    tableCols.forEach(c => { m[c.key.toLowerCase()] = c.header })
+    return m
+  }, [tableCols])
 
   const activeBiList = useMemo(() => {
     if (!bi) return []
@@ -125,76 +192,135 @@ export default function ReportsHubPage() {
     ]
   }, [bi])
 
+  // Biểu đồ & KPI động cho mọi báo cáo trong danh mục 34 báo cáo
+  const rptBarData = useMemo(() => aggregateBarSeries(rows, activeRpt?.chart), [rows, activeRpt])
+  const rptDonutData = useMemo(() => aggregateDonutSeries(rows, activeRpt?.chart), [rows, activeRpt])
+  const rptMetricSummary = useMemo(() => {
+    if (!activeRpt?.chart) return { label: 'Chỉ số chính', total: 0, avg: 0 }
+    const vk = activeRpt.chart.valueKey
+    if (!vk || vk === '_count') return { label: 'Tổng lượt ghi nhận', total: rows.length, avg: rows.length }
+    const colDef = tableCols.find(c => c.key.toLowerCase() === vk.toLowerCase())
+    const nums = rows.map(r => Number(getPropCI(r, vk)) || 0)
+    const sum = nums.reduce((a, b) => a + b, 0)
+    const avg = nums.length ? Math.round((sum / nums.length) * 100) / 100 : 0
+    return {
+      label: colDef?.header || vk,
+      total: Number.isInteger(sum) ? sum : Math.round(sum * 100) / 100,
+      avg
+    }
+  }, [rows, activeRpt, tableCols])
+
+  const exportActiveXlsx = async () => {
+    try {
+      if (selectedId === 'kpi-sla') {
+        await api.exportCskhXlsx()
+        return
+      }
+      if (rows.length > 0 && tableCols.length > 0) {
+        await api.exportTableXlsx({
+          title: activeRpt?.title || selectedId,
+          subtitle: activeRpt?.description || `Mã báo cáo: ${activeRpt?.code || selectedId}`,
+          sheetName: activeRpt?.code || selectedId,
+          fileName: `${selectedId}.xlsx`,
+          columns: tableCols.map(c => ({ header: c.header, key: c.key, width: c.width || 20 })),
+          rows
+        })
+      } else {
+        await api.exportCatalogReportXlsx(selectedId)
+      }
+    } catch (e) { setErr(e.message) }
+  }
+
+  const exportActivePdf = async () => {
+    try {
+      if (selectedId === 'kpi-sla') {
+        await api.exportCskhPdf()
+        return
+      }
+      if (rows.length > 0 && tableCols.length > 0) {
+        await api.exportTablePdf({
+          title: activeRpt?.title || selectedId,
+          subtitle: `Mã báo cáo: ${activeRpt?.code || selectedId} · ${rows.length} dòng dữ liệu`,
+          fileName: `${selectedId}.pdf`,
+          columns: tableCols.slice(0, 11).map(c => ({ header: c.header, key: c.key, width: c.width || 16 })),
+          rows,
+          orientation: 'landscape'
+        })
+      } else {
+        await api.exportCatalogReportPdf(selectedId)
+      }
+    } catch (e) { setErr(e.message) }
+  }
+
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '295px 1fr', gap: 16 }}>
       <div className="card" style={{ padding: 12, maxHeight: 'calc(100vh - 95px)', display: 'flex', flexDirection: 'column' }}>
-        <h3 className="card-title" style={{ marginBottom: 8 }}>Danh mục Báo cáo ({REPORTS_CATALOG.length + 1})</h3>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+          <h3 className="card-title" style={{ margin: 0 }}>Danh mục Báo cáo ({REPORTS_CATALOG.length + 1})</h3>
+        </div>
         <input
-          placeholder="Lọc tên báo cáo..."
+          placeholder="Lọc tên, mã hoặc nhóm báo cáo..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ marginBottom: 8 }}
         />
-        <div style={{ overflowY: 'auto', flex: 1 }}>
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>
           <button
             type="button"
             className={`btn sm ${selectedId === 'kpi-sla' ? '' : 'gray'}`}
-            style={{ width: '100%', justifyContent: 'flex-start', marginBottom: 6 }}
+            style={{ width: '100%', justifyContent: 'flex-start', marginBottom: 8 }}
             onClick={() => setSelectedId('kpi-sla')}
           >
             Trung tâm BI · KPI / SLA / NPS
           </button>
-          {visibleReports.map(r => (
-            <button
-              key={r.id}
-              type="button"
-              className={`btn sm ${selectedId === r.id ? '' : 'gray'}`}
-              style={{ width: '100%', justifyContent: 'flex-start', marginBottom: 4, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis' }}
-              onClick={() => setSelectedId(r.id)}
-              title={r.title}
-            >
-              {r.title}
-            </button>
+
+          {groupedReports.map(([category, list]) => (
+            <div key={category} style={{ marginBottom: 8 }}>
+              <div className="cskh-subgroup-label" style={{ padding: '6px 6px 4px' }}>{category} ({list.length})</div>
+              {list.map(r => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`btn sm ${selectedId === r.id ? '' : 'gray'}`}
+                  style={{ width: '100%', justifyContent: 'flex-start', marginBottom: 4, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  onClick={() => setSelectedId(r.id)}
+                  title={`${r.code} — ${r.title}`}
+                >
+                  {r.title}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </div>
 
       <div className="card" style={{ minWidth: 0 }}>
         <div className="card-header">
-          <div>
+          <div style={{ minWidth: 0, flex: '1 1 320px' }}>
             <h2 className="card-title">{selectedId === 'kpi-sla' ? 'Trung tâm Phân tích BI · KPI / SLA / CSAT & NPS' : activeRpt?.title}</h2>
             <div className="muted" style={{ fontSize: 12.5 }}>
               {selectedId === 'kpi-sla'
                 ? 'Tính toán trực tiếp thời gian thực từ dữ liệu eTicket, SLA Ledger, Khảo sát CSAT/NPS & Tổng đài'
-                : `Mã báo cáo: ${activeRpt?.code || selectedId} · ${rows.length} bản ghi`}
+                : `${activeRpt?.category || ''} · Mã: ${activeRpt?.code || selectedId} · ${rows.length} bản ghi${activeRpt?.description ? ' · ' + activeRpt.description : ''}`}
             </div>
           </div>
           <div className="row">
+            <button type="button" className="btn ghost sm" onClick={() => setShowErrModal(true)}>
+              <Icon name="shield" size={14} /> Tra cứu Mã lỗi CSKH
+            </button>
+            {selectedId === 'kpi-sla' && (
+              <button type="button" className="btn ghost sm" onClick={evaluateSlaNow}>Quét SLA ngay</button>
+            )}
+            <button type="button" className="btn ghost sm" onClick={exportActiveXlsx}>
+              Xuất Excel (.xlsx)
+            </button>
+            <button type="button" className="btn ghost sm" onClick={exportActivePdf}>
+              In / Tải PDF
+            </button>
             {selectedId === 'kpi-sla' ? (
-              <>
-                <button type="button" className="btn ghost sm" onClick={evaluateSlaNow}>Quét SLA ngay</button>
-                <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
-                <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => setErr(e.message))}>In / Tải PDF</button>
-                <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/reports/export-csv', { scope: 'eticket', ...filters })}>Xuất CSV</button>
-              </>
+              <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/reports/export-csv', { scope: 'eticket', ...filters })}>Xuất CSV</button>
             ) : (
-              <>
-                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
-                  title: activeRpt?.title || selectedId,
-                  sheetName: activeRpt?.code || selectedId,
-                  fileName: `${selectedId}.xlsx`,
-                  columns: cols.map(c => ({ header: c, key: c, width: 20 })),
-                  rows
-                }).catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
-                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
-                  title: activeRpt?.title || selectedId,
-                  subtitle: `Mã báo cáo: ${activeRpt?.code || selectedId} · ${rows.length} dòng`,
-                  fileName: `${selectedId}.pdf`,
-                  columns: cols.slice(0, 10).map(c => ({ header: c, key: c, width: 16 })),
-                  rows
-                }).catch(e => setErr(e.message))}>In / Tải PDF</button>
-                <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${selectedId}.csv`, rows)}>Xuất CSV</button>
-              </>
+              <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${selectedId}.csv`, rows)}>Xuất CSV</button>
             )}
             <button type="button" className="btn sm" onClick={() => runReport(selectedId, filters)}>Tải báo cáo</button>
           </div>
@@ -222,10 +348,12 @@ export default function ReportsHubPage() {
                   type={fl.type === 'number' ? 'number' : 'text'}
                   value={filters[fl.name] || ''}
                   onChange={e => setFilters({ ...filters, [fl.name]: e.target.value })}
+                  onKeyDown={e => e.key === 'Enter' && runReport(selectedId, filters)}
                 />
               </div>
             ))}
             <button type="button" className="btn sm" onClick={() => runReport(selectedId, filters)}>Lọc</button>
+            <button type="button" className="btn gray sm" onClick={() => { setFilters({}); runReport(selectedId, {}) }}>Đặt lại</button>
           </div>
         )}
 
@@ -382,18 +510,63 @@ export default function ReportsHubPage() {
 
         {!loading && !bi && (
           <>
-            <div className="table-wrap">
+            {rows.length > 0 && (
+              <>
+                <div className="kpi-grid">
+                  <div className="kpi">
+                    <div className="kpi-top"><span className="kpi-label">Tổng bản ghi báo cáo</span><span className="kpi-icon"><Icon name="chart" size={16} /></span></div>
+                    <div className="kpi-val">{fmtNum(rows.length)}</div>
+                    <div className="kpi-sub"><span>{activeRpt?.code || selectedId}</span></div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-top"><span className="kpi-label">{rptMetricSummary.label}</span><span className="kpi-icon"><Icon name="layers" size={16} /></span></div>
+                    <div className="kpi-val">{fmtNum(rptMetricSummary.total)}</div>
+                    <div className="kpi-sub"><span>Trung bình: {fmtNum(rptMetricSummary.avg)} / dòng</span></div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-top"><span className="kpi-label">Nhóm dẫn đầu</span><span className="kpi-icon"><Icon name="users" size={16} /></span></div>
+                    <div className="kpi-val" style={{ fontSize: 16, lineHeight: 1.3 }}>{rptBarData[0]?.label || '—'}</div>
+                    <div className="kpi-sub"><span>Giá trị: {fmtNum(rptBarData[0]?.value ?? 0)}</span></div>
+                  </div>
+                  <div className="kpi">
+                    <div className="kpi-top"><span className="kpi-label">Số nhóm phân bổ</span><span className="kpi-icon"><Icon name="shield" size={16} /></span></div>
+                    <div className="kpi-val">{fmtNum(rptDonutData.length)}</div>
+                    <div className="kpi-sub"><span>{tableCols.length} cột chuẩn hóa</span></div>
+                  </div>
+                </div>
+
+                {activeRpt?.chart && (
+                  <div className="charts-grid" style={{ gridTemplateColumns: '1.35fr 1fr' }}>
+                    <div className="card" style={{ marginBottom: 0 }}>
+                      <h3 className="card-title" style={{ marginBottom: 10 }}>{activeRpt.chart.barTitle}</h3>
+                      {rptBarData.length === 0 ? <div className="muted center">Chưa có dữ liệu biểu đồ</div> : <EnterpriseBarChart data={rptBarData} height={210} />}
+                    </div>
+                    <div className="card" style={{ marginBottom: 0 }}>
+                      <h3 className="card-title" style={{ marginBottom: 10 }}>{activeRpt.chart.donutTitle}</h3>
+                      {rptDonutData.length === 0 ? <div className="muted center">Chưa có dữ liệu phân bổ</div> : <EnterpriseDonutChart slices={rptDonutData} centerLabel="Phân bổ" />}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="table-wrap" style={{ marginTop: rows.length > 0 ? 16 : 0 }}>
               <table>
                 <thead>
                   <tr>
-                    {cols.length === 0 ? <th>Kết quả</th> : cols.map(c => <th key={c}>{c}</th>)}
+                    {tableCols.length === 0 ? <th>Kết quả</th> : tableCols.map(c => <th key={c.key}>{c.header}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {pagedRptRows.length === 0 && <tr><td colSpan={Math.max(1, cols.length)} className="muted center" style={{ padding: 20 }}>Không có dòng dữ liệu.</td></tr>}
+                  {pagedRptRows.length === 0 && <tr><td colSpan={Math.max(1, tableCols.length)} className="muted center" style={{ padding: 20 }}>Không có dòng dữ liệu.</td></tr>}
                   {pagedRptRows.map((r, idx) => (
                     <tr key={idx} {...clickableRowProps(() => setDetailRow(r), `Xem chi tiết dòng báo cáo #${idx + 1}`)}>
-                      {cols.map(c => <td key={c}>{r[c] === null || r[c] === undefined || r[c] === '' ? '—' : String(r[c])}</td>)}
+                      {tableCols.map(c => {
+                        const raw = getPropCI(r, c.key)
+                        if (c.type === 'badge') return <td key={c.key}><StatusBadge value={raw} /></td>
+                        if (c.type === 'number') return <td key={c.key} className="right tnum">{fmtNum(raw)}</td>
+                        return <td key={c.key} className={c.type === 'mono' ? 'mono' : ''}>{raw === null || raw === undefined || raw === '' ? '—' : String(raw)}</td>
+                      })}
                     </tr>
                   ))}
                 </tbody>
@@ -431,17 +604,144 @@ export default function ReportsHubPage() {
           >
             <div className="dl">
               {Object.entries(detailRow)
-                .filter(([, v]) => v === null || typeof v !== 'object')
-                .map(([k, v]) => (
-                  <div className="dl-item" key={k}>
-                    <span className="k">{k}</span>
-                    <span className="v">{v === null || v === undefined || v === '' ? '—' : String(v)}</span>
-                  </div>
-                ))}
+                .filter(([k, v]) => (v === null || typeof v !== 'object') && k !== 'orgId')
+                .map(([k, v]) => {
+                  const label = colHeaderMap[k.toLowerCase()] || k
+                  const raw = v === null || v === undefined || v === '' ? '—' : String(v)
+                  const isJson = typeof v === 'string' && (v.trim().startsWith('{') || v.trim().startsWith('['))
+                  let formatted = raw
+                  if (isJson) {
+                    try { formatted = JSON.stringify(JSON.parse(v), null, 2) } catch { /* keep raw */ }
+                  }
+                  return (
+                    <div className="dl-item" key={k} style={isJson ? { gridColumn: '1 / -1' } : undefined}>
+                      <span className="k">{label}</span>
+                      {isJson
+                        ? <pre className="mono" style={{ margin: '4px 0 0', fontSize: 11.5, background: '#f8fafc', padding: 10, borderRadius: 6, overflowX: 'auto', maxHeight: 220 }}>{formatted}</pre>
+                        : <span className="v">{raw}</span>}
+                    </div>
+                  )
+                })}
             </div>
           </Modal>
         )}
+
+        {showErrModal && <ErrorCodeRegistryModal onClose={() => setShowErrModal(false)} />}
       </div>
     </div>
+  )
+}
+
+function ErrorCodeRegistryModal({ onClose }) {
+  const [q, setQ] = useState('')
+  const [origin, setOrigin] = useState('all')
+  const [category, setCategory] = useState('')
+  const [httpStatus, setHttpStatus] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
+  const [data, setData] = useState({ items: [], total: 0, categories: [], totalAuditMapped: 0, totalNativeSkyCs: 0 })
+  const [loading, setLoading] = useState(true)
+  const [err, setErr] = useState('')
+
+  const load = async (p = page, ps = pageSize) => {
+    setLoading(true); setErr('')
+    try {
+      const res = await api.errorCodes({ q, origin, category, httpStatus, page: p, pageSize: ps })
+      setData(res)
+    } catch (e) { setErr(e.message) }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => { load(page, pageSize) }, [page, pageSize, origin, category, httpStatus])
+
+  return (
+    <Modal title="Từ điển Mã lỗi Nghiệp vụ CSKH (SkyCS & Audit Registry)" size="xl" onClose={onClose}>
+      <div className="kpi-grid" style={{ marginBottom: 12 }}>
+        <div className="kpi" style={{ padding: '10px 14px' }}>
+          <div className="kpi-label">Mã lỗi Đối soát Gốc (ERRCODE Audit)</div>
+          <div className="kpi-val" style={{ fontSize: 20 }}>{fmtNum(data.totalAuditMapped)}</div>
+        </div>
+        <div className="kpi" style={{ padding: '10px 14px' }}>
+          <div className="kpi-label">Mã lỗi Runtime SkyCS</div>
+          <div className="kpi-val" style={{ fontSize: 20 }}>{fmtNum(data.totalNativeSkyCs)}</div>
+        </div>
+        <div className="kpi" style={{ padding: '10px 14px' }}>
+          <div className="kpi-label">Kết quả khớp bộ lọc</div>
+          <div className="kpi-val" style={{ fontSize: 20 }}>{fmtNum(data.total)}</div>
+        </div>
+      </div>
+
+      <div className="filter-bar">
+        <div className="f-item" style={{ flex: 2 }}>
+          <label>Tìm mã lỗi / mô tả</label>
+          <input placeholder="Nhập mã lỗi (vd: ErridnSkyCS, Blt_, eTicket, SLA, Zalo...)" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && (setPage(1), load(1, pageSize))} />
+        </div>
+        <div className="f-item">
+          <label>Nguồn định nghĩa</label>
+          <select value={origin} onChange={e => { setOrigin(e.target.value); setPage(1) }}>
+            <option value="all">Tất cả nguồn</option>
+            <option value="ERRCODE_KHONG_DAUVET">Audit SkyCS (493 mã)</option>
+            <option value="SkyCS_Native">Native Backend (*Err)</option>
+          </select>
+        </div>
+        <div className="f-item">
+          <label>Nhóm nghiệp vụ</label>
+          <select value={category} onChange={e => { setCategory(e.target.value); setPage(1) }}>
+            <option value="">Tất cả nhóm</option>
+            {(data.categories || []).map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="f-item" style={{ maxWidth: 130 }}>
+          <label>HTTP Status</label>
+          <select value={httpStatus} onChange={e => { setHttpStatus(e.target.value); setPage(1) }}>
+            <option value="">Tất cả</option>
+            <option value="400">400 Bad Request</option>
+            <option value="401">401 Unauthorized</option>
+            <option value="403">403 Forbidden</option>
+            <option value="404">404 Not Found</option>
+            <option value="409">409 Conflict</option>
+            <option value="422">422 Unprocessable</option>
+            <option value="500">500 Server Error</option>
+            <option value="502">502 Bad Gateway</option>
+          </select>
+        </div>
+        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1, pageSize) }}>Tìm kiếm</button>
+      </div>
+
+      {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
+
+      <div className="table-wrap" style={{ maxHeight: 420 }}>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã lỗi / Chuẩn hóa</th>
+              <th>Nhóm</th>
+              <th>Nguồn</th>
+              <th>HTTP</th>
+              <th>Mô tả tiếng Việt</th>
+              <th>Hướng dẫn xử lý</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={6} className="muted center" style={{ padding: 20 }}>Đang tải danh mục mã lỗi...</td></tr>}
+            {!loading && data.items.length === 0 && <tr><td colSpan={6} className="muted center" style={{ padding: 20 }}>Không tìm thấy mã lỗi phù hợp.</td></tr>}
+            {!loading && data.items.map(it => (
+              <tr key={`${it.origin}_${it.canonicalCode || it.code}`}>
+                <td className="mono">
+                  <b>{it.code}</b>
+                  {it.canonicalCode && it.canonicalCode !== it.code && <div className="muted" style={{ fontSize: 11 }}>{it.canonicalCode}</div>}
+                </td>
+                <td><span className="pill">{it.category}</span></td>
+                <td><span className={`badge ${it.origin === 'SkyCS_Native' ? 'primary' : 'info'}`}>{it.origin}</span></td>
+                <td className="mono">{it.httpStatus}</td>
+                <td>{it.titleVi}</td>
+                <td className="muted">{it.guidanceVi}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={page} pageSize={pageSize} total={data.total} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
+    </Modal>
   )
 }

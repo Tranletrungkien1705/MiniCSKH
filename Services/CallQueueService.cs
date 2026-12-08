@@ -253,7 +253,14 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
             BizRefCode = model.BizRefCode.Trim(),
             BizType = string.IsNullOrWhiteSpace(model.BizType) ? "ETICKET" : model.BizType.Trim(),
             LogLUDTimeUTC = NowStr(),
-            LogLUBy = user
+            LogLUBy = user,
+            CustomerCodeSys = model.CustomerCodeSys?.Trim(),
+            CustomerName = model.CustomerName?.Trim(),
+            TicketID = model.TicketID?.Trim(),
+            CampaignCode = model.CampaignCode?.Trim(),
+            CallDirection = model.CallDirection?.Trim(),
+            AgentCode = model.AgentCode?.Trim(),
+            Remark = model.Remark?.Trim()
         };
         db.CallCallBizRefs.Add(row);
         await db.SaveChangesAsync();

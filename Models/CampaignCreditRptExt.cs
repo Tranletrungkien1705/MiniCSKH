@@ -43,6 +43,12 @@ public class RptCriteriaCreditFundTicket : IOrgOwned
 
     public string UserName { get; set; } = "";                // TblRpt_CriteriaCreditFund_Ticket.UserName
     public int Qty { get; set; }                              // TblRpt_CriteriaCreditFund_Ticket.Qty
+    public string? PeriodLabel { get; set; } // Kỳ báo cáo
+    public string? DepartmentCode { get; set; } // Phòng ban
+    public int TargetQuota { get; set; } = 40; // Chỉ tiêu tháng
+    public decimal SlaComplianceRate { get; set; } = 92.5m; // Tỷ lệ đạt SLA (%)
+    public int AvgProcessMinutes { get; set; } = 45; // TG xử lý TB (phút)
+    public string? Status { get; set; } // Đánh giá
 }
 
 /// <summary>Báo cáo chỉ tiêu Quỹ tín dụng — Đăng nhập người dùng. Port 1:1 <c>TblRpt_CriteriaCreditFund_User</c>.</summary>
@@ -54,6 +60,12 @@ public class RptCriteriaCreditFundUser : IOrgOwned
 
     public string UserName { get; set; } = "";                // TblRpt_CriteriaCreditFund_User.UserName
     public string? AuthorizeDTimeStart { get; set; }          // TblRpt_CriteriaCreditFund_User.AuthorizeDTimeStart
+    public string? UserCode { get; set; } // Mã người dùng
+    public string? DepartmentName { get; set; } // Đơn vị Quỹ tín dụng
+    public int ActiveTickets { get; set; } = 0; // Phiếu đang phụ trách
+    public decimal AvgCsat { get; set; } = 4.7m; // CSAT TB
+    public string? Status { get; set; } // Trạng thái tài khoản
+    public string? LogLUDTimeUTC { get; set; } // Truy cập gần nhất
 }
 
 /// <summary>Báo cáo cuộc gọi nhỡ. Port 1:1 Postman <c>RptMissedCalls/Search</c>.</summary>

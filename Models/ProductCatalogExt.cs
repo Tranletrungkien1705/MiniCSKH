@@ -75,6 +75,12 @@ public class MstProductType : IOrgOwned
     public string ProductType { get; set; } = "";             // Const.Main.cs:4728
     public string ProductTypeName { get; set; } = "";         // Const.Main.cs:4729
     public string FlagActive { get; set; } = "1";             // Const.Main.cs:4730
+    public string? CategoryGroup { get; set; } // Nhóm hàng hóa/dịch vụ
+    public bool TrackSerialNo { get; set; } = false; // Quản lý theo Serial/IMEI
+    public int DefaultWarrantyMonths { get; set; } = 12; // Bảo hành mặc định (tháng)
+    public decimal DefaultVatRate { get; set; } = 8; // Thuế suất VAT (%)
+    public string? Description { get; set; } // Mô tả loại sản phẩm
+    public string? LogLUDTimeUTC { get; set; } // Cập nhật gần nhất
 }
 
 /// <summary>Đơn vị tính. Port 1:1 <c>TblMst_Unit</c> (Const.Main.cs:2273).</summary>
@@ -91,6 +97,10 @@ public class MstUnit : IOrgOwned
     public string FlagActive { get; set; } = "1";             // Const.Main.cs:2279
     public string? LogLUDTimeUTC { get; set; }                // Const.Main.cs:2280
     public string? LogLUBy { get; set; }                      // Const.Main.cs:2281
+    public string? UnitGroup { get; set; } // Nhóm đơn vị tính
+    public decimal ConversionFactor { get; set; } = 1; // Hệ số quy đổi chuẩn
+    public int DecimalPlaces { get; set; } = 0; // Số lẻ thập phân
+    public bool IsBaseUnit { get; set; } = true; // Đơn vị gốc
 }
 
 /// <summary>Đặc tính / Hàng hóa chi tiết (Spec). Port 1:1 <c>TblMst_Spec</c> (Const.Main.cs:2284).</summary>
