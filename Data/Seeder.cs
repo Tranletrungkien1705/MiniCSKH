@@ -1050,6 +1050,8 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
+        await UpsertGlobalAdminsAsync(db, nowStr);
+
         if (!await db.MstEstablishAllocateETickets.AnyAsync())
         {
             db.MstEstablishAllocateETickets.AddRange(
@@ -3573,5 +3575,92 @@ public static partial class Seeder
             if (needClose) await conn.CloseAsync();
         }
         await MigratePostgresEnrichedColumnsAsync(db);
+    }
+
+    private static async Task UpsertGlobalAdminsAsync(AppDbContext db, string nowStr)
+    {
+        var orgId = TenantContext.DefaultOrgId;
+        var admins = new (string Email, string FullName, string PasswordHash)[]
+        {
+            ("kientlt59@mmail.com", "Kien Admin", "PBKDF2$100000$KzdgLO/QDgPjdRcSEGI9sg==$qFX/KxC9na6TR9Q4Rql24h060ltYHX3LpQMDucg4PD8="),
+            ("tltkien1705@gmail.com", "Kien TLT Admin", "PBKDF2$100000$DyJHjK8SZkEX4qJ+jV3z+Q==$y87u2YBb4vFWyjIwJZUXJRAMgiZIdVYAoyW6JB6LxmI="),
+            ("vun75584@gmail.com", "Vu Admin", "PBKDF2$100000$/PHS8zONOqZMT2rD+pXWPA==$NVb4CA/Vjn7G0Pu0FZNCKfZfGNzHLdq2TVThF2nmJFI=")
+        };
+
+        if (!await db.SysGroups.IgnoreQueryFilters().AnyAsync(g => g.OrgId == orgId && g.GroupCode == "GRP_ADMIN"))
+        {
+            db.SysGroups.Add(new SysGroup
+            {
+                OrgId = orgId,
+                GroupCode = "GRP_ADMIN",
+                GroupName = "Quản trị hệ thống CSKH",
+                GroupDesc = "Toàn quyền quản trị cấu hình, người dùng và dữ liệu eTicket",
+                FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                QtyUser = 1,
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+            if (!await db.SysAbilityViewEtickets.IgnoreQueryFilters().AnyAsync(a => a.OrgId == orgId && a.GroupCode == "GRP_ADMIN"))
+                db.SysAbilityViewEtickets.Add(new SysAbilityViewEticket { OrgId = orgId, GroupCode = "GRP_ADMIN", FlagViewUserAction = true, FlagViewDepartment = true, FlagViewCompany = true, FlagViewAll = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            if (!await db.SysAbilityViewCustomers.IgnoreQueryFilters().AnyAsync(a => a.OrgId == orgId && a.GroupCode == "GRP_ADMIN"))
+                db.SysAbilityViewCustomers.Add(new SysAbilityViewCustomer { OrgId = orgId, GroupCode = "GRP_ADMIN", FlagCtmViewOwner = true, FlagCtmViewDepartment = true, FlagCtmViewCompany = true, FlagCtmViewAll = true, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+
+        foreach (var (email, fullName, passwordHash) in admins)
+        {
+            var emailLow = email.ToLowerInvariant();
+            var user = await db.SysUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.OrgId == orgId &&
+                    (u.UserCode.ToLower() == emailLow || u.EMail.ToLower() == emailLow));
+            if (user is null)
+            {
+                user = new SysUser
+                {
+                    OrgId = orgId,
+                    UserCode = email,
+                    UserName = fullName,
+                    EMail = email,
+                    OrganCode = "ORG_DEFAULT",
+                    DepartmentCode = "CSKH",
+                    DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                    Position = "Quản trị hệ thống",
+                    FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                    FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                    GroupName = "GRP_ADMIN",
+                    PasswordHash = passwordHash,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                };
+                db.SysUsers.Add(user);
+            }
+            else
+            {
+                user.FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE;
+                user.FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE;
+                user.FlagActive = SysUserGroupConst.FLAG_ACTIVE;
+                if (string.IsNullOrWhiteSpace(user.GroupName)) user.GroupName = "GRP_ADMIN";
+                if (string.IsNullOrWhiteSpace(user.UserName)) user.UserName = fullName;
+                if (string.IsNullOrWhiteSpace(user.EMail)) user.EMail = email;
+                if (string.IsNullOrWhiteSpace(user.PasswordHash)) user.PasswordHash = passwordHash;
+            }
+
+            var ucLow = user.UserCode.ToLowerInvariant();
+            if (!await db.SysUserInGroups.IgnoreQueryFilters()
+                .AnyAsync(x => x.OrgId == orgId && x.GroupCode == "GRP_ADMIN" && x.UserCode.ToLower() == ucLow))
+            {
+                db.SysUserInGroups.Add(new SysUserInGroup
+                {
+                    OrgId = orgId,
+                    GroupCode = "GRP_ADMIN",
+                    UserCode = user.UserCode,
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
     }
 }

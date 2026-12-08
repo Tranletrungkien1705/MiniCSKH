@@ -158,4 +158,48 @@ public class EnterpriseDemoSeedTests
             Assert.True((await authSvc.LoginAsync("agent2@cskh.vn", "Ag3nt!Pass", null)).Ok);
         }
     }
+
+    [Fact]
+    public async Task GlobalAdminAccounts_SeededIdempotently_WithSysAdminAndPbkdf2Hash()
+    {
+        var conn = new SqliteConnection("DataSource=:memory:");
+        conn.Open();
+        using (conn)
+        {
+            var tenant = new TenantContext { OrgId = TenantContext.DefaultOrgId };
+            var opt = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;
+            var db = new AppDbContext(opt, tenant);
+            await Seeder.SeedAsync(db);
+
+            var expectedAdmins = new[] { "kientlt59@mmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
+            foreach (var email in expectedAdmins)
+            {
+                var u = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == email);
+                Assert.NotNull(u);
+                Assert.Equal("1", u!.FlagSysAdmin);
+                Assert.Equal("1", u.FlagActive);
+                Assert.StartsWith("PBKDF2$100000$", u.PasswordHash);
+
+                var parts = u.PasswordHash!.Split('$');
+                Assert.Equal(4, parts.Length);
+                Assert.Equal(16, Convert.FromBase64String(parts[2]).Length);
+                Assert.Equal(32, Convert.FromBase64String(parts[3]).Length);
+                Assert.True(await db.SysUserInGroups.AnyAsync(g => g.GroupCode == "GRP_ADMIN" && g.UserCode == email));
+            }
+
+            var target = await db.SysUsers.FirstAsync(x => x.UserCode == "kientlt59@mmail.com");
+            target.FlagSysAdmin = "0";
+            target.FlagActive = "0";
+            target.PasswordHash = "";
+            await db.SaveChangesAsync();
+
+            await Seeder.SeedAsync(db);
+
+            var restored = await db.SysUsers.AsNoTracking().FirstAsync(x => x.UserCode == "kientlt59@mmail.com");
+            Assert.Equal("1", restored.FlagSysAdmin);
+            Assert.Equal("1", restored.FlagActive);
+            Assert.StartsWith("PBKDF2$100000$", restored.PasswordHash);
+            Assert.Equal(1, await db.SysUsers.CountAsync(x => x.UserCode == "kientlt59@mmail.com"));
+        }
+    }
 }
