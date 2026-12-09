@@ -11,7 +11,6 @@ import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { VinaCopilotDrawer } from './vinacore-ui/components/VinaCopilotDrawer'
 import { VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/components/VinaPageExportContext'
-import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
 import CustomersPage from './pages/CustomersPage'
@@ -133,6 +132,9 @@ function inferTierFromRoute(pathname, search = '') {
   return 'tier1'
 }
 
+// Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị thanh Xuất Excel / PDF
+const EXPORT_ROUTE_PREFIXES = ['/etickets', '/customers', '/campaigns', '/calls', '/kb', '/reports', '/catalog/']
+
 function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const loc = useLocation()
   const nav = useNavigate()
@@ -142,6 +144,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [navQuery, setNavQuery] = useState('')
   const [masterOpen, setMasterOpen] = useState(() => loc.pathname.startsWith('/catalog/'))
+  const [openGroups, setOpenGroups] = useState(() => ({ [inferTierFromRoute(loc.pathname, loc.search)]: true }))
   const [cmdOpen, setCmdOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportErr, setExportErr] = useState('')
@@ -151,7 +154,16 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const ssoAuthority = (ssoInfo?.ssoAuthority || 'https://minisso.onrender.com').replace(/\/$/, '')
 
   useEffect(() => {
-    setActiveTierKey(inferTierFromRoute(loc.pathname, loc.search))
+    const tierKey = inferTierFromRoute(loc.pathname, loc.search)
+    setActiveTierKey(tierKey)
+    setOpenGroups(prev => {
+      const next = { ...prev, [tierKey]: true }
+      if (loc.pathname.startsWith('/catalog/')) {
+        const mod = CATALOG_REGISTRY.find(m => m.id === loc.pathname.replace('/catalog/', ''))
+        if (mod) next['master:' + mod.group] = true
+      }
+      return next
+    })
     if (loc.pathname.startsWith('/catalog/')) setMasterOpen(true)
     setMobileNavOpen(false)
     setExportErr('')
@@ -256,8 +268,14 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     )
   }
 
+  const toggleGroup = (key) => setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }))
+  const excelFn = exportConfig?.onExcel || exportConfig?.onExportExcel
+  const pdfFn = exportConfig?.onPdf || exportConfig?.onExportPdf
+  const routeAllowsExport = EXPORT_ROUTE_PREFIXES.some(p => loc.pathname.startsWith(p))
+  const showExportBar = routeAllowsExport && Boolean(excelFn || pdfFn)
+
   const runPageExport = async (kind) => {
-    const fn = kind === 'excel' ? exportConfig?.onExcel : exportConfig?.onPdf
+    const fn = kind === 'excel' ? excelFn : pdfFn
     if (!fn) return
     setExportErr('')
     setExportBusy(kind)
@@ -274,7 +292,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const displayName = user?.userName || user?.name || user?.email || 'Chuyên viên'
 
   return (
-    <div className="cskh-shell">
+    <div className={`cskh-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="cskh-topbar">
         <button
           type="button"
@@ -298,6 +316,15 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           </div>
         </a>
 
+        <button
+          type="button"
+          className="cskh-collapse-top"
+          aria-label="Thu gọn hoặc mở rộng menu trái"
+          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+          onClick={() => setSidebarCollapsed(c => !c)}
+        >
+          {sidebarCollapsed ? '☰' : '⇄'}
+        </button>
         <div className="vc-top-context" title={`${breadcrumb.section} · ${breadcrumb.title}`}>
           <span>{breadcrumb.section}</span>
           <span>/</span>
@@ -305,25 +332,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         </div>
 
         <div className="cskh-top-right">
-          <button
-            type="button"
-            className="cskh-top-btn export"
-            disabled={!exportConfig?.onExcel || exportBusy === 'excel'}
-            onClick={() => runPageExport('excel')}
-            title={exportConfig?.label ? `Xuất Excel (.xlsx) — ${exportConfig.label}` : 'Xuất Excel (.xlsx)'}
-          >
-            {exportBusy === 'excel' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-          </button>
-          <button
-            type="button"
-            className="cskh-top-btn export"
-            disabled={!exportConfig?.onPdf || exportBusy === 'pdf'}
-            onClick={() => runPageExport('pdf')}
-            title={exportConfig?.label ? `In / Tải PDF — ${exportConfig.label}` : 'In / Tải PDF'}
-          >
-            {exportBusy === 'pdf' ? 'Đang in...' : 'In / Tải PDF'}
-          </button>
-
           <button
             type="button"
             className="cskh-top-btn"
@@ -359,6 +367,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Icon name="users" size={13} />
             <span>[{tenantLabel}] {displayName}</span>
           </button>
+          <button type="button" className="cskh-top-btn" onClick={onLogout} title="Đăng xuất">
+            Đăng xuất
+          </button>
         </div>
       </header>
 
@@ -378,7 +389,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                 title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
                 aria-label="Thu gọn hoặc mở rộng menu trái"
               >
-                {sidebarCollapsed ? '›' : '‹'}
+                {sidebarCollapsed ? '☰' : '⇄'}
               </button>
               <button
                 type="button"
@@ -406,13 +417,23 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
               if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
               const isTierActive = activeTierKey === tier.key
+              const isOpen = Boolean(q) || Boolean(openGroups[tier.key])
               return (
                 <div key={tier.key} className={`cskh-tier-block ${isTierActive ? 'tier-active' : ''}`}>
-                  <div className={`cskh-tier-head tier-phase-${tier.phase}`} title={tier.title}>
-                    <span className="cskh-tier-no">{tier.tierNo}</span>
-                    <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
-                  </div>
-                  {visible.map(it => {
+                  <button
+                    type="button"
+                    className={`cskh-tier-head cskh-group-btn tier-phase-${tier.phase}`}
+                    title={tier.title}
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(tier.key)}
+                  >
+                    <span className="cskh-group-left">
+                      <span className="cskh-tier-no">{tier.tierNo}</span>
+                      <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
+                    </span>
+                    <span className="cskh-chevron">{isOpen ? '▾' : '▸'}</span>
+                  </button>
+                  {isOpen && visible.map(it => {
                     const active = isLinkMatched(it.to, loc)
                     return (
                       <NavLink
@@ -430,7 +451,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                       </NavLink>
                     )
                   })}
-                  {tier.key === 'tier4' && (
+                  {isOpen && tier.key === 'tier4' && (
                     <>
                       <button
                         type="button"
@@ -446,8 +467,17 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                         if (mVis.length === 0) return null
                         return (
                           <div key={g.key}>
-                            <div className="cskh-subgroup-label" title={g.title}>{g.title}</div>
-                            {mVis.map(it => (
+                            <button
+                              type="button"
+                              className="cskh-subgroup-label cskh-group-btn"
+                              title={g.title}
+                              aria-expanded={Boolean(q) || Boolean(openGroups['master:' + g.key])}
+                              onClick={() => toggleGroup('master:' + g.key)}
+                            >
+                              <span className="cskh-tier-name">{g.title}</span>
+                              <span className="cskh-chevron">{(Boolean(q) || openGroups['master:' + g.key]) ? '▾' : '▸'}</span>
+                            </button>
+                            {(Boolean(q) || openGroups['master:' + g.key]) && mVis.map(it => (
                               <NavLink
                                 key={it.to}
                                 to={it.to}
@@ -489,6 +519,32 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               <strong>{exportConfig?.label || breadcrumb.title}</strong>
             </div>
             <div className="row">
+              {showExportBar && (
+                <div className="cskh-export-bar">
+                  {excelFn && (
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      disabled={exportBusy === 'excel'}
+                      onClick={() => runPageExport('excel')}
+                      title={exportConfig?.label ? `Xuất Excel (.xlsx) — ${exportConfig.label}` : 'Xuất Excel (.xlsx)'}
+                    >
+                      {exportBusy === 'excel' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
+                    </button>
+                  )}
+                  {pdfFn && (
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      disabled={exportBusy === 'pdf'}
+                      onClick={() => runPageExport('pdf')}
+                      title={exportConfig?.label ? `In / Tải PDF — ${exportConfig.label}` : 'In / Tải PDF'}
+                    >
+                      {exportBusy === 'pdf' ? 'Đang in...' : 'In / Tải PDF'}
+                    </button>
+                  )}
+                </div>
+              )}
               <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>
                 <Icon name="phone" size={14} /> Phòng họp Video
               </button>
@@ -592,6 +648,23 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [orgs, setOrgs] = useState([])
   const [ssoInfo, setSsoInfo] = useState(null)
+  const [ssoError, setSsoError] = useState('')
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const err = url.searchParams.get('sso_error')
+    if (err) {
+      setSsoError(err)
+      url.searchParams.delete('sso_error')
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    }
+  }, [])
+
+  const startSsoLogin = () => {
+    const base = ssoInfo?.ssoLoginUrl || '/api/auth/sso/login'
+    const returnTo = window.location.pathname + window.location.search + window.location.hash
+    window.location.assign(base + (base.includes('?') ? '&' : '?') + 'returnTo=' + encodeURIComponent(returnTo))
+  }
 
   const isPublicRoute = loc.pathname.startsWith('/portal') || loc.pathname.startsWith('/survey/')
 
@@ -640,9 +713,16 @@ export default function App() {
     else setChecking(false)
   }, [isPublicRoute])
 
+  useEffect(() => {
+    if (!isPublicRoute && !checking && !user && !ssoError) startSsoLogin()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPublicRoute, checking, user, ssoError])
+
   const handleLogout = async () => {
-    await Promise.allSettled([auth.ssoLogout(), auth.logout()])
+    const results = await Promise.allSettled([auth.ssoLogout(), auth.logout()])
+    const logoutUrl = results.map(r => (r.status === 'fulfilled' ? r.value?.ssoLogoutUrl : null)).find(Boolean)
     setUser(null)
+    if (logoutUrl) window.location.assign(logoutUrl)
   }
 
   const handleSwitchOrg = async (apiKey) => {
@@ -662,19 +742,24 @@ export default function App() {
     )
   }
 
-  if (checking) {
-    return <div className="center muted" style={{ padding: 48 }}>Đang khởi tạo không gian làm việc VinaCore CSKH 360°...</div>
+  if (checking || (!user && !ssoError)) {
+    return (
+      <div className="cskh-sso-splash" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
+        <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
+      </div>
+    )
   }
 
   if (!user) {
     return (
-      <LoginPage
-        ssoInfo={ssoInfo}
-        onSuccess={(u) => {
-          setUser({ ...u, tenant: u.orgName || 'VinaCore', isSso: false })
-          auth.orgs().then(r => setOrgs(r?.items || [])).catch(() => {})
-        }}
-      />
+      <div className="cskh-sso-splash">
+        <div className="cskh-sso-card">
+          <h3 style={{ margin: 0 }}>VinaCore CSKH 360°</h3>
+          <div className="muted">Không thể đăng nhập qua MiniSSO ({ssoError}). Vui lòng thử lại.</div>
+          <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
+          <a href="https://minisso.onrender.com/register" target="_blank" rel="noreferrer">Đăng ký tài khoản mới</a>
+        </div>
+      </div>
     )
   }
 
