@@ -197,15 +197,15 @@ public class ApiSkyCsController(ISkyCsService svc) : ControllerBase
         ChannelId = r.ChannelId ?? ConvConst.CHANNEL_NONE,
         SourceId = r.SourceId ?? ConvConst.SOURCE_OTHER,
         TypeId = r.TypeId ?? 0,
-        StatusId = r.StatusId ?? 0,
+        StatusId = r.StatusId is > 0 ? r.StatusId.Value : ConvConst.STATUS_NEW,
         PriorityId = r.PriorityId ?? ConvConst.PRIORITY_NORMAL,
         ProductId = r.ProductId ?? 0,
         BizHourId = r.BizHourId ?? 0,
         SLAId = r.SLAId ?? 0,
         Tags = r.Tags,
-        Deadline = r.Deadline,
+        Deadline = string.IsNullOrWhiteSpace(r.Deadline) ? DateTime.Now.AddHours(24).ToString("yyyy-MM-dd HH:mm") : r.Deadline,
         TeamId = r.TeamId ?? 0,
-        PicId = r.PicId ?? 0,
+        PicId = r.PicId is > 0 ? r.PicId.Value : (r.CurrentUserId is > 0 ? r.CurrentUserId.Value : 1),
         WorkflowId = r.WorkflowId ?? 0,
         Customer = new CsCustomer
         {

@@ -544,12 +544,37 @@ function ConversationsPanel() {
 }
 
 function ConvCreateModal({ onClose, onSaved }) {
-  const [f, setF] = useState({ title: '', customerName: '', customerPhone: '', channelId: 6 })
+  const defaultDeadline = () => {
+    const d = new Date(Date.now() + 24 * 3600 * 1000)
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+  const [f, setF] = useState({
+    title: '',
+    customerName: '',
+    customerPhone: '',
+    channelId: 6,
+    statusId: 1,
+    priorityId: 2,
+    deadline: defaultDeadline(),
+    picId: 1
+  })
   const [err, setErr] = useState('')
   const submit = async (e) => {
     e.preventDefault()
-    try { const r = await api.conversationCreate({ ...f, channelId: Number(f.channelId) }); onSaved(r.id) }
-    catch (ex) { setErr(ex.message) }
+    setErr('')
+    try {
+      const r = await api.conversationCreate({
+        ...f,
+        channelId: Number(f.channelId),
+        statusId: Number(f.statusId) || 1,
+        priorityId: Number(f.priorityId) || 2,
+        picId: Number(f.picId) || 1
+      })
+      onSaved(r.id)
+    } catch (ex) {
+      setErr(ex.message)
+    }
   }
   return (
     <Modal title="Tạo Hội thoại mới" onClose={onClose} footer={
@@ -561,9 +586,42 @@ function ConvCreateModal({ onClose, onSaved }) {
       <form id="conv-form" onSubmit={submit}>
         {err && <Flash msg={{ ok: false, text: err }} />}
         <div className="form-grid">
-          <div style={{ gridColumn: '1 / -1' }}><label>Tiêu đề *</label><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required /></div>
-          <PickerField label="Khách hàng *" type="customer" value={f.customerName} onChange={v => setF({ ...f, customerName: v })} onPickRow={r => setF(p => ({ ...p, customerName: r.customerName || '', customerPhone: r.phone || '' }))} required />
-          <div><label>SĐT</label><input value={f.customerPhone} onChange={e => setF({ ...f, customerPhone: e.target.value })} /></div>
+          <div style={{ gridColumn: '1 / -1' }}><label>Tiêu đề *</label><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Nhập tiêu đề hội thoại..." required /></div>
+          <PickerField label="Khách hàng" type="customer" value={f.customerName} onChange={v => setF({ ...f, customerName: v })} onPickRow={r => setF(p => ({ ...p, customerName: r.customerName || '', customerPhone: r.phone || '' }))} required />
+          <div><label>Số điện thoại</label><input value={f.customerPhone} onChange={e => setF({ ...f, customerPhone: e.target.value })} placeholder="09xxxxxxxx" /></div>
+          <div>
+            <label>Trạng thái *</label>
+            <select value={f.statusId} onChange={e => setF({ ...f, statusId: Number(e.target.value) })} required>
+              <option value={1}>Mới tạo</option>
+              <option value={2}>Đang xử lý</option>
+              <option value={3}>Chờ phản hồi khách hàng</option>
+              <option value={4}>Đã giải quyết</option>
+              <option value={5}>Đã đóng</option>
+            </select>
+          </div>
+          <div>
+            <label>Kênh tiếp nhận</label>
+            <select value={f.channelId} onChange={e => setF({ ...f, channelId: Number(e.target.value) })}>
+              <option value={6}>Chat trực tuyến / Web</option>
+              <option value={1}>Tổng đài Hotline</option>
+              <option value={2}>Zalo OA</option>
+              <option value={3}>Facebook</option>
+              <option value={4}>Email</option>
+            </select>
+          </div>
+          <div>
+            <label>Mức ưu tiên</label>
+            <select value={f.priorityId} onChange={e => setF({ ...f, priorityId: Number(e.target.value) })}>
+              <option value={1}>Thấp</option>
+              <option value={2}>Bình thường</option>
+              <option value={3}>Cao</option>
+              <option value={4}>Khẩn cấp</option>
+            </select>
+          </div>
+          <div>
+            <label>Hạn xử lý (SLA)</label>
+            <input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="yyyy-MM-dd HH:mm" />
+          </div>
         </div>
       </form>
     </Modal>
