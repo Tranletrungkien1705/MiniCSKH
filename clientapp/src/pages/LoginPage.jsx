@@ -1,27 +1,25 @@
 /**
- * LoginPage.jsx — Màn hình đăng nhập & đăng ký kèm Đồng thuận NĐ 13/2023/NĐ-CP cho VinaCore CSKH 360°.
+ * LoginPage.jsx — Cổng đăng nhập tập trung MiniSSO (OAuth2 / OIDC) + fallback nội bộ cho VinaCore CSKH 360°.
+ * Tuân thủ NĐ 13/2023/NĐ-CP: Đồng thuận chỉ hiển thị trên trang Đăng ký tập trung, KHÔNG hiển thị trên màn hình Đăng nhập.
  */
 import React, { useEffect, useState } from 'react'
-import { apiFetch, auth } from '../api'
+import { auth } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash } from '../components/UiKit'
-import { VinaConsentCheckbox, validateVinaConsentState } from '../vinacore-ui/components/VinaConsentCheckbox'
 
-export default function LoginPage({ onSuccess }) {
-  const [mode, setMode] = useState('login') // 'login' | 'register'
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
+export default function LoginPage({ onSuccess, ssoInfo }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [orgs, setOrgs] = useState([])
   const [orgApiKey, setOrgApiKey] = useState('')
-  const [consent, setConsent] = useState({
-    consentProfileAndLogin: false,
-    consentPreferencesAndAiHistory: true,
-  })
-  const [showConsentError, setShowConsentError] = useState(false)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const ssoAuthority = (ssoInfo?.ssoAuthority || 'https://minisso.onrender.com').replace(/\/$/, '')
+  const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` || '/' : '/'
+  const ssoLoginHref = `/api/auth/sso/login?returnTo=${encodeURIComponent(returnTo)}`
+  const ssoRegisterHref = ssoInfo?.ssoRegisterUrl || `${ssoAuthority}/register`
+  const ssoPortalHref = ssoInfo?.ssoPortalUrl || `${ssoAuthority}/portal`
 
   useEffect(() => {
     auth.orgs().then(r => {
@@ -32,41 +30,9 @@ export default function LoginPage({ onSuccess }) {
     }).catch(() => {})
   }, [])
 
-  const submit = async (e) => {
+  const submitLocal = async (e) => {
     e.preventDefault()
     setErr('')
-
-    if (mode === 'register') {
-      const check = validateVinaConsentState(consent.consentProfileAndLogin)
-      if (!check.valid) {
-        setShowConsentError(true)
-        setErr(check.message)
-        return
-      }
-      setLoading(true)
-      try {
-        const r = await apiFetch('/auth/register', {
-          method: 'POST',
-          body: {
-            fullName,
-            email,
-            password,
-            phone,
-            orgApiKey,
-            consentProfileAndLogin: consent.consentProfileAndLogin,
-            consentPreferencesAndAiHistory: consent.consentPreferencesAndAiHistory,
-            policyVersion: '2026.1',
-          },
-        })
-        if (r?.ok && r.user) onSuccess(r.user)
-      } catch (ex) {
-        setErr(ex.message)
-      } finally {
-        setLoading(false)
-      }
-      return
-    }
-
     setLoading(true)
     try {
       const r = await auth.login({ email, password, orgApiKey })
@@ -91,118 +57,83 @@ export default function LoginPage({ onSuccess }) {
           </div>
         </div>
 
-        <div className="tabs" style={{ width: '100%', marginBottom: 14 }}>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
-            style={{ flex: 1 }}
-            onClick={() => { setMode('login'); setErr(''); setShowConsentError(false) }}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
-            style={{ flex: 1 }}
-            onClick={() => { setMode('register'); setErr(''); setShowConsentError(false) }}
-          >
-            Đăng ký &amp; NĐ 13
-          </button>
-        </div>
-
         <Flash msg={err ? { ok: false, text: err } : null} onClose={() => setErr('')} />
 
-        <form onSubmit={submit}>
-          {mode === 'register' && (
-            <>
-              <div style={{ marginBottom: 10 }}>
-                <label htmlFor="reg-fullname">Họ và tên chuyên viên</label>
-                <input
-                  id="reg-fullname"
-                  value={fullName}
-                  onChange={e => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn An"
-                  required
-                />
-              </div>
-              <div style={{ marginBottom: 10 }}>
-                <label htmlFor="reg-phone">Số điện thoại liên hệ</label>
-                <input
-                  id="reg-phone"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  placeholder="0901234567"
-                />
-              </div>
-            </>
-          )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+          <a
+            href={ssoLoginHref}
+            className="btn"
+            style={{ width: '100%', padding: '11px 14px', justifyContent: 'center', fontWeight: 700, textDecoration: 'none' }}
+          >
+            Đăng nhập tập trung qua MiniSSO
+          </a>
 
-          <div style={{ marginBottom: 12 }}>
-            <label htmlFor="login-email">Email / Tài khoản Chuyên viên</label>
-            <input
-              id="login-email"
-              name="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="ha@cskh.vn hoặc admin@cskh.vn"
-              required
-              autoFocus
-            />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5 }}>
+            <a href={ssoRegisterHref} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
+              Đăng ký tài khoản mới →
+            </a>
+            <a href={ssoPortalHref} className="muted" style={{ textDecoration: 'none' }}>
+              ← Cổng Ứng dụng VinaCore
+            </a>
           </div>
-          <div style={{ marginBottom: 12 }}>
-            <label htmlFor="login-password">Mật khẩu</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Nhập mật khẩu"
-              required
-            />
-          </div>
-          {orgs.length > 0 && (
-            <div style={{ marginBottom: 14 }}>
-              <label htmlFor="login-org">Đơn vị làm việc</label>
-              <select id="login-org" value={orgApiKey} onChange={e => setOrgApiKey(e.target.value)}>
-                {orgs.map(o => <option key={o.id} value={o.apiKey}>{o.name}</option>)}
-              </select>
-            </div>
-          )}
+        </div>
 
-          {mode === 'register' && (
-            <div style={{ marginBottom: 14 }}>
-              <VinaConsentCheckbox
-                consentProfileAndLogin={consent.consentProfileAndLogin}
-                consentPreferencesAndAiHistory={consent.consentPreferencesAndAiHistory}
-                onChange={setConsent}
-                showError={showConsentError}
+        <details style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <summary className="muted" style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600 }}>
+            Đăng nhập nội bộ (Chuyên viên / Tài khoản cục bộ)
+          </summary>
+
+          <form onSubmit={submitLocal} style={{ marginTop: 12 }}>
+            <div style={{ marginBottom: 10 }}>
+              <label htmlFor="login-email">Email / Tài khoản Chuyên viên</label>
+              <input
+                id="login-email"
+                name="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="ha@cskh.vn hoặc admin@cskh.vn"
+                required
               />
             </div>
-          )}
-
-          <button
-            type="submit"
-            className="btn"
-            style={{ width: '100%', padding: '10px 14px' }}
-            disabled={loading || (mode === 'register' && !consent.consentProfileAndLogin)}
-          >
-            {loading
-              ? 'Đang xử lý...'
-              : (mode === 'register' ? 'Đăng ký & Lưu Đồng thuận NĐ 13' : 'Đăng nhập hệ thống')}
-          </button>
-        </form>
-
-        {mode === 'login' && (
-          <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <div className="muted" style={{ fontSize: 11.5 }}>Chọn nhanh tài khoản chuyên viên (nhập mật khẩu để xác thực):</div>
-            <div className="quick-accounts">
-              <button type="button" className="btn gray xs" onClick={() => setEmail('ha@cskh.vn')}>Nguyễn Thu Hà (Trưởng nhóm)</button>
-              <button type="button" className="btn gray xs" onClick={() => setEmail('minh@cskh.vn')}>Trần Văn Minh (Kỹ thuật)</button>
-              <button type="button" className="btn gray xs" onClick={() => setEmail('admin@cskh.vn')}>Quản trị viên CSKH</button>
+            <div style={{ marginBottom: 10 }}>
+              <label htmlFor="login-password">Mật khẩu</label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Nhập mật khẩu"
+                required
+              />
             </div>
-          </div>
-        )}
+            {orgs.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <label htmlFor="login-org">Đơn vị làm việc</label>
+                <select id="login-org" value={orgApiKey} onChange={e => setOrgApiKey(e.target.value)}>
+                  {orgs.map(o => <option key={o.id} value={o.apiKey}>{o.name}</option>)}
+                </select>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn ghost"
+              style={{ width: '100%', padding: '9px 14px' }}
+              disabled={loading}
+            >
+              {loading ? 'Đang xác thực...' : 'Đăng nhập nội bộ'}
+            </button>
+
+            <div style={{ marginTop: 10 }}>
+              <div className="muted" style={{ fontSize: 11.5 }}>Chọn nhanh tài khoản chuyên viên:</div>
+              <div className="quick-accounts">
+                <button type="button" className="btn gray xs" onClick={() => setEmail('ha@cskh.vn')}>Nguyễn Thu Hà (Trưởng nhóm)</button>
+                <button type="button" className="btn gray xs" onClick={() => setEmail('admin@cskh.vn')}>Admin CSKH</button>
+              </div>
+            </div>
+          </form>
+        </details>
       </div>
     </div>
   )

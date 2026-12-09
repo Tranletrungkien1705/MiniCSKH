@@ -9,6 +9,7 @@ import { api, downloadCsv, exportRowsToCsv, fmtNum } from '../api'
 import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const DONUT_PALETTE = ['#00703c', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#0f766e', '#64748b']
 
@@ -210,9 +211,88 @@ export default function ReportsHubPage() {
     }
   }, [rows, activeRpt, tableCols])
 
+  const biExportSpec = useMemo(() => {
+    if (biTab === 'agents') {
+      return {
+        title: 'BÁO CÁO BI · HIỆU SUẤT CHUYÊN VIÊN CSKH',
+        filePrefix: 'bi-hieu-suat-chuyen-vien',
+        sheetName: 'HieuSuatAgent',
+        columns: [
+          { header: 'Mã Agent', key: 'agentCode', width: 18 },
+          { header: 'Chuyên viên', key: 'agentName', width: 26 },
+          { header: 'Tổng phiếu', key: 'totalTickets', width: 12 },
+          { header: 'Đã xử lý', key: 'solvedOrClosed', width: 12 },
+          { header: 'Quá hạn', key: 'overdueCount', width: 12 },
+          { header: 'Đạt SLA (%)', key: 'slaComplianceRate', width: 14 },
+          { header: 'PH đầu TB (p)', key: 'avgFirstResMinutes', width: 14 },
+          { header: 'CSAT TB', key: 'avgCsat', width: 12 },
+          { header: 'Leo thang', key: 'escalatedCount', width: 12 }
+        ]
+      }
+    }
+    if (biTab === 'sla') {
+      return {
+        title: 'BÁO CÁO BI · CẢNH BÁO & VI PHẠM SLA',
+        filePrefix: 'bi-canh-bao-sla',
+        sheetName: 'CanhBaoSLA',
+        columns: [
+          { header: 'Mã phiếu', key: 'ticketID', width: 18 },
+          { header: 'Tiêu đề', key: 'ticketName', width: 34 },
+          { header: 'Khách hàng', key: 'customerName', width: 24 },
+          { header: 'Phụ trách', key: 'agentName', width: 20 },
+          { header: 'Trạng thái', key: 'ticketStatus', width: 14 },
+          { header: 'Cảnh báo SLA', key: 'slaWarningLevel', width: 16 },
+          { header: 'Pause (p)', key: 'slaPausedMinutes', width: 12 },
+          { header: 'Thực tế (p)', key: 'processTime', width: 12 }
+        ]
+      }
+    }
+    if (biTab === 'surveys') {
+      return {
+        title: 'BÁO CÁO BI · KHẢO SÁT CSAT & NPS',
+        filePrefix: 'bi-khao-sat-csat-nps',
+        sheetName: 'KhaoSatCSAT',
+        columns: [
+          { header: 'Token', key: 'token', width: 18 },
+          { header: 'Mã Ticket', key: 'ticketID', width: 16 },
+          { header: 'Khách hàng', key: 'customerName', width: 24 },
+          { header: 'Chuyên viên', key: 'agentName', width: 22 },
+          { header: 'CSAT', key: 'csatScore', width: 10 },
+          { header: 'NPS', key: 'npsScore', width: 10 },
+          { header: 'Nhận xét', key: 'comment', width: 30 },
+          { header: 'Trạng thái', key: 'status', width: 14 }
+        ]
+      }
+    }
+    return {
+      title: 'BÁO CÁO BI · HIỆU SUẤT THEO PHÒNG BAN',
+      filePrefix: 'bi-theo-phong-ban',
+      sheetName: 'TheoPhongBan',
+      columns: [
+        { header: 'Mã Phòng ban', key: 'departmentCode', width: 16 },
+        { header: 'Tên Phòng ban', key: 'departmentName', width: 28 },
+        { header: 'Tổng phiếu', key: 'totalTickets', width: 14 },
+        { header: 'Đã xử lý', key: 'solvedOrClosed', width: 14 },
+        { header: 'Quá hạn', key: 'overdueCount', width: 14 },
+        { header: 'Đạt SLA (%)', key: 'slaComplianceRate', width: 16 }
+      ]
+    }
+  }, [biTab])
+
   const exportActiveXlsx = async () => {
     try {
       if (selectedId === 'kpi-sla') {
+        if (activeBiList.length > 0) {
+          await api.exportTableXlsx({
+            title: biExportSpec.title,
+            subtitle: `Dữ liệu BI trực tiếp · ${activeBiList.length} bản ghi`,
+            sheetName: biExportSpec.sheetName,
+            fileName: `${biExportSpec.filePrefix}.xlsx`,
+            columns: biExportSpec.columns,
+            rows: activeBiList
+          })
+          return
+        }
         await api.exportCskhXlsx()
         return
       }
@@ -228,12 +308,23 @@ export default function ReportsHubPage() {
       } else {
         await api.exportCatalogReportXlsx(selectedId)
       }
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(e.message); throw e }
   }
 
   const exportActivePdf = async () => {
     try {
       if (selectedId === 'kpi-sla') {
+        if (activeBiList.length > 0) {
+          await api.exportTablePdf({
+            title: biExportSpec.title,
+            subtitle: `Dữ liệu BI trực tiếp · ${activeBiList.length} dòng`,
+            fileName: `${biExportSpec.filePrefix}.pdf`,
+            columns: biExportSpec.columns.slice(0, 9),
+            rows: activeBiList,
+            orientation: 'landscape'
+          })
+          return
+        }
         await api.exportCskhPdf()
         return
       }
@@ -249,8 +340,14 @@ export default function ReportsHubPage() {
       } else {
         await api.exportCatalogReportPdf(selectedId)
       }
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(e.message); throw e }
   }
+
+  useVinaPageExport({
+    label: selectedId === 'kpi-sla' ? biExportSpec.title : (activeRpt?.title || selectedId),
+    onExcel: exportActiveXlsx,
+    onPdf: exportActivePdf
+  }, [selectedId, biTab, activeBiList, rows, tableCols, activeRpt, biExportSpec])
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '295px 1fr', gap: 16 }}>
@@ -311,12 +408,6 @@ export default function ReportsHubPage() {
             {selectedId === 'kpi-sla' && (
               <button type="button" className="btn ghost sm" onClick={evaluateSlaNow}>Quét SLA ngay</button>
             )}
-            <button type="button" className="btn ghost sm" onClick={exportActiveXlsx}>
-              Xuất Excel (.xlsx)
-            </button>
-            <button type="button" className="btn ghost sm" onClick={exportActivePdf}>
-              In / Tải PDF
-            </button>
             {selectedId === 'kpi-sla' ? (
               <button type="button" className="btn ghost sm" onClick={() => downloadCsv('/reports/export-csv', { scope: 'eticket', ...filters })}>Xuất CSV</button>
             ) : (

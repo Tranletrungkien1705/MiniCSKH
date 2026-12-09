@@ -5,6 +5,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, Pager, PickerField, clickableRowProps } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 /** Trang quản trị Kho tri thức CSKH */
 export default function KbCenterPage() {
@@ -27,6 +28,35 @@ export default function KbCenterPage() {
   }
   useEffect(() => { load(page, pageSize) }, [page, pageSize])
 
+  useVinaPageExport({
+    label: 'Kho Tri thức CSKH (KB)',
+    onExcel: () => api.exportTableXlsx({
+      title: 'KHO TRI THỨC CSKH',
+      sheetName: 'KB_Post',
+      fileName: 'kb-posts.xlsx',
+      columns: [
+        { header: 'Mã bài', key: 'postId', width: 16 },
+        { header: 'Tiêu đề', key: 'title', width: 38 },
+        { header: 'Danh mục', key: 'categoryCode', width: 16 },
+        { header: 'Lượt xem', key: 'viewCount', width: 12 },
+        { header: 'Xuất bản', key: 'isPublished', width: 12 }
+      ],
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'KHO TRI THỨC CSKH',
+      subtitle: `${rows.length} bài viết hiển thị`,
+      fileName: 'kb-posts.pdf',
+      columns: [
+        { header: 'Mã bài', key: 'postId', width: 16 },
+        { header: 'Tiêu đề', key: 'title', width: 42 },
+        { header: 'Danh mục', key: 'categoryCode', width: 16 },
+        { header: 'Lượt xem', key: 'viewCount', width: 12 }
+      ],
+      rows
+    }),
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -35,31 +65,6 @@ export default function KbCenterPage() {
           <div className="muted">Quản lý bài viết hướng dẫn, chính sách, tra cứu nhanh khi xử lý eTicket</div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
-            title: 'KHO TRI THỨC CSKH',
-            sheetName: 'KB_Post',
-            fileName: 'kb-posts.xlsx',
-            columns: [
-              { header: 'Mã bài', key: 'postId', width: 16 },
-              { header: 'Tiêu đề', key: 'title', width: 38 },
-              { header: 'Danh mục', key: 'categoryCode', width: 16 },
-              { header: 'Lượt xem', key: 'viewCount', width: 12 },
-              { header: 'Xuất bản', key: 'isPublished', width: 12 }
-            ],
-            rows
-          }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
-            title: 'KHO TRI THỨC CSKH',
-            subtitle: `${rows.length} bài viết hiển thị`,
-            fileName: 'kb-posts.pdf',
-            columns: [
-              { header: 'Mã bài', key: 'postId', width: 16 },
-              { header: 'Tiêu đề', key: 'title', width: 42 },
-              { header: 'Danh mục', key: 'categoryCode', width: 16 },
-              { header: 'Lượt xem', key: 'viewCount', width: 12 }
-            ],
-            rows
-          }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('kb-posts.csv', rows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setEditPost({ mode: 'create', row: { postId: `KB${Date.now().toString().slice(-6)}`, title: '', categoryCode: 'CHUNG', summary: '', content: '', isPublished: true } })}>+ Tạo bài viết</button>
         </div>

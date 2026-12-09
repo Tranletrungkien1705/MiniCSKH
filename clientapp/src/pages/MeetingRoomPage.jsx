@@ -6,8 +6,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as signalR from '@microsoft/signalr'
+import { api } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const RTC_CONFIG = {
   iceServers: [
@@ -316,6 +318,50 @@ export default function MeetingRoomPage({ currentUser }) {
     : connState === 'connecting'
       ? <span className="badge warning">Đang kết nối SignalR...</span>
       : <span className="badge danger">Mất kết nối SignalR</span>
+
+  const meetingExportRows = messages.length > 0
+    ? messages.map((m, idx) => ({
+        stt: idx + 1,
+        senderName: m.senderName || 'Agent',
+        message: m.message || '',
+        time: fmtClock(m.timestampIso) || '—'
+      }))
+    : (peers.length > 0
+        ? peers.map((p, idx) => ({
+            stt: idx + 1,
+            senderName: p.displayName || 'Thành viên',
+            message: `Đang tham gia phòng ${activeRoom}`,
+            time: new Date().toLocaleTimeString('vi-VN')
+          }))
+        : [{ stt: 1, senderName: displayName, message: `Phòng họp Video CSKH (${activeRoom})`, time: new Date().toLocaleTimeString('vi-VN') }])
+
+  useVinaPageExport({
+    label: `Phòng họp Video (${activeRoom})`,
+    onExcel: () => api.exportTableXlsx({
+      title: `BIÊN BẢN PHÒNG HỌP VIDEO CSKH — ${activeRoom}`,
+      sheetName: 'PhongHop',
+      fileName: `phong-hop-${activeRoom}.xlsx`,
+      columns: [
+        { header: 'STT', key: 'stt', width: 8 },
+        { header: 'Người tham gia', key: 'senderName', width: 24 },
+        { header: 'Nội dung / Trạng thái', key: 'message', width: 46 },
+        { header: 'Thời gian', key: 'time', width: 16 }
+      ],
+      rows: meetingExportRows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: `BIÊN BẢN PHÒNG HỌP VIDEO CSKH — ${activeRoom}`,
+      subtitle: `${peers.length} thành viên · ${messages.length} tin nhắn`,
+      fileName: `phong-hop-${activeRoom}.pdf`,
+      columns: [
+        { header: 'STT', key: 'stt', width: 8 },
+        { header: 'Thành viên', key: 'senderName', width: 22 },
+        { header: 'Nội dung / Trạng thái', key: 'message', width: 44 },
+        { header: 'Thời gian', key: 'time', width: 16 }
+      ],
+      rows: meetingExportRows
+    })
+  }, [activeRoom, meetingExportRows, peers.length, messages.length])
 
   return (
     <div>

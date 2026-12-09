@@ -1,7 +1,7 @@
 /**
  * UiKit.jsx — Thư viện thành phần UI nghiệp vụ dùng chung (Flash, StatusBadge, Modal, Pager, PopupPickerModal, PickerField).
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { lookups } from '../api'
 
 /** Thông báo trạng thái thao tác (Thành công / Lỗi) */
@@ -72,6 +72,7 @@ export function clickableRowProps(onOpen, label) {
 }
 
 export function Modal({ title, onClose, size = '', top = false, footer, children }) {
+  const downOnBackdrop = useRef(false)
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.()
@@ -81,7 +82,17 @@ export function Modal({ title, onClose, size = '', top = false, footer, children
   }, [onClose])
 
   return (
-    <div className={`modal-bg ${top ? 'top' : ''}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className={`modal-bg ${top ? 'top' : ''}`}
+      onMouseDown={e => { downOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => {
+        if (downOnBackdrop.current && e.target === e.currentTarget) onClose?.()
+        downOnBackdrop.current = false
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className={`modal ${size}`} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>

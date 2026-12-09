@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { addDaysIso, api, exportRowsToCsv, fmtDate, todayIso, ET_TYPES } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 /** Trang quản lý Chiến dịch CSKH & Khảo sát đa kênh */
 export default function CampaignsSurveysPage() {
@@ -53,6 +54,36 @@ function CpnCampaignPanel() {
   }
   useEffect(() => { load(page, pageSize) }, [page, pageSize])
 
+  useVinaPageExport({
+    label: 'Chiến dịch CSKH & Gọi ra',
+    onExcel: () => api.exportTableXlsx({
+      title: 'CHIẾN DỊCH CSKH & GỌI RA',
+      sheetName: 'CpnCampaign',
+      fileName: 'chien-dich-cskh.xlsx',
+      columns: [
+        { header: 'Mã CD', key: 'campaignCode', width: 16 },
+        { header: 'Tên chiến dịch', key: 'campaignName', width: 34 },
+        { header: 'Loại', key: 'campaignType', width: 14 },
+        { header: 'Bắt đầu', key: 'startDate', width: 16 },
+        { header: 'Kết thúc', key: 'endDate', width: 16 },
+        { header: 'Trạng thái', key: 'statusText', width: 14 }
+      ],
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'CHIẾN DỊCH CSKH & GỌI RA',
+      subtitle: `${rows.length} chiến dịch hiển thị`,
+      fileName: 'chien-dich-cskh.pdf',
+      columns: [
+        { header: 'Mã CD', key: 'campaignCode', width: 16 },
+        { header: 'Tên chiến dịch', key: 'campaignName', width: 36 },
+        { header: 'Loại', key: 'campaignType', width: 14 },
+        { header: 'Trạng thái', key: 'statusText', width: 16 }
+      ],
+      rows
+    })
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -61,32 +92,6 @@ function CpnCampaignPanel() {
           <div className="muted">Tạo chiến dịch · Phân bổ đa khách hàng & Agent qua Popup · Chấm điểm CSAT 1-5 sao</div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
-            title: 'CHIẾN DỊCH CSKH & GỌI RA',
-            sheetName: 'CpnCampaign',
-            fileName: 'chien-dich-cskh.xlsx',
-            columns: [
-              { header: 'Mã CD', key: 'campaignCode', width: 16 },
-              { header: 'Tên chiến dịch', key: 'campaignName', width: 34 },
-              { header: 'Loại', key: 'campaignType', width: 14 },
-              { header: 'Bắt đầu', key: 'startDate', width: 16 },
-              { header: 'Kết thúc', key: 'endDate', width: 16 },
-              { header: 'Trạng thái', key: 'statusText', width: 14 }
-            ],
-            rows
-          }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
-            title: 'CHIẾN DỊCH CSKH & GỌI RA',
-            subtitle: `${rows.length} chiến dịch hiển thị`,
-            fileName: 'chien-dich-cskh.pdf',
-            columns: [
-              { header: 'Mã CD', key: 'campaignCode', width: 16 },
-              { header: 'Tên chiến dịch', key: 'campaignName', width: 36 },
-              { header: 'Loại', key: 'campaignType', width: 14 },
-              { header: 'Trạng thái', key: 'statusText', width: 16 }
-            ],
-            rows
-          }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('chien-dich-cskh.csv', rows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Chiến dịch</button>
         </div>
@@ -478,6 +483,39 @@ function SurveyTicketPanel() {
   const load = () => api.surveyTickets({ page: 1, pageSize: 30 }).then(r => setRows(r.items)).catch(e => flash(false, e.message))
   useEffect(() => { load() }, [])
 
+  useVinaPageExport({
+    label: 'Chiến dịch Khảo sát eTicket',
+    onExcel: () => api.exportTableXlsx({
+      title: 'CHIẾN DỊCH KHẢO SÁT ETICKET',
+      sheetName: 'SurveyTicket',
+      fileName: 'khao-sat-eticket.xlsx',
+      columns: [
+        { header: 'Mã CDKS', key: 'cpnSvTicketCode', width: 16 },
+        { header: 'Tên chiến dịch khảo sát', key: 'cpnSvTicketName', width: 34 },
+        { header: 'Phạm vi', key: 'surveyScope', width: 16 },
+        { header: 'Loại Ticket', key: 'ticketType', width: 16 },
+        { header: 'Đã phản hồi', key: 'qtyRespond', width: 14 },
+        { header: 'Đã gửi', key: 'qtySent', width: 12 },
+        { header: 'Hài lòng (%)', key: 'satisfactionRate', width: 14 },
+        { header: 'Trạng thái', key: 'cpnSvTKStatus', width: 14 }
+      ],
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'CHIẾN DỊCH KHẢO SÁT ETICKET',
+      subtitle: `${rows.length} chiến dịch khảo sát`,
+      fileName: 'khao-sat-eticket.pdf',
+      columns: [
+        { header: 'Mã', key: 'cpnSvTicketCode', width: 15 },
+        { header: 'Tên chiến dịch', key: 'cpnSvTicketName', width: 32 },
+        { header: 'Phạm vi', key: 'surveyScope', width: 14 },
+        { header: 'Hài lòng (%)', key: 'satisfactionRate', width: 14 },
+        { header: 'Trạng thái', key: 'cpnSvTKStatus', width: 14 }
+      ],
+      rows
+    })
+  }, [rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -655,6 +693,34 @@ function SurveyFormsPanel() {
     api.csat().then(setCsat).catch(() => {})
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    label: 'Mẫu Khảo sát Đa câu hỏi & CSAT',
+    onExcel: () => api.exportTableXlsx({
+      title: 'DANH MỤC MẪU KHẢO SÁT CSAT ĐA CÂU HỎI',
+      sheetName: 'SurveyForms',
+      fileName: 'mau-khao-sat-csat.xlsx',
+      columns: [
+        { header: 'Mã mẫu', key: 'frmSurveyCode', width: 16 },
+        { header: 'Tên mẫu khảo sát', key: 'frmSurveyName', width: 34 },
+        { header: 'Mô tả / Bộ câu hỏi', key: 'frmSurveyDesc', width: 42 },
+        { header: 'Hoạt động', key: 'flagActive', width: 12 }
+      ],
+      rows: forms
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'DANH MỤC MẪU KHẢO SÁT CSAT ĐA CÂU HỎI',
+      subtitle: `${forms.length} mẫu khảo sát · ${callSurveys.length} khảo sát cuộc gọi`,
+      fileName: 'mau-khao-sat-csat.pdf',
+      columns: [
+        { header: 'Mã mẫu', key: 'frmSurveyCode', width: 16 },
+        { header: 'Tên mẫu khảo sát', key: 'frmSurveyName', width: 32 },
+        { header: 'Mô tả', key: 'frmSurveyDesc', width: 38 },
+        { header: 'TT', key: 'flagActive', width: 10 }
+      ],
+      rows: forms
+    })
+  }, [forms, callSurveys.length])
 
   const parseQuestions = (frm) => {
     try {
@@ -880,6 +946,37 @@ function ZaloEmailPanel() {
     api.emailBatches({}).then(r => setEmailRows(r.items)).catch(() => {})
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    label: 'Chiến dịch Zalo OA / ZNS & Email hàng loạt',
+    onExcel: () => api.exportTableXlsx({
+      title: 'CHIẾN DỊCH ZALO OA/ZNS & EMAIL HÀNG LOẠT',
+      sheetName: 'ZaloEmail',
+      fileName: 'chien-dich-zalo-email.xlsx',
+      columns: [
+        { header: 'Mã CD Zalo', key: 'zaloCpnCode', width: 18 },
+        { header: 'Tên chiến dịch', key: 'zaloCpnName', width: 34 },
+        { header: 'Loại gửi', key: 'zaloSendType', width: 16 },
+        { header: 'SL tin', key: 'qtyMsg', width: 12 },
+        { header: 'Thành công', key: 'qtySuccess', width: 14 },
+        { header: 'Trạng thái', key: 'zaloCpnStatus', width: 16 }
+      ],
+      rows: zaloRows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'CHIẾN DỊCH ZALO OA/ZNS & EMAIL HÀNG LOẠT',
+      subtitle: `${zaloRows.length} chiến dịch Zalo · ${emailRows.length} lô Email`,
+      fileName: 'chien-dich-zalo-email.pdf',
+      columns: [
+        { header: 'Mã CD', key: 'zaloCpnCode', width: 16 },
+        { header: 'Tên chiến dịch', key: 'zaloCpnName', width: 32 },
+        { header: 'Loại', key: 'zaloSendType', width: 14 },
+        { header: 'SL tin', key: 'qtyMsg', width: 12 },
+        { header: 'Trạng thái', key: 'zaloCpnStatus', width: 14 }
+      ],
+      rows: zaloRows
+    })
+  }, [zaloRows, emailRows.length])
 
   const openZaloDetail = async (code) => {
     try {

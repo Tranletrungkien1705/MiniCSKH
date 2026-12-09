@@ -97,10 +97,7 @@ public sealed class CskhLowMemPdfWriter : IDisposable
             if (_fontResolverInitialized) return;
             try
             {
-                if (GlobalFontSettings.FontResolver is null)
-                {
-                    GlobalFontSettings.FontResolver = new SystemTrueTypeFontResolver();
-                }
+                GlobalFontSettings.FontResolver = new SystemTrueTypeFontResolver();
             }
             catch (InvalidOperationException)
             {

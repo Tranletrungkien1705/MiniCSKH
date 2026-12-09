@@ -168,9 +168,11 @@ export const lookups = {
 
 export const auth = {
   me: () => apiFetch('/auth/me'),
+  ssoSession: () => apiFetch('/api/auth/session'),
   orgs: () => apiFetch('/auth/orgs'),
   login: (b) => apiFetch('/auth/login', { method: 'POST', body: b }),
   logout: () => apiFetch('/auth/logout', { method: 'POST' }),
+  ssoLogout: () => apiFetch('/api/auth/logout', { method: 'POST' }),
   switchOrg: (orgApiKey) => apiFetch('/auth/switch-org', { method: 'POST', body: { orgApiKey } }),
 }
 

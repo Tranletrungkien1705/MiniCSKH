@@ -7,6 +7,7 @@ import { useParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
 import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 /** Xác định loại Popup Picker tương ứng với tên trường dữ liệu */
 function detectPickerType(fieldName = '') {
@@ -118,6 +119,25 @@ export default function GenericModulePage() {
 
   const exportColumns = cols.map(c => ({ header: colLabel(c), key: c, width: 20 }))
 
+  useVinaPageExport({
+    label: mod.title,
+    onExcel: () => api.exportTableXlsx({
+      title: mod.title,
+      sheetName: mod.code,
+      fileName: `${mod.id}.xlsx`,
+      columns: exportColumns,
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: mod.title,
+      subtitle: `Phân hệ ${mod.code} · ${rows.length} dòng hiển thị`,
+      fileName: `${mod.id}.pdf`,
+      columns: exportColumns.slice(0, 10),
+      rows,
+      orientation: 'landscape'
+    })
+  }, [mod.id, mod.title, mod.code, exportColumns, rows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -126,34 +146,6 @@ export default function GenericModulePage() {
           <div className="muted">Phân hệ: <span className="mono">{mod.code}</span> · Nhóm: {mod.group} · {cols.length} cột nghiệp vụ</div>
         </div>
         <div className="row">
-          <button
-            type="button"
-            className="btn ghost sm"
-            disabled={rows.length === 0}
-            onClick={() => api.exportTableXlsx({
-              title: mod.title,
-              sheetName: mod.code,
-              fileName: `${mod.id}.xlsx`,
-              columns: exportColumns,
-              rows
-            }).catch(e => flash(false, e.message))}
-          >
-            Xuất Excel (.xlsx)
-          </button>
-          <button
-            type="button"
-            className="btn ghost sm"
-            disabled={rows.length === 0}
-            onClick={() => api.exportTablePdf({
-              title: mod.title,
-              subtitle: `Phân hệ ${mod.code} · ${rows.length} dòng hiển thị`,
-              fileName: `${mod.id}.pdf`,
-              columns: exportColumns.slice(0, 10),
-              rows
-            }).catch(e => flash(false, e.message))}
-          >
-            In / Tải PDF
-          </button>
           <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows)}>Xuất CSV</button>
           {mod.actions?.includes('next') && (
             <button type="button" className="btn success sm" onClick={doNextSeq}>Cấp số kế tiếp (Next)</button>

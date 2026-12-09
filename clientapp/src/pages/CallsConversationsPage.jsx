@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, PickerField, StatusBadge, clickableRowProps } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 /** Trang điều phối Tổng đài & Hội thoại đa kênh */
 export default function CallsConversationsPage() {
@@ -63,6 +64,37 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
     api.callCalls({ page: 1, pageSize: 20 }).then(r => setCallCalls(r.items)).catch(() => {})
   }
   useEffect(() => { load() }, [])
+
+  useVinaPageExport({
+    label: 'Tổng đài & Nhật ký Cuộc gọi',
+    onExcel: () => api.exportTableXlsx({
+      title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
+      sheetName: 'CallLogs',
+      fileName: 'cuoc-goi-cskh.xlsx',
+      columns: [
+        { header: 'Hướng', key: 'dirText', width: 14 },
+        { header: 'SĐT', key: 'phoneNumber', width: 16 },
+        { header: 'Khách hàng', key: 'customerName', width: 26 },
+        { header: 'Kết quả', key: 'outcomeText', width: 16 },
+        { header: 'Thời lượng (s)', key: 'durationSeconds', width: 14 },
+        { header: 'Ghi chú', key: 'note', width: 32 }
+      ],
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
+      subtitle: `${rows.length} cuộc gọi`,
+      fileName: 'cuoc-goi-cskh.pdf',
+      columns: [
+        { header: 'Hướng', key: 'dirText', width: 14 },
+        { header: 'SĐT', key: 'phoneNumber', width: 16 },
+        { header: 'Khách hàng', key: 'customerName', width: 26 },
+        { header: 'Kết quả', key: 'outcomeText', width: 16 },
+        { header: 'Ghi chú', key: 'note', width: 30 }
+      ],
+      rows
+    })
+  }, [rows])
 
   const triggerInbound = async (e) => {
     e?.preventDefault()
@@ -221,33 +253,6 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
             <div className="muted">Nhật ký cuộc gọi Inbound/Outbound & Ghi log cuộc gọi thủ công</div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTableXlsx({
-              title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
-              sheetName: 'CallLogs',
-              fileName: 'cuoc-goi.xlsx',
-              columns: [
-                { header: 'Hướng', key: 'dirText', width: 14 },
-                { header: 'SĐT', key: 'phoneNumber', width: 16 },
-                { header: 'Khách hàng', key: 'customerName', width: 26 },
-                { header: 'Kết quả', key: 'outcomeText', width: 16 },
-                { header: 'Thời lượng (s)', key: 'durationSeconds', width: 14 },
-                { header: 'Ghi chú', key: 'note', width: 32 }
-              ],
-              rows
-            }).catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-            <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => api.exportTablePdf({
-              title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
-              subtitle: `${rows.length} cuộc gọi`,
-              fileName: 'cuoc-goi.pdf',
-              columns: [
-                { header: 'Hướng', key: 'dirText', width: 14 },
-                { header: 'SĐT', key: 'phoneNumber', width: 16 },
-                { header: 'Khách hàng', key: 'customerName', width: 26 },
-                { header: 'Kết quả', key: 'outcomeText', width: 16 },
-                { header: 'Ghi chú', key: 'note', width: 30 }
-              ],
-              rows
-            }).catch(e => flash(false, e.message))}>In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('cuoc-goi.csv', rows)}>Xuất CSV</button>
             <button type="button" className="btn sm" onClick={() => setShowLog(true)}>+ Ghi cuộc gọi</button>
           </div>
@@ -423,6 +428,36 @@ function ConversationsPanel() {
   useEffect(() => { loadList() }, [])
   useEffect(() => { if (activeId) api.conversationGet(activeId).then(setDetail).catch(() => {}) }, [activeId])
 
+  useVinaPageExport({
+    label: 'Hội thoại Đa kênh',
+    onExcel: () => api.exportTableXlsx({
+      title: 'DANH SÁCH HỘI THOẠI ĐA KÊNH CSKH',
+      sheetName: 'HoiThoai',
+      fileName: 'hoi-thoai-da-kenh.xlsx',
+      columns: [
+        { header: 'Mã HT', key: 'id', width: 10 },
+        { header: 'Tiêu đề', key: 'title', width: 32 },
+        { header: 'Khách hàng', key: 'customerName', width: 24 },
+        { header: 'Phụ trách (PIC)', key: 'pic', width: 20 },
+        { header: 'Tin nhắn cuối', key: 'lastMessageSumary', width: 36 }
+      ],
+      rows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'DANH SÁCH HỘI THOẠI ĐA KÊNH CSKH',
+      subtitle: `${rows.length} luồng hội thoại`,
+      fileName: 'hoi-thoai-da-kenh.pdf',
+      columns: [
+        { header: 'Mã', key: 'id', width: 10 },
+        { header: 'Tiêu đề', key: 'title', width: 28 },
+        { header: 'Khách hàng', key: 'customerName', width: 22 },
+        { header: 'Phụ trách', key: 'pic', width: 18 },
+        { header: 'Tóm tắt', key: 'lastMessageSumary', width: 30 }
+      ],
+      rows
+    })
+  }, [rows])
+
   const send = async () => {
     if (!text.trim() || !activeId) return
     try {
@@ -544,6 +579,35 @@ function WorksSlaPanel() {
     api.works({}).then(r => setWorks(r.items)).catch(() => {})
     api.slas().then(r => setSlas(r.items)).catch(() => {})
   }, [])
+
+  useVinaPageExport({
+    label: 'Công việc Xử lý & Cấu hình SLA',
+    onExcel: () => api.exportTableXlsx({
+      title: 'CÔNG VIỆC XỬ LÝ CSKH & SLA',
+      sheetName: 'CongViecSLA',
+      fileName: 'cong-viec-sla-cskh.xlsx',
+      columns: [
+        { header: 'Tên công việc', key: 'name', width: 34 },
+        { header: 'Bắt đầu', key: 'start', width: 18 },
+        { header: 'Kết thúc', key: 'end', width: 18 },
+        { header: 'Hạn chót', key: 'deadline', width: 18 },
+        { header: 'Trạng thái', key: 'statusDesc', width: 18 }
+      ],
+      rows: works.map(w => ({ ...w, statusDesc: w.statusDesc || w.status }))
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'CÔNG VIỆC XỬ LÝ CSKH & SLA',
+      subtitle: `${works.length} công việc · ${slas.length} chính sách SLA`,
+      fileName: 'cong-viec-sla-cskh.pdf',
+      columns: [
+        { header: 'Tên công việc', key: 'name', width: 34 },
+        { header: 'Bắt đầu', key: 'start', width: 18 },
+        { header: 'Kết thúc', key: 'end', width: 18 },
+        { header: 'Trạng thái', key: 'statusDesc', width: 18 }
+      ],
+      rows: works.map(w => ({ ...w, statusDesc: w.statusDesc || w.status }))
+    })
+  }, [works, slas.length])
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>

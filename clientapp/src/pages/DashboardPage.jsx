@@ -17,6 +17,7 @@ import {
 } from '../components/EnterprisePrimitives'
 import { Flash, Modal, StatusBadge, clickableRowProps } from '../components/UiKit'
 import { VinaWorkflowMap } from '../vinacore-ui/index.js'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const PRIORITY_RANK = { URGENT: 0, HIGH: 1, NORMAL: 2, LOW: 3 }
 const STEP_LABELS = ['Mới tạo', 'Đang xử lý', 'Chờ KH', 'Đã giải quyết', 'Đóng']
@@ -298,6 +299,12 @@ export default function DashboardPage() {
       .slice(0, 8)
   }, [data?.etickets])
 
+  useVinaPageExport({
+    label: 'Tổng quan Điều hành CSKH 360°',
+    onExcel: () => api.exportCskhXlsx(),
+    onPdf: () => api.exportCskhPdf(),
+  }, [])
+
   return (
     <div>
       <VinaWorkflowMap
@@ -317,8 +324,6 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => setErr(e.message))}>Xuất Excel (.xlsx)</button>
-            <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => setErr(e.message))}>In / Tải PDF</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>+ Thêm Khách hàng</button>
             <button type="button" className="btn ghost sm" onClick={() => nav('/calls')}>Tổng đài & Hội thoại</button>
             <button type="button" className="btn sm" onClick={() => nav('/etickets')}>+ Tiếp nhận eTicket</button>

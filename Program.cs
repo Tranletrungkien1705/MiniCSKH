@@ -8,6 +8,7 @@ using MiniCSKH.Data;
 using MiniCSKH.Services;
 using Serilog;
 using VinaCore.Core;
+using VinaCore.Core.Auth;
 using VinaCore.Core.Copilot;
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;   // giữ claim gốc từ MiniSSO
@@ -112,6 +113,7 @@ builder.Services.AddSingleton<IVinaCopilotTool, ListSlaAtRiskTicketsTool>();
 builder.Services.AddSingleton<IVinaCopilotTool, LookupCustomer360Tool>();
 builder.Services.AddSingleton<IVinaCopilotTool, CreateEticketDraftTool>();
 builder.Services.AddSingleton<IVinaCopilotTool, LookupErrorCodeTool>();
+builder.Services.AddHttpClient();
 builder.Services.AddVinaCorePlatform(opts =>
 {
     opts.ConnectionString = usePostgres ? DbUtil.ToNpgsql(conn) : conn;
@@ -141,6 +143,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     {
         ValidateIssuer = true, ValidIssuer = ssoAuthority,
         ValidateAudience = false, ValidateLifetime = true, NameClaimType = "name", RoleClaimType = "role"
+    };
+    o.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = ctx =>
+        {
+            if (string.IsNullOrEmpty(ctx.Token)
+                && ctx.Request.Cookies.TryGetValue("vc_access_token", out var tok)
+                && !string.IsNullOrWhiteSpace(tok))
+            {
+                ctx.Token = tok;
+            }
+            return Task.CompletedTask;
+        }
     };
 });
 builder.Services.AddAuthorization();
@@ -215,7 +230,8 @@ app.Use(async (ctx, next) =>
                 new("email", session.Email ?? session.UserCode ?? ""),
                 new("name", session.UserName ?? session.UserCode ?? ""),
                 new("role", session.Role ?? "Agent"),
-                new("dept", session.DepartmentCode ?? "CSKH")
+                new("dept", session.DepartmentCode ?? "CSKH"),
+                new("tenant", session.OrgName ?? "VinaCore")
             };
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "CskhCookie"));
         }
@@ -277,6 +293,10 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 });
 
 app.MapControllers();
+app.MapVinaSsoAuthEndpoints(o =>
+{
+    o.Authority = ssoAuthority;
+});
 app.UseVinaCorePlatform();
 app.MapHub<MiniCSKH.Hubs.WebRtcSignalingHub>("/hubs/webrtc");
 app.MapFallbackToFile("index.html");

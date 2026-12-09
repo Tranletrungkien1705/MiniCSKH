@@ -19,10 +19,10 @@ function PortalShell({ title, subtitle, activePath, children }) {
             <div className="cskh-brand-sub">Tự phục vụ Khách hàng 24/7</div>
           </div>
         </Link>
-        <nav className="cskh-top-tabs">
-          <Link to="/portal" className={`cskh-top-tab ${activePath === '/portal' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Kho Tri thức</Link>
-          <Link to="/portal/new-ticket" className={`cskh-top-tab ${activePath === '/portal/new-ticket' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Gửi Yêu cầu mới</Link>
-          <Link to="/portal/track" className={`cskh-top-tab ${activePath === '/portal/track' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Tra cứu Phiếu</Link>
+        <nav className="cskh-portal-tabs">
+          <Link to="/portal" className={`cskh-portal-tab ${activePath === '/portal' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Kho Tri thức</Link>
+          <Link to="/portal/new-ticket" className={`cskh-portal-tab ${activePath === '/portal/new-ticket' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Gửi Yêu cầu mới</Link>
+          <Link to="/portal/track" className={`cskh-portal-tab ${activePath === '/portal/track' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Tra cứu Phiếu</Link>
         </nav>
         <div className="cskh-top-right">
           <Link to="/" className="cskh-top-btn">Cổng Chuyên viên →</Link>

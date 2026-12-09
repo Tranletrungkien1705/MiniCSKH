@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { WorkflowStepper } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const ET_WORKFLOW_STEPS = ['Mới tạo', 'Đang xử lý', 'Chờ KH / Pause', 'Đã giải quyết', 'Đóng']
 
@@ -108,6 +109,42 @@ function EticketV20Panel({ currentUser, initialTicketId = null, initialStatus = 
     : rows
   const pagedRows = visibleRows.slice((page - 1) * pageSize, page * pageSize)
 
+  useVinaPageExport({
+    label: slaOnly ? 'eTicket Quá hạn SLA & Khẩn cấp' : 'Danh sách Phiếu hỗ trợ eTicket',
+    onExcel: () => api.exportTableXlsx({
+      title: slaOnly ? 'DANH SÁCH ETICKET QUÁ HẠN SLA / KHẨN CẤP' : 'DANH SÁCH PHIẾU HỖ TRỢ ETICKET',
+      sheetName: 'eTickets',
+      fileName: slaOnly ? 'eticket-sla-cskh.xlsx' : 'eticket-cskh.xlsx',
+      columns: [
+        { header: 'Mã Ticket', key: 'ticketID', width: 18 },
+        { header: 'Tiêu đề yêu cầu', key: 'ticketName', width: 34 },
+        { header: 'Loại', key: 'ticketType', width: 14 },
+        { header: 'Ưu tiên', key: 'ticketPriority', width: 12 },
+        { header: 'Trạng thái', key: 'ticketStatus', width: 14 },
+        { header: 'Khách hàng', key: 'customerName', width: 24 },
+        { header: 'Phòng ban', key: 'departmentCode', width: 14 },
+        { header: 'Chuyên viên', key: 'agentCode', width: 18 },
+        { header: 'Hạn SLA', key: 'ticketDeadline', width: 18 }
+      ],
+      rows: visibleRows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: slaOnly ? 'DANH SÁCH ETICKET QUÁ HẠN SLA / KHẨN CẤP' : 'DANH SÁCH PHIẾU HỖ TRỢ ETICKET',
+      subtitle: `Hiển thị ${visibleRows.length} phiếu eTicket`,
+      fileName: slaOnly ? 'eticket-sla-cskh.pdf' : 'eticket-cskh.pdf',
+      columns: [
+        { header: 'Mã Ticket', key: 'ticketID', width: 16 },
+        { header: 'Tiêu đề', key: 'ticketName', width: 30 },
+        { header: 'Ưu tiên', key: 'ticketPriority', width: 12 },
+        { header: 'Trạng thái', key: 'ticketStatus', width: 14 },
+        { header: 'Khách hàng', key: 'customerName', width: 22 },
+        { header: 'Hạn SLA', key: 'ticketDeadline', width: 16 }
+      ],
+      rows: visibleRows,
+      orientation: 'landscape'
+    })
+  }, [visibleRows, slaOnly])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -116,9 +153,7 @@ function EticketV20Panel({ currentUser, initialTicketId = null, initialStatus = 
           <div className="muted">Chọn Khách hàng / Phòng ban / Chuyên viên / SLA · Theo dõi tiến trình, trao đổi, gộp & tách phiếu</div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
-          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('eticket.csv', rows)}>Xuất CSV</button>
+          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('eticket.csv', visibleRows)}>Xuất CSV</button>
           <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo eTicket</button>
         </div>
       </div>
@@ -850,6 +885,44 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
   }
   useEffect(() => { load() }, [status, initialQuery])
 
+  const exportLegacyRows = rows.map(t => ({
+    ...t,
+    priorityText: LEGACY_PRIORITY[t.priority] || String(t.priority ?? ''),
+    statusText: LEGACY_STATUS[t.status] || String(t.status ?? '')
+  }))
+
+  useVinaPageExport({
+    label: 'Phiếu hỗ trợ nhanh CSKH',
+    onExcel: () => api.exportTableXlsx({
+      title: 'DANH SÁCH PHIẾU HỖ TRỢ NHANH CSKH',
+      sheetName: 'PhieuHoTro',
+      fileName: 'phieu-ho-tro-nhanh.xlsx',
+      columns: [
+        { header: 'Mã phiếu', key: 'code', width: 16 },
+        { header: 'Tiêu đề', key: 'subject', width: 34 },
+        { header: 'Khách hàng', key: 'customerName', width: 24 },
+        { header: 'Kênh', key: 'channel', width: 14 },
+        { header: 'Ưu tiên', key: 'priorityText', width: 14 },
+        { header: 'Chuyên viên', key: 'agent', width: 20 },
+        { header: 'Trạng thái', key: 'statusText', width: 16 }
+      ],
+      rows: exportLegacyRows
+    }),
+    onPdf: () => api.exportTablePdf({
+      title: 'DANH SÁCH PHIẾU HỖ TRỢ NHANH CSKH',
+      subtitle: `${exportLegacyRows.length} phiếu hỗ trợ`,
+      fileName: 'phieu-ho-tro-nhanh.pdf',
+      columns: [
+        { header: 'Mã phiếu', key: 'code', width: 15 },
+        { header: 'Tiêu đề', key: 'subject', width: 32 },
+        { header: 'Khách hàng', key: 'customerName', width: 24 },
+        { header: 'Kênh', key: 'channel', width: 12 },
+        { header: 'Trạng thái', key: 'statusText', width: 16 }
+      ],
+      rows: exportLegacyRows
+    })
+  }, [exportLegacyRows])
+
   return (
     <div className="card">
       <div className="card-header">
@@ -858,8 +931,6 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '' }) {
           <div className="muted">Tiếp nhận nhanh đa kênh Web / Email / Zalo / Điện thoại · Tra cứu & phân công xử lý</div>
         </div>
         <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhXlsx().catch(e => flash(false, e.message))}>Xuất Excel (.xlsx)</button>
-          <button type="button" className="btn ghost sm" onClick={() => api.exportCskhPdf().catch(e => flash(false, e.message))}>In / Tải PDF</button>
           <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo phiếu nhanh</button>
         </div>
       </div>
