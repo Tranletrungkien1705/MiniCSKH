@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -158,7 +159,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IAuthorizationHandler, AuthenticatedOrPublicPathHandler>();
+builder.Services.AddAuthorization(o =>
+{
+    // Khóa toàn bộ endpoint mặc định; chỉ cho phép ẩn danh trên đường dẫn công khai (health, auth).
+    var secured = new AuthorizationPolicyBuilder()
+        .AddRequirements(new AuthenticatedOrPublicPathRequirement())
+        .Build();
+    o.FallbackPolicy = secured;
+    o.DefaultPolicy = secured;
+});
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .SetIsOriginAllowed(origin =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var u)
+        && (u.Host == "localhost" || u.Host == "127.0.0.1"
+            || u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase)))
+    .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -166,7 +183,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownProxies.Clear();
 });
 builder.Services.AddFleetObs();
-builder.Services.AddControllers();
+builder.Services.AddControllers(o =>
+    o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(
+        new AuthorizationPolicyBuilder().AddRequirements(new AuthenticatedOrPublicPathRequirement()).Build())));
 builder.Services.AddSignalR();   // kênh signaling WebRTC (SDP/ICE) cho gọi trình duyệt↔trình duyệt
 
 var app = builder.Build();
@@ -238,6 +257,7 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+app.UseCors();
 app.UseAuthorization();
 
 // SSO chung: endpoint xác thực bằng token MiniSSO.
@@ -278,8 +298,9 @@ app.Use(async (ctx, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/healthz", () => "ok");
-app.MapGet("/favicon.ico", () => Results.NoContent());
+app.MapGet("/healthz", () => "ok").AllowAnonymous();
+app.MapGet("/health", () => "ok").AllowAnonymous();
+app.MapGet("/favicon.ico", () => Results.NoContent()).AllowAnonymous();
 
 // Đăng ký tổ chức mới (nhận khách) — trả về ApiKey; dữ liệu CSKH cô lập theo tổ chức.
 app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
@@ -290,7 +311,7 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
     db.Orgs.Add(org);
     await db.SaveChangesAsync();
     return Results.Ok(new { orgId = org.Id, apiKey, note = "Header X-Api-Key (API) hoặc cookie org_key (UI qua /Org)." });
-});
+}).RequireAuthorization();   // khóa: chỉ người dùng đã đăng nhập mới tạo được tổ chức
 
 app.MapControllers();
 app.MapVinaSsoAuthEndpoints(o =>
@@ -299,7 +320,29 @@ app.MapVinaSsoAuthEndpoints(o =>
 });
 app.UseVinaCorePlatform();
 app.MapHub<MiniCSKH.Hubs.WebRtcSignalingHub>("/hubs/webrtc");
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();   // SPA fallback công khai
 app.Run();
 
 record RegisterOrgDto(string Name);
+
+sealed class AuthenticatedOrPublicPathRequirement : IAuthorizationRequirement { }
+
+sealed class AuthenticatedOrPublicPathHandler(IHttpContextAccessor accessor)
+    : AuthorizationHandler<AuthenticatedOrPublicPathRequirement>
+{
+    private static readonly string[] PublicPrefixes =
+        ["/health", "/healthz", "/api/auth", "/api/v1/auth", "/api/v1/consent", "/api/v1/copilot", "/favicon.ico"];
+
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, AuthenticatedOrPublicPathRequirement requirement)
+    {
+        if (context.User.Identity?.IsAuthenticated == true) { context.Succeed(requirement); return Task.CompletedTask; }
+        var http = accessor.HttpContext;
+        var path = http?.Request.Path ?? default;
+        var isSpaOrStatic = http is not null
+            && HttpMethods.IsGet(http.Request.Method)
+            && !path.StartsWithSegments("/api") && !path.StartsWithSegments("/hubs");
+        if (isSpaOrStatic || PublicPrefixes.Any(p => path.StartsWithSegments(p)))
+            context.Succeed(requirement);
+        return Task.CompletedTask;
+    }
+}
