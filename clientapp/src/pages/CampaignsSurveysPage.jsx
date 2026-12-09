@@ -636,7 +636,7 @@ function SurveyTicketDetailModal({ code, onClose, onChanged }) {
         <>
           <form onSubmit={submitAll} style={{ marginBottom: 16 }}>
             <div className="form-grid">
-              <PickerField label="Phiếu eTicket được khảo sát *" type="eticket" value={ticketID} onChange={setTicketID} required />
+              <PickerField label="Phiếu eTicket được khảo sát" type="eticket" value={ticketID} onChange={setTicketID} required />
             </div>
             <div className="section-h">
               <span>Bộ câu hỏi khảo sát (đa dòng)</span>
