@@ -132,6 +132,36 @@ function inferTierFromRoute(pathname, search = '') {
   return 'tier1'
 }
 
+// Menu ngang 1 cấp của Topbar (chuẩn SkyCS) — chỉ trỏ tới route sẵn có
+const TOP_MENU = [
+  { to: '/', label: 'Tổng quan', end: true },
+  { to: '/customers', label: 'Khách hàng' },
+  { to: '/etickets', label: 'eTicket' },
+  { to: '/calls', label: 'Tổng đài' },
+  { to: '/campaigns', label: 'Chiến dịch' },
+  { to: '/kb', label: 'Kho tri thức' },
+  { to: '/reports', label: 'Báo cáo' },
+]
+const TOP_MORE = [
+  { to: '/meeting', label: 'Phòng họp Video & Chat' },
+  { to: '/portal', label: 'Cổng Khách hàng' },
+  { to: '/catalog/' + (CATALOG_REGISTRY[0]?.id || ''), label: 'Danh mục Master', match: '/catalog/' },
+]
+
+// App Rail: hệ thống cùng SSO. Địa chỉ lấy từ biến môi trường VITE_APP_URL_<KEY>; chưa cấu hình thì nút bị khóa.
+const RAIL_APPS = [
+  { key: 'CSKH', label: 'CSKH · MiniCSKH', icon: 'headset', self: true, defaultUrl: 'https://minicskh-4pir.onrender.com' },
+  { key: 'DMS', label: 'Bán xe · MiniDMS', icon: 'order', defaultUrl: 'https://minidms-tk.onrender.com' },
+  { key: 'SERVICE', label: 'Dịch vụ · MiniService', icon: 'wrench', defaultUrl: 'https://miniservice-hytf.onrender.com' },
+  { key: 'WMS', label: 'Kho · MiniWMS', icon: 'layers', defaultUrl: 'https://miniwms.onrender.com' },
+  { key: 'PARTS', label: 'Phụ tùng · MiniParts', icon: 'finance', defaultUrl: 'https://miniparts.onrender.com' },
+  { key: 'INVOICE', label: 'Hóa đơn · QinvoiceLite', icon: 'book', defaultUrl: 'https://qinvoicelite.onrender.com' },
+  { key: 'CONTRACT', label: 'Hợp đồng · MiniContract', icon: 'shield', defaultUrl: 'https://minicontract-512u.onrender.com' },
+  { key: 'FORM', label: 'Phê duyệt · MiniForm', icon: 'dashboard', defaultUrl: 'https://miniform.onrender.com' },
+  { key: 'SSO', label: 'Tổ chức & SSO · MiniSSO', icon: 'users', sso: true, defaultUrl: 'https://minisso.onrender.com' },
+  { key: 'DROPSHIP', label: 'Dropship · DropshipOpsVN', icon: 'megaphone', defaultUrl: 'https://dropshipopsvn.onrender.com' },
+]
+
 // Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị thanh Xuất Excel / PDF
 const EXPORT_ROUTE_PREFIXES = ['/etickets', '/customers', '/campaigns', '/calls', '/kb', '/reports', '/catalog/']
 
@@ -146,6 +176,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [masterOpen, setMasterOpen] = useState(() => loc.pathname.startsWith('/catalog/'))
   const [openGroups, setOpenGroups] = useState(() => ({ [inferTierFromRoute(loc.pathname, loc.search)]: true }))
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportErr, setExportErr] = useState('')
   const [exportBusy, setExportBusy] = useState('')
@@ -166,6 +197,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     })
     if (loc.pathname.startsWith('/catalog/')) setMasterOpen(true)
     setMobileNavOpen(false)
+    setMoreOpen(false)
     setExportErr('')
   }, [loc.pathname, loc.search])
 
@@ -293,6 +325,27 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
   return (
     <div className={`cskh-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <aside className="cskh-rail" aria-label="Chuyển nhanh giữa các hệ thống VinaCore">
+        <div className="cskh-rail-apps">
+          {RAIL_APPS.map(a => {
+            const href = a.sso ? (ssoAuthority || a.defaultUrl) : (import.meta.env?.[`VITE_APP_URL_${a.key}`] || a.defaultUrl || '')
+            const icon = <Icon name={a.icon} size={19} />
+            if (a.self) return <span key={a.key} className="cskh-rail-btn active" title={a.label} aria-current="page">{icon}</span>
+            return href
+              ? <a key={a.key} className="cskh-rail-btn" href={href} title={a.label} aria-label={a.label}>{icon}</a>
+              : <span key={a.key} className="cskh-rail-btn disabled" title={`${a.label} (chưa cấu hình liên kết)`} aria-disabled="true">{icon}</span>
+          })}
+        </div>
+        <div className="cskh-rail-foot">
+          <button type="button" className="cskh-rail-btn" title="Thông báo" aria-label="Thông báo" onClick={() => nav('/etickets?sla=breached')}>
+            <Icon name="shield" size={19} />
+          </button>
+          <button type="button" className="cskh-rail-avatar" title={`[${tenantLabel}] ${displayName}`} aria-label="Tài khoản" onClick={() => setSessionModalOpen(true)}>
+            {String(displayName).trim().charAt(0).toUpperCase() || 'U'}
+          </button>
+        </div>
+      </aside>
+      <div className="cskh-frame">
       <header className="cskh-topbar">
         <button
           type="button"
@@ -325,11 +378,32 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         >
           {sidebarCollapsed ? '☰' : '⇄'}
         </button>
-        <div className="vc-top-context" title={`${breadcrumb.section} · ${breadcrumb.title}`}>
-          <span>{breadcrumb.section}</span>
-          <span>/</span>
-          <b>{breadcrumb.title}</b>
-        </div>
+        <nav className="cskh-topmenu" aria-label="Menu nghiệp vụ chính">
+          {TOP_MENU.map(m => (
+            <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => `cskh-topmenu-item ${isActive ? 'active' : ''}`}>
+              {m.label}
+            </NavLink>
+          ))}
+          <div className="cskh-topmore">
+            <button
+              type="button"
+              className={`cskh-topmenu-item ${TOP_MORE.some(m => loc.pathname.startsWith(m.match || m.to)) ? 'active' : ''}`}
+              aria-haspopup="true"
+              aria-expanded={moreOpen}
+              title="Danh mục / Quản trị"
+              onClick={() => setMoreOpen(o => !o)}
+            >
+              ···
+            </button>
+            {moreOpen && (
+              <div className="cskh-topmore-pop" role="menu">
+                {TOP_MORE.map(m => (
+                  <Link key={m.to} to={m.to} role="menuitem" onClick={() => setMoreOpen(false)}>{m.label}</Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </nav>
 
         <div className="cskh-top-right">
           <button
@@ -342,10 +416,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <span>Tìm</span>
             <span className="cskh-kbd">Ctrl+K</span>
           </button>
-
-          <Link className="cskh-top-btn" to="/portal" title="Cổng Khách hàng Tự phục vụ">
-            Portal
-          </Link>
 
           {orgs.length > 0 && (
             <select
@@ -570,6 +640,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Outlet />
           </main>
         </div>
+      </div>
       </div>
 
       <CommandPalette
