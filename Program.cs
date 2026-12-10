@@ -138,7 +138,7 @@ builder.Services.AddVinaCorePlatform(opts =>
 var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY")
     ?? (builder.Environment.IsProduction()
         ? throw new InvalidOperationException("Thiếu biến môi trường SSO_AUTHORITY (bắt buộc ở Production).")
-        : "https://minisso.onrender.com");
+        : "https://minisso-pw2f.onrender.com");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.Authority = ssoAuthority;
