@@ -514,7 +514,7 @@ export default function ReportsHubPage() {
                   <tbody>
                     {pagedBiRows.length === 0 && <tr><td colSpan={9} className="muted center">Không có dữ liệu.</td></tr>}
                     {pagedBiRows.map(a => (
-                      <tr key={a.agentCode}>
+                      <tr key={a.agentCode} {...clickableRowProps(() => setDetailRow(a), 'Xem chi tiết chuyên viên')}>
                         <td className="mono">{a.agentCode}</td>
                         <td><b>{a.agentName}</b></td>
                         <td>{a.totalTickets}</td>
@@ -555,7 +555,7 @@ export default function ReportsHubPage() {
                   <tbody>
                     {pagedBiRows.length === 0 && <tr><td colSpan={9} className="muted center">Chưa có khảo sát.</td></tr>}
                     {pagedBiRows.map(s => (
-                      <tr key={s.token}>
+                      <tr key={s.token} {...clickableRowProps(() => setDetailRow(s), 'Xem chi tiết khảo sát')}>
                         <td className="mono"><a href={`/survey/${s.token}`} target="_blank" rel="noreferrer">{s.token}</a></td>
                         <td className="mono">{s.ticketID}</td>
                         <td>{s.customerName || '—'}</td>
@@ -576,7 +576,7 @@ export default function ReportsHubPage() {
                   <tbody>
                     {pagedBiRows.length === 0 && <tr><td colSpan={6} className="muted center">Không có dữ liệu.</td></tr>}
                     {pagedBiRows.map(d => (
-                      <tr key={d.departmentCode}>
+                      <tr key={d.departmentCode} {...clickableRowProps(() => setDetailRow(d), 'Xem chi tiết phòng ban')}>
                         <td className="mono">{d.departmentCode}</td>
                         <td><b>{d.departmentName}</b></td>
                         <td>{d.totalTickets}</td>
@@ -732,6 +732,7 @@ function ErrorCodeRegistryModal({ onClose }) {
   const [pageSize, setPageSize] = useState(15)
   const [data, setData] = useState({ items: [], total: 0, categories: [], totalAuditMapped: 0, totalNativeSkyCs: 0 })
   const [loading, setLoading] = useState(true)
+  const [detailIt, setDetailIt] = useState(null)
   const [err, setErr] = useState('')
 
   const load = async (p = page, ps = pageSize) => {
@@ -817,7 +818,7 @@ function ErrorCodeRegistryModal({ onClose }) {
             {loading && <tr><td colSpan={6} className="muted center" style={{ padding: 20 }}>Đang tải danh mục mã lỗi...</td></tr>}
             {!loading && data.items.length === 0 && <tr><td colSpan={6} className="muted center" style={{ padding: 20 }}>Không tìm thấy mã lỗi phù hợp.</td></tr>}
             {!loading && data.items.map(it => (
-              <tr key={`${it.origin}_${it.canonicalCode || it.code}`}>
+              <tr key={`${it.origin}_${it.canonicalCode || it.code}`} {...clickableRowProps(() => setDetailIt(it), 'Xem chi tiết mã lỗi')}>
                 <td className="mono">
                   <b>{it.code}</b>
                   {it.canonicalCode && it.canonicalCode !== it.code && <div className="muted" style={{ fontSize: 11 }}>{it.canonicalCode}</div>}
@@ -832,6 +833,15 @@ function ErrorCodeRegistryModal({ onClose }) {
           </tbody>
         </table>
       </div>
+      {detailIt && (
+        <Modal title={`Chi tiết mã lỗi — ${detailIt.code}`} top onClose={() => setDetailIt(null)}>
+          <div className="dl">
+            {Object.entries(detailIt).filter(([, v]) => v === null || typeof v !== 'object').map(([k, v]) => (
+              <div className="dl-item" key={k}><span className="k">{k}</span><span className="v">{v === null || v === '' ? '—' : String(v)}</span></div>
+            ))}
+          </div>
+        </Modal>
+      )}
       <Pager page={page} pageSize={pageSize} total={data.total} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
     </Modal>
   )

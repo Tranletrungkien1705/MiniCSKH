@@ -484,7 +484,7 @@ function ConversationsPanel() {
           <table>
             <tbody>
               {rows.map(c => (
-                <tr key={c.id} {...clickableRowProps(() => setActiveId(c.id), `Mở hội thoại ${c.title || c.id}`)} style={c.id === activeId ? { background: 'var(--brand-soft)' } : undefined}>
+                <tr key={c.id} {...clickableRowProps(() => setActiveId(c.id), `Mở hội thoại ${c.title || c.id}`)} style={{ cursor: 'pointer', ...(c.id === activeId ? { background: 'var(--brand-soft)' } : {}) }}>
                   <td>
                     <div><b>{c.title || `Hội thoại #${c.id}`}</b></div>
                     <div className="muted" style={{ fontSize: 12 }}>{c.customerName} · PIC: {c.pic || '—'}</div>

@@ -30,9 +30,9 @@ const PROCESS_TIERS = [
     title: 'Tầng 1 · Tiếp nhận & Phân bổ',
     items: [
       { to: '/', label: 'Tổng quan & Quy trình 7 bước', icon: 'dashboard', end: true },
-      { to: '/calls?tab=calls', label: 'Tổng đài & CTI Screen-pop', icon: 'headset' },
+      { to: '/calls?tab=calls', label: 'Tổng đài & Cuộc gọi đến', icon: 'headset' },
       { to: '/calls?tab=conversations', label: 'Hội thoại Đa kênh', icon: 'users' },
-      { to: '/etickets', label: 'Tiếp nhận & Phân bổ eTicket', icon: 'ticket', exactPath: '/etickets' },
+      { to: '/etickets', label: 'Tiếp nhận & Phân bổ phiếu', icon: 'ticket', exactPath: '/etickets' },
     ],
   },
   {
@@ -41,22 +41,22 @@ const PROCESS_TIERS = [
     phase: 'process',
     title: 'Tầng 2 · Xử lý Nghiệp vụ',
     items: [
-      { to: '/etickets?status=PROCESSING', label: 'Xử lý Ticket & Phối hợp', icon: 'ticket' },
+      { to: '/etickets?status=PROCESSING', label: 'Xử lý phiếu & Phối hợp', icon: 'ticket' },
       { to: '/calls?tab=works', label: 'Công việc Xưởng & Kỹ thuật', icon: 'wrench' },
       { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { to: '/kb', label: 'Kho Tri thức CSKH (KB)', icon: 'book' },
+      { to: '/kb', label: 'Kho Tri thức CSKH', icon: 'book' },
     ],
   },
   {
     key: 'tier3',
     tierNo: 3,
     phase: 'approve',
-    title: 'Tầng 3 · SLA, Leo thang & CSAT',
+    title: 'Tầng 3 · Cam kết xử lý, Leo thang & Hài lòng',
     items: [
-      { to: '/etickets?sla=breached', label: 'Giám sát SLA & Quá hạn', icon: 'shield' },
+      { to: '/etickets?sla=breached', label: 'Giám sát cam kết & Quá hạn', icon: 'shield' },
       { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: 'order' },
       { to: '/campaigns?tab=cpn', label: 'Chiến dịch CSKH & Gọi ra', icon: 'megaphone' },
-      { to: '/campaigns?tab=forms', label: 'Khảo sát CSAT & Bồi thường', icon: 'finance' },
+      { to: '/campaigns?tab=forms', label: 'Khảo sát hài lòng & Bồi thường', icon: 'finance' },
       { to: '/campaigns?tab=zalo', label: 'Zalo OA & Email hàng loạt', icon: 'megaphone' },
     ],
   },
@@ -64,10 +64,10 @@ const PROCESS_TIERS = [
     key: 'tier4',
     tierNo: 4,
     phase: 'done',
-    title: 'Tầng 4 · KH 360°, BI & Master',
+    title: 'Tầng 4 · Khách hàng, Báo cáo & Danh mục',
     items: [
-      { to: '/customers', label: 'Khách hàng 360° Hợp nhất', icon: 'users' },
-      { to: '/reports', label: 'Trung tâm Báo cáo BI / SLA', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
+      { to: '/customers', label: 'Hồ sơ Khách hàng hợp nhất', icon: 'users' },
+      { to: '/reports', label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
     ],
   },
 ]
@@ -136,7 +136,7 @@ function inferTierFromRoute(pathname, search = '') {
 const TOP_MENU = [
   { to: '/', label: 'Tổng quan', end: true },
   { to: '/customers', label: 'Khách hàng' },
-  { to: '/etickets', label: 'eTicket' },
+  { to: '/etickets', label: 'Phiếu hỗ trợ' },
   { to: '/calls', label: 'Tổng đài' },
   { to: '/campaigns', label: 'Chiến dịch' },
   { to: '/kb', label: 'Kho tri thức' },
@@ -145,7 +145,7 @@ const TOP_MENU = [
 const TOP_MORE = [
   { to: '/meeting', label: 'Phòng họp Video & Chat' },
   { to: '/portal', label: 'Cổng Khách hàng' },
-  { to: '/catalog/' + (CATALOG_REGISTRY[0]?.id || ''), label: 'Danh mục Master', match: '/catalog/' },
+  { to: '/catalog/' + (CATALOG_REGISTRY[0]?.id || ''), label: 'Danh mục dùng chung', match: '/catalog/' },
 ]
 
 // App Rail: hệ thống cùng SSO. Địa chỉ lấy từ biến môi trường VITE_APP_URL_<KEY>; chưa cấu hình thì nút bị khóa.
@@ -173,8 +173,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [navQuery, setNavQuery] = useState('')
-  const [masterOpen, setMasterOpen] = useState(() => loc.pathname.startsWith('/catalog/'))
-  const [openGroups, setOpenGroups] = useState(() => ({ [inferTierFromRoute(loc.pathname, loc.search)]: true }))
+  const [masterOpen, setMasterOpen] = useState(false)
+  const [openGroups, setOpenGroups] = useState({})
   const [cmdOpen, setCmdOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
@@ -187,15 +187,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   useEffect(() => {
     const tierKey = inferTierFromRoute(loc.pathname, loc.search)
     setActiveTierKey(tierKey)
-    setOpenGroups(prev => {
-      const next = { ...prev, [tierKey]: true }
-      if (loc.pathname.startsWith('/catalog/')) {
-        const mod = CATALOG_REGISTRY.find(m => m.id === loc.pathname.replace('/catalog/', ''))
-        if (mod) next['master:' + mod.group] = true
-      }
-      return next
-    })
-    if (loc.pathname.startsWith('/catalog/')) setMasterOpen(true)
     setMobileNavOpen(false)
     setMoreOpen(false)
     setExportErr('')
@@ -229,13 +220,13 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const commandItems = useMemo(() => {
     const core = [
       { label: 'Tổng quan CSKH', group: 'Tổng quan', path: '/', code: '/' },
-      { label: 'Phiếu hỗ trợ (eTicket)', group: 'Ticket & CSKH', path: '/etickets', code: '/etickets' },
-      { label: 'Khách hàng 360°', group: 'Ticket & CSKH', path: '/customers', code: '/customers' },
-      { label: 'Tổng đài & CTI Screen-pop', group: 'Tổng đài & Video', path: '/calls', code: '/calls' },
-      { label: 'Phòng họp Video WebRTC & Chat Realtime', group: 'Tổng đài & Video', path: '/meeting', code: '/meeting' },
+      { label: 'Phiếu hỗ trợ', group: 'Ticket & CSKH', path: '/etickets', code: '/etickets' },
+      { label: 'Hồ sơ khách hàng', group: 'Ticket & CSKH', path: '/customers', code: '/customers' },
+      { label: 'Tổng đài & Cuộc gọi đến', group: 'Tổng đài & Video', path: '/calls', code: '/calls' },
+      { label: 'Phòng họp Video & Chat', group: 'Tổng đài & Video', path: '/meeting', code: '/meeting' },
       { label: 'Chiến dịch & Khảo sát', group: 'Chiến dịch & KB', path: '/campaigns', code: '/campaigns' },
       { label: 'Kho tri thức CSKH', group: 'Chiến dịch & KB', path: '/kb', code: '/kb' },
-      { label: 'Trung tâm Báo cáo BI / SLA', group: 'Danh mục & Báo cáo', path: '/reports', code: 'KPI_SLA' },
+      { label: 'Trung tâm Báo cáo', group: 'Danh mục & Báo cáo', path: '/reports', code: 'KPI_SLA' },
       { label: 'Cổng Khách hàng Tự phục vụ', group: 'Cổng Khách hàng', path: '/portal', code: '/portal' },
     ]
     const mods = CATALOG_REGISTRY.map(m => ({
@@ -270,17 +261,17 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const breadcrumb = useMemo(() => {
     const p = loc.pathname
     if (p === '/' || p === '') return { section: 'Tổng quan', title: 'Tổng quan CSKH' }
-    if (p.startsWith('/etickets')) return { section: 'Ticket & CSKH', title: 'Phiếu hỗ trợ (eTicket)' }
-    if (p.startsWith('/customers')) return { section: 'Ticket & CSKH', title: 'Khách hàng 360°' }
-    if (p.startsWith('/calls')) return { section: 'Tổng đài & Video', title: 'Tổng đài, CTI & Hội thoại' }
-    if (p.startsWith('/meeting')) return { section: 'Tổng đài & Video', title: 'Phòng họp Video & Chat Realtime' }
+    if (p.startsWith('/etickets')) return { section: 'Ticket & CSKH', title: 'Phiếu hỗ trợ' }
+    if (p.startsWith('/customers')) return { section: 'Ticket & CSKH', title: 'Hồ sơ khách hàng' }
+    if (p.startsWith('/calls')) return { section: 'Tổng đài & Video', title: 'Tổng đài & Hội thoại' }
+    if (p.startsWith('/meeting')) return { section: 'Tổng đài & Video', title: 'Phòng họp Video & Chat' }
     if (p.startsWith('/campaigns')) return { section: 'Chiến dịch & KB', title: 'Chiến dịch & Khảo sát' }
     if (p.startsWith('/kb')) return { section: 'Chiến dịch & KB', title: 'Kho tri thức CSKH' }
     if (p.startsWith('/reports')) {
       const sp = new URLSearchParams(loc.search)
       const rptId = sp.get('id')
       const rpt = rptId ? REPORTS_CATALOG.find(r => r.id === rptId) : null
-      return { section: 'Danh mục & Báo cáo', title: rpt ? rpt.title : 'Trung tâm Báo cáo BI / SLA' }
+      return { section: 'Danh mục & Báo cáo', title: rpt ? rpt.title : 'Trung tâm Báo cáo' }
     }
     if (p.startsWith('/catalog/')) {
       const id = p.replace('/catalog/', '')
@@ -365,7 +356,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           </div>
           <div>
             <div className="cskh-brand-name">VinaCore CSKH</div>
-            <div className="cskh-brand-sub">Contact Center 360°</div>
+            <div className="cskh-brand-sub">Chăm sóc khách hàng</div>
           </div>
         </a>
 
@@ -450,7 +441,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
       <div className="cskh-body">
         <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ đang chọn">
           <div className="cskh-sidebar-head">
-            <span className="cskh-sidebar-title">Quy trình 4 Tầng · CSKH</span>
+            <span className="cskh-sidebar-title">Quy trình CSKH</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button
                 type="button"
@@ -474,7 +465,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
           <div className="cskh-sidebar-search">
             <input
-              placeholder="Lọc nhanh & Danh mục Master..."
+              placeholder="Lọc nhanh & Danh mục dùng chung..."
               value={navQuery}
               onChange={e => setNavQuery(e.target.value)}
             />
@@ -483,7 +474,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           <nav className="cskh-subnav">
             {PROCESS_TIERS.map(tier => {
               const visible = filterItems(tier.items)
-              const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q) || loc.pathname.startsWith('/catalog/'))
+              const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q))
               const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
               if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
               const isTierActive = activeTierKey === tier.key
@@ -529,7 +520,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                         onClick={() => setMasterOpen(o => !o)}
                         aria-expanded={showMasterInsideTier4}
                       >
-                        <span>Danh mục Master ({CATALOG_REGISTRY.length})</span>
+                        <span>Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
                         <span>{showMasterInsideTier4 ? '▴' : '▾'}</span>
                       </button>
                       {showMasterInsideTier4 && masterGroups.map(g => {
@@ -706,7 +697,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           'Tra mã lỗi ErridnSkyCS.ET_Ticket_CheckDB_TicketStatusNotMatched',
           'Tạo eTicket cho khách hàng Minh Anh về lỗi đăng nhập mức cao',
         ]}
-        welcomeMessage="Xin chào! Tôi là CskhCopilot — trợ lý AI Tổng đài & CSKH 360°. Tôi có thể liệt kê eTicket rủi ro SLA, tra cứu Khách hàng 360°, tra 493+ mã lỗi SkyCS hoặc tạo eTicket mới (qua Thẻ Xác Nhận)."
+        welcomeMessage="Xin chào! Tôi là CskhCopilot — trợ lý AI Tổng đài & CSKH 360°. Tôi có thể liệt kê eTicket rủi ro SLA, tra cứu Hồ sơ khách hàng, tra 493+ mã lỗi SkyCS hoặc tạo eTicket mới (qua Thẻ Xác Nhận)."
         onActionConfirmed={() => window.dispatchEvent(new CustomEvent('vinacore:refresh'))}
       />
     </div>

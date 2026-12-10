@@ -55,13 +55,15 @@ export function StatusBadge({ value }) {
   return <span className={`badge ${css}`}>{text}</span>
 }
 
-/** Props dùng chung giúp hàng bảng mở chi tiết bằng click chuột và phím Enter/Space */
-export function clickableRowProps(onOpen, label) {
+/** Props dùng chung giúp hàng bảng mở chi tiết bằng nhấp đúp chuột (hoặc Enter/Space); single=true: nhấp đơn (dùng cho hộp chọn) */
+export function clickableRowProps(onOpen, label, single = false) {
   return {
     className: 'clickable',
     tabIndex: 0,
     'aria-label': label,
-    onClick: onOpen,
+    title: single ? undefined : 'Nhấp đúp để xem chi tiết',
+    style: { cursor: 'pointer' },
+    [single ? 'onClick' : 'onDoubleClick']: onOpen,
     onKeyDown: (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
@@ -371,7 +373,7 @@ export function PopupPickerModal({ type, multi = false, onSelect, onClose, title
               const kv = String(getPropCI(row, cfg.keyField) ?? idx)
               const isSel = Boolean(picked[kv])
               return (
-                <tr key={kv + '_' + idx} {...clickableRowProps(() => multi ? toggle(row) : (onSelect(row), onClose()), `Chọn ${kv}`)}>
+                <tr key={kv + '_' + idx} {...clickableRowProps(() => multi ? toggle(row) : (onSelect(row), onClose()), `Chọn ${kv}`, true)}>
                   {multi && <td className="center"><input type="checkbox" checked={isSel} onChange={() => toggle(row)} onClick={e => e.stopPropagation()} /></td>}
                   {cfg.cols.map(c => <td key={c.k} className={c.k === cfg.keyField ? 'mono' : ''}>{String(getPropCI(row, c.k) ?? '—')}</td>)}
                   {!multi && (

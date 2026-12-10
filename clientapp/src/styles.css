@@ -642,3 +642,7 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--brand); outline-offs
   .cskh-shell, .cskh-frame { max-width: 100vw; overflow-x: clip; }
 }
 @media print { .cskh-rail { display: none !important; } }
+
+/* UX: nút đóng/mở nhóm menu đủ lớn để bấm (>=38px) */
+.cskh-group-btn, .cskh-master-toggle { min-height: 38px; }
+.cskh-chevron { font-size: 14px; min-width: 20px; text-align: center; }
