@@ -394,7 +394,7 @@ export function PickerField({ label, type, value, onChange, onPickRow, placehold
   const cfg = PICKER_CONFIGS[type]
   return (
     <div>
-      {label && <label>{label}{required && <span style={{ color: 'var(--danger)' }}> *</span>}</label>}
+      {label && <label>{String(label).replace(/\s*\*+\s*$/, '')}{required && <span style={{ color: 'var(--danger)' }}> *</span>}</label>}
       <div className="picker-box">
         <input
           name={name}
