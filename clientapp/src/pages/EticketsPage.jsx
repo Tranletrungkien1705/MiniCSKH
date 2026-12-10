@@ -297,7 +297,7 @@ function EticketCreateModal({ currentUser, initialCustomer = null, onClose, onSa
     customerCodeSys: initialCustomer?.customerCode || 'KH0001',
     customerCode: initialCustomer?.customerCode || 'KH0001',
     customerName: initialCustomer?.customerName || 'Cửa hàng Minh Anh',
-    customerPhoneNo: initialCustomer?.customerPhoneNo || '0901234567',
+    customerPhoneNo: initialCustomer?.customerPhoneNo || '',
     customerEmail: initialCustomer?.customerEmail || 'minhanh@shop.vn',
     departmentCode: 'CSKH',
     departmentName: 'Phòng Tiếp nhận & Tổng đài',

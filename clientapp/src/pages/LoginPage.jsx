@@ -7,6 +7,9 @@ import { auth } from '../api'
 import { Icon } from '../components/EnterprisePrimitives'
 import { Flash } from '../components/UiKit'
 
+// Đăng nhập nội bộ chỉ bật khi chạy dev hoặc có cờ VITE_ALLOW_LOCAL_LOGIN=true (tránh qua mặt SSO ở production).
+const ALLOW_LOCAL_LOGIN = import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOCAL_LOGIN === 'true'
+
 export default function LoginPage({ onSuccess, ssoInfo }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,11 +18,11 @@ export default function LoginPage({ onSuccess, ssoInfo }) {
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const ssoAuthority = (ssoInfo?.ssoAuthority || 'https://minisso.onrender.com').replace(/\/$/, '')
+  const ssoAuthority = (ssoInfo?.ssoAuthority || '').replace(/\/$/, '')
   const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` || '/' : '/'
   const ssoLoginHref = `/api/auth/sso/login?returnTo=${encodeURIComponent(returnTo)}`
-  const ssoRegisterHref = ssoInfo?.ssoRegisterUrl || `${ssoAuthority}/register`
-  const ssoPortalHref = ssoInfo?.ssoPortalUrl || `${ssoAuthority}/portal`
+  const ssoRegisterHref = ssoInfo?.ssoRegisterUrl || (ssoAuthority ? `${ssoAuthority}/register` : '')
+  const ssoPortalHref = ssoInfo?.ssoPortalUrl || (ssoAuthority ? `${ssoAuthority}/portal` : '')
 
   useEffect(() => {
     auth.orgs().then(r => {
@@ -69,15 +72,20 @@ export default function LoginPage({ onSuccess, ssoInfo }) {
           </a>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5 }}>
-            <a href={ssoRegisterHref} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
-              Đăng ký tài khoản mới →
-            </a>
-            <a href={ssoPortalHref} className="muted" style={{ textDecoration: 'none' }}>
-              ← Cổng Ứng dụng VinaCore
-            </a>
+            {ssoRegisterHref ? (
+              <a href={ssoRegisterHref} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
+                Đăng ký tài khoản mới →
+              </a>
+            ) : <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>}
+            {ssoPortalHref && (
+              <a href={ssoPortalHref} className="muted" style={{ textDecoration: 'none' }}>
+                ← Cổng Ứng dụng VinaCore
+              </a>
+            )}
           </div>
         </div>
 
+        {ALLOW_LOCAL_LOGIN && (
         <details style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <summary className="muted" style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600 }}>
             Đăng nhập nội bộ (Chuyên viên / Tài khoản cục bộ)
@@ -134,6 +142,7 @@ export default function LoginPage({ onSuccess, ssoInfo }) {
             </div>
           </form>
         </details>
+        )}
       </div>
     </div>
   )

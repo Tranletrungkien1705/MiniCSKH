@@ -1119,14 +1119,21 @@ function ZaloEmailPanel() {
           onClose={() => setPickForCode(null)}
           onSelect={async arr => {
             try {
+              const noPhone = []
+              let added = 0
               for (const c of arr) {
+                const phone = getPropCI(c, 'phone')
+                if (!phone) { noPhone.push(getPropCI(c, 'customerName') || getPropCI(c, 'customerCode') || '?'); continue }
                 await api.zaloCampaignAddRecipient(pickForCode, {
                   customerCode: getPropCI(c, 'customerCode'),
                   customerName: getPropCI(c, 'customerName'),
-                  customerPhone: getPropCI(c, 'phone') || '0901234567'
+                  customerPhone: phone
                 })
+                added++
               }
-              flash(true, `Đã thêm ${arr.length} người nhận vào ${pickForCode}.`); load()
+              if (noPhone.length) flash(false, `Bỏ qua ${noPhone.length} khách thiếu số điện thoại: ${noPhone.join(', ')}. Đã thêm ${added} người nhận.`)
+              else flash(true, `Đã thêm ${added} người nhận vào ${pickForCode}.`)
+              load()
             } catch (e) { flash(false, e.message) }
           }}
         />

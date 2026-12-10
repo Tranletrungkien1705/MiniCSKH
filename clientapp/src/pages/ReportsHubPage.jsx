@@ -10,6 +10,7 @@ import { REPORTS_CATALOG } from '../data/reportsCatalog'
 import { EnterpriseBarChart, EnterpriseDonutChart, Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, Pager, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
+import { useVinaI18n } from '../vinacore-ui/i18n/VinaI18nProvider'
 
 const DONUT_PALETTE = ['#00703c', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#0f766e', '#64748b']
 
@@ -57,6 +58,7 @@ function aggregateDonutSeries(rows, chart) {
 
 /** Trung tâm Báo cáo phân tích BI & KPI/SLA CSKH */
 export default function ReportsHubPage() {
+  const { t } = useVinaI18n()
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const [selectedId, setSelectedId] = useState(sp.get('id') || 'kpi-sla')
@@ -187,11 +189,11 @@ export default function ReportsHubPage() {
     const sv = bi?.surveySummary
     if (!sv) return []
     return [
-      { label: 'Promoter (9–10)', value: sv.promoters, color: '#059669' },
-      { label: 'Passive (7–8)', value: sv.passives, color: '#d97706' },
-      { label: 'Detractor (0–6)', value: sv.detractors, color: '#dc2626' },
+      { label: t('nps.promoter', 'Hài lòng (9–10)'), value: sv.promoters, color: '#059669' },
+      { label: t('nps.passive', 'Trung lập (7–8)'), value: sv.passives, color: '#d97706' },
+      { label: t('nps.detractor', 'Chưa hài lòng (0–6)'), value: sv.detractors, color: '#dc2626' },
     ]
-  }, [bi])
+  }, [bi, t])
 
   // Biểu đồ & KPI động cho mọi báo cáo trong danh mục 34 báo cáo
   const rptBarData = useMemo(() => aggregateBarSeries(rows, activeRpt?.chart), [rows, activeRpt])
@@ -479,9 +481,9 @@ export default function ReportsHubPage() {
                 <div className="kpi-sub"><span>NPS: {bi.surveySummary.npsScore} · Phản hồi: {bi.surveySummary.responseRate}%</span></div>
               </div>
               <div className="kpi">
-                <div className="kpi-top"><span className="kpi-label">Cứu hộ Detractor</span><span className="kpi-icon"><Icon name="phone" size={16} /></span></div>
+                <div className="kpi-top"><span className="kpi-label">Cứu hộ khách chưa hài lòng</span><span className="kpi-icon"><Icon name="phone" size={16} /></span></div>
                 <div className="kpi-val">{bi.surveySummary.detractorRecoveryCount}</div>
-                <div className="kpi-sub"><span>Detractor: {bi.surveySummary.detractors} · Cuộc gọi: {bi.callsToday}</span></div>
+                <div className="kpi-sub"><span>Chưa hài lòng: {bi.surveySummary.detractors} · Cuộc gọi: {bi.callsToday}</span></div>
               </div>
             </div>
 

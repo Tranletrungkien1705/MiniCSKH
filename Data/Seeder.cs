@@ -11,6 +11,20 @@ namespace MiniCSKH.Data;
 public static partial class Seeder
 {
     /// <summary>
+    /// Mật khẩu seed demo: lấy từ env <c>SEED_DEMO_PASSWORD</c>. Production không đặt env thì sinh ngẫu nhiên
+    /// (chỉ đăng nhập bằng SSO); ngoài Production giữ mật khẩu demo cũ để dev/test chạy được.
+    /// </summary>
+    internal static string DemoPassword()
+    {
+        var p = Environment.GetEnvironmentVariable("SEED_DEMO_PASSWORD");
+        if (!string.IsNullOrWhiteSpace(p)) return p;
+        var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase))
+            return Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        return "123456";
+    }
+
+    /// <summary>
     /// Khởi tạo schema (SQLite/Postgres) và nạp dữ liệu nền tảng SkyCS.
     /// Khi <paramref name="includeRichEnterpriseDemo"/> bằng <c>true</c>, hệ thống nạp bổ sung bộ dữ liệu doanh nghiệp phong phú.
     /// </summary>
@@ -28,7 +42,7 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
-        var demoPassHash = PasswordHashHelper.Hash("123456");
+        var demoPassHash = PasswordHashHelper.Hash(DemoPassword());
         if (!await db.Agents.AnyAsync())
         {
             db.Agents.AddRange(
@@ -921,7 +935,7 @@ public static partial class Seeder
 
         if (!await db.SysUsers.AnyAsync())
         {
-            var demoUserHash = PasswordHashHelper.Hash("123456");
+            var demoUserHash = PasswordHashHelper.Hash(DemoPassword());
             db.SysUsers.AddRange(
                 new SysUser
                 {
@@ -992,7 +1006,7 @@ public static partial class Seeder
                 .ToListAsync();
             if (demoUsersNeedHash.Count > 0)
             {
-                var demoUserHash = PasswordHashHelper.Hash("123456");
+                var demoUserHash = PasswordHashHelper.Hash(DemoPassword());
                 foreach (var u in demoUsersNeedHash) u.PasswordHash = demoUserHash;
                 await db.SaveChangesAsync();
             }

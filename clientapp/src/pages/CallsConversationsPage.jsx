@@ -45,7 +45,7 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
   const [stats, setStats] = useState(null)
   const [pop, setPop] = useState(null)
   const [cust360, setCust360] = useState(null)
-  const [ctiPhone, setCtiPhone] = useState(initialPhone || '0901234567')
+  const [ctiPhone, setCtiPhone] = useState(initialPhone || '')
   const [ctiName, setCtiName] = useState(initialName || '')
   const [ctiBusy, setCtiBusy] = useState(false)
   const [showLog, setShowLog] = useState(false)

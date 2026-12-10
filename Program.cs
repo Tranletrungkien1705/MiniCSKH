@@ -135,7 +135,10 @@ builder.Services.AddVinaCorePlatform(opts =>
         SystemInstruction: "Bạn là CskhCopilot — trợ lý AI nghiệp vụ Tổng đài & Chăm sóc Khách hàng (MiniCSKH). Luôn đối chiếu SLA eTicket, hồ sơ Khách hàng 360°, danh mục 493+ mã lỗi SkyCS và bắt buộc qua Thẻ Xác Nhận trước khi tạo eTicket.");
 });
 // SSO chung: tin token MiniSSO (OIDC RS256).
-var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY")
+    ?? (builder.Environment.IsProduction()
+        ? throw new InvalidOperationException("Thiếu biến môi trường SSO_AUTHORITY (bắt buộc ở Production).")
+        : "https://minisso.onrender.com");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.Authority = ssoAuthority;

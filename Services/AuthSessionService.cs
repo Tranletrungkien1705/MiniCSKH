@@ -118,7 +118,7 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
 {
     private const string ProtectorPurpose = "MiniCSKH.Session.v1";
     private static readonly string DemoAdminPasswordHash =
-        PasswordHashHelper.Hash(Environment.GetEnvironmentVariable("MINICSKH_ADMIN_PASSWORD") ?? "123456");
+        PasswordHashHelper.Hash(Environment.GetEnvironmentVariable("MINICSKH_ADMIN_PASSWORD") ?? MiniCSKH.Data.Seeder.DemoPassword());
 
     private readonly IDataProtector _protector = dataProtection.CreateProtector(ProtectorPurpose);
 

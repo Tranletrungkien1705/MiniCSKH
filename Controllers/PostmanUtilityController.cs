@@ -12,6 +12,7 @@ namespace MiniCSKH.Controllers;
 /// RptETTicketProcessingOverdueByAgent/Search, Guest/SearchGuest, AccInosAccount/Update.
 /// </summary>
 [ApiController]
+[Microsoft.AspNetCore.Authorization.Authorize]
 public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCreditRptExtService rptSvc) : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOpt = new() { PropertyNameCaseInsensitive = true };

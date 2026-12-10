@@ -1250,7 +1250,11 @@ public static partial class Seeder
             var idx = Math.Abs(row.Id) % 3;
             if (string.IsNullOrWhiteSpace(row.VersionTag)) row.VersionTag = idx == 0 ? "v2026.12.0" : idx == 1 ? "v2026.12.0" : "v2026.10.2";
             if (string.IsNullOrWhiteSpace(row.CategoryGroup)) row.CategoryGroup = idx == 0 ? "CONTACT_CENTER" : idx == 1 ? "CRM_360" : "BI_ANALYTICS";
-            if (string.IsNullOrWhiteSpace(row.BaseUrl)) row.BaseUrl = idx == 0 ? "https://minicskh.onrender.com" : idx == 1 ? "https://minisso.onrender.com" : "https://minicskh.onrender.com/reports";
+            if (string.IsNullOrWhiteSpace(row.BaseUrl)) {
+                var appBase = (Environment.GetEnvironmentVariable("APP_BASE_URL") ?? "").TrimEnd('/');
+                var ssoBase = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "").TrimEnd('/');
+                row.BaseUrl = idx == 0 ? appBase : idx == 1 ? ssoBase : (appBase.Length > 0 ? appBase + "/reports" : "");
+            }
             if (string.IsNullOrWhiteSpace(row.SupportEmail)) row.SupportEmail = idx == 0 ? "support@vinacore.vn" : idx == 1 ? "ops@vinacore.vn" : "bi@vinacore.vn";
             if (string.IsNullOrWhiteSpace(row.Description)) row.Description = idx == 0 ? "Nền tảng Chăm sóc Khách hàng Đa kênh Hợp nhất" : idx == 1 ? "Quản trị Danh tính & Khách hàng 360°" : "Phân tích KPI, SLA & Khảo sát NPS";
         }

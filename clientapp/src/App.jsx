@@ -10,6 +10,7 @@ import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
 import { CommandPalette, Icon } from './components/EnterprisePrimitives'
 import { VinaCopilotDrawer } from './vinacore-ui/components/VinaCopilotDrawer'
+import { VinaLanguageSwitcher } from './vinacore-ui/i18n/VinaI18nProvider.jsx'
 import { VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/components/VinaPageExportContext'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
@@ -150,16 +151,16 @@ const TOP_MORE = [
 
 // App Rail: hệ thống cùng SSO. Địa chỉ lấy từ biến môi trường VITE_APP_URL_<KEY>; chưa cấu hình thì nút bị khóa.
 const RAIL_APPS = [
-  { key: 'CSKH', label: 'CSKH · MiniCSKH', icon: 'headset', self: true, defaultUrl: 'https://minicskh-4pir.onrender.com' },
-  { key: 'DMS', label: 'Bán xe · MiniDMS', icon: 'order', defaultUrl: 'https://minidms-tk.onrender.com' },
-  { key: 'SERVICE', label: 'Dịch vụ · MiniService', icon: 'wrench', defaultUrl: 'https://miniservice-hytf.onrender.com' },
-  { key: 'WMS', label: 'Kho · MiniWMS', icon: 'layers', defaultUrl: 'https://miniwms.onrender.com' },
-  { key: 'PARTS', label: 'Phụ tùng · MiniParts', icon: 'finance', defaultUrl: 'https://miniparts.onrender.com' },
-  { key: 'INVOICE', label: 'Hóa đơn · QinvoiceLite', icon: 'book', defaultUrl: 'https://qinvoicelite.onrender.com' },
-  { key: 'CONTRACT', label: 'Hợp đồng · MiniContract', icon: 'shield', defaultUrl: 'https://minicontract-512u.onrender.com' },
-  { key: 'FORM', label: 'Phê duyệt · MiniForm', icon: 'dashboard', defaultUrl: 'https://miniform.onrender.com' },
-  { key: 'SSO', label: 'Tổ chức & SSO · MiniSSO', icon: 'users', sso: true, defaultUrl: 'https://minisso.onrender.com' },
-  { key: 'DROPSHIP', label: 'Dropship · DropshipOpsVN', icon: 'megaphone', defaultUrl: 'https://dropshipopsvn.onrender.com' },
+  { key: 'CSKH', label: 'CSKH · MiniCSKH', icon: 'headset', self: true },
+  { key: 'DMS', label: 'Bán xe · MiniDMS', icon: 'order' },
+  { key: 'SERVICE', label: 'Dịch vụ · MiniService', icon: 'wrench' },
+  { key: 'WMS', label: 'Kho · MiniWMS', icon: 'layers' },
+  { key: 'PARTS', label: 'Phụ tùng · MiniParts', icon: 'finance' },
+  { key: 'INVOICE', label: 'Hóa đơn · QinvoiceLite', icon: 'book' },
+  { key: 'CONTRACT', label: 'Hợp đồng · MiniContract', icon: 'shield' },
+  { key: 'FORM', label: 'Phê duyệt · MiniForm', icon: 'dashboard' },
+  { key: 'SSO', label: 'Tổ chức & SSO · MiniSSO', icon: 'users', sso: true },
+  { key: 'DROPSHIP', label: 'Dropship · DropshipOpsVN', icon: 'megaphone' },
 ]
 
 // Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị thanh Xuất Excel / PDF
@@ -182,7 +183,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [exportBusy, setExportBusy] = useState('')
   const downOnSessionBackdrop = useRef(false)
 
-  const ssoAuthority = (ssoInfo?.ssoAuthority || 'https://minisso.onrender.com').replace(/\/$/, '')
+  // Chỉ lấy authority từ /api/sso/info; thiếu thì để rỗng (UI báo chưa cấu hình, không tự điền URL).
+  const ssoAuthority = (ssoInfo?.ssoAuthority || '').replace(/\/$/, '')
 
   useEffect(() => {
     const tierKey = inferTierFromRoute(loc.pathname, loc.search)
@@ -311,7 +313,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     }
   }
 
-  const tenantLabel = user?.tenant || user?.orgName || 'VinaCore'
+  const tenantLabel = user?.tenant || user?.orgName || '—'
   const displayName = user?.userName || user?.name || user?.email || 'Chuyên viên'
 
   return (
@@ -319,7 +321,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
       <aside className="cskh-rail" aria-label="Chuyển nhanh giữa các hệ thống VinaCore">
         <div className="cskh-rail-apps">
           {RAIL_APPS.map(a => {
-            const href = a.sso ? (ssoAuthority || a.defaultUrl) : (import.meta.env?.[`VITE_APP_URL_${a.key}`] || a.defaultUrl || '')
+            const href = a.sso ? ssoAuthority : (import.meta.env?.[`VITE_APP_URL_${a.key}`] || '')
             const icon = <Icon name={a.icon} size={19} />
             if (a.self) return <span key={a.key} className="cskh-rail-btn active" title={a.label} aria-current="page">{icon}</span>
             return href
@@ -428,6 +430,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Icon name="users" size={13} />
             <span>[{tenantLabel}] {displayName}</span>
           </button>
+          <VinaLanguageSwitcher />
           <button type="button" className="cskh-top-btn" onClick={onLogout} title="Đăng xuất">
             Đăng xuất
           </button>
@@ -663,17 +666,23 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <div className="dl" style={{ marginBottom: 12 }}>
               <div className="dl-item"><span className="k">Người dùng</span><span className="v">{displayName}</span></div>
               <div className="dl-item"><span className="k">Email</span><span className="v mono">{user?.email || user?.userCode || '—'}</span></div>
-              <div className="dl-item"><span className="k">Tổ chức / Tenant</span><span className="v"><b>{tenantLabel}</b></span></div>
+              <div className="dl-item"><span className="k">Tổ chức / Đơn vị</span><span className="v"><b>{tenantLabel}</b></span></div>
               <div className="dl-item"><span className="k">Vai trò</span><span className="v">{user?.role || (user?.roles || []).join(', ') || 'Agent'}</span></div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', marginTop: 12 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <a className="btn ghost sm" href={`${ssoAuthority}/privacy-consent`} target="_blank" rel="noreferrer">
-                  Quản lý Đồng thuận NĐ 13 ↗
-                </a>
-                <a className="btn ghost sm" href={`${ssoAuthority}/portal`} target="_blank" rel="noreferrer">
-                  Cổng Ứng dụng VinaCore ↗
-                </a>
+                {ssoAuthority ? (
+                  <>
+                    <a className="btn ghost sm" href={`${ssoAuthority}/privacy-consent`} target="_blank" rel="noreferrer">
+                      Quản lý Đồng thuận NĐ 13 ↗
+                    </a>
+                    <a className="btn ghost sm" href={`${ssoAuthority}/portal`} target="_blank" rel="noreferrer">
+                      Cổng Ứng dụng VinaCore ↗
+                    </a>
+                  </>
+                ) : (
+                  <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>
+                )}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn ghost sm" onClick={() => setSessionModalOpen(false)}>Đóng</button>
@@ -745,21 +754,21 @@ export default function App() {
       if (sso) setSsoInfo(sso)
 
       if (sso?.authenticated && me?.authenticated) {
-        setUser({ ...me, tenant: sso.tenant || me.orgName || 'VinaCore', roles: sso.roles, isSso: true })
+        setUser({ ...me, tenant: sso.tenant || me.orgName || '—', roles: sso.roles, isSso: true })
       } else if (sso?.authenticated) {
         setUser({
           authenticated: true,
           userCode: sso.email || sso.name || 'sso-user',
           userName: sso.name || sso.email || 'Chuyên viên',
           email: sso.email || '',
-          tenant: sso.tenant || orgData?.items?.[0]?.name || 'VinaCore',
+          tenant: sso.tenant || orgData?.items?.[0]?.name || '—',
           role: sso.roles?.[0] || 'Agent',
           roles: sso.roles || ['Agent'],
           orgApiKey: orgData?.currentOrgKey || orgList[0]?.apiKey || '',
           isSso: true
         })
-      } else if (me?.authenticated) {
-        setUser({ ...me, tenant: me.orgName || 'VinaCore', isSso: false })
+      } else if (me?.authenticated && (import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOCAL_LOGIN === 'true')) {
+        setUser({ ...me, tenant: me.orgName || '—', isSso: false })
       } else {
         setUser(null)
       }
@@ -819,7 +828,9 @@ export default function App() {
           <h3 style={{ margin: 0 }}>VinaCore CSKH 360°</h3>
           <div className="muted">Không thể đăng nhập qua MiniSSO ({ssoError}). Vui lòng thử lại.</div>
           <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
-          <a href="https://minisso.onrender.com/register" target="_blank" rel="noreferrer">Đăng ký tài khoản mới</a>
+          {(ssoInfo?.ssoRegisterUrl || ssoInfo?.ssoAuthority)
+            ? <a href={ssoInfo.ssoRegisterUrl || `${String(ssoInfo.ssoAuthority).replace(/\/$/, '')}/register`} target="_blank" rel="noreferrer">Đăng ký tài khoản mới</a>
+            : <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>}
         </div>
       </div>
     )
