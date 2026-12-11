@@ -24,8 +24,8 @@ public static class OmniChannelBizErr
     public const string Mst_ChannelEmailConfig_CheckDB_ChannelEmailConfigNotFound = "ErridnSkyCS.Mst_ChannelEmailConfig_CheckDB_ChannelEmailConfigNotFound";
     public const string Mst_ChannelEmailConfig_Save_InvalidInput = "ErridnSkyCS.Mst_ChannelEmailConfig_Save_InvalidInput";
 
-    public const string Mst_ChannelSMS_Get = "ErridQContract.Mst_ChannelSMS_Get";
-    public const string Mst_Channel_Save_Mst_ChannelSMSNotFound = "ErridQContract.Mst_Channel_Save_Mst_ChannelSMSNotFound";
+    public const string Mst_ChannelSMS_Get = "ErridnSkyCS.Mst_ChannelSMS_Get";
+    public const string Mst_Channel_Save_Mst_ChannelSMSNotFound = "ErridnSkyCS.Mst_Channel_Save_Mst_ChannelSMSNotFound";
 
     public const string Mst_SourceData_CheckDB_SourceDataNotFound = "ErridnSkyCS.Mst_SourceData_CheckDB_SourceDataNotFound";
     public const string Mst_SourceData_CheckDB_SourceDataExist = "ErridnSkyCS.Mst_SourceData_CheckDB_SourceDataExist";

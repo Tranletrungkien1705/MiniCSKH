@@ -23,7 +23,7 @@ public static class SubmissionOaNotifyErr
     public const string Mst_SubmissionForm_Save_InvalidInput = "ErridnSkyCS.Mst_SubmissionForm_Save_InvalidInput";
 
     public const string MstSv_Mst_OA_GetByOAIDX = "ErridnSkyCS.MstSv_Mst_OA_GetByOAIDX";
-    public const string Mst_Channel_Save_Mst_OANotFound = "ErridQContract.Mst_Channel_Save_Mst_OANotFound";
+    public const string Mst_Channel_Save_Mst_OANotFound = "ErridnSkyCS.Mst_Channel_Save_Mst_OANotFound";
 
     public const string Mst_EstablishReceiveNotifyETicket_Save_InvalidInput = "ErridnSkyCS.Mst_EstablishReceiveNotifyETicket_Save_InvalidInput";
     public const string Mst_EstablishReceiveNotifyETicket_Save_InvalidAgentCode = "ErridnSkyCS.Mst_EstablishReceiveNotifyETicket_Save_InvalidAgentCode";

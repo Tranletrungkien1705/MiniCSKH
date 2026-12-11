@@ -15,9 +15,9 @@ namespace MiniCSKH.Models;
 /// <summary>Mã lỗi canonical port 1:1 Error.idN.SkyCS.OmniChannel.cs &amp; Error.idN.SkyCS.Master.cs.</summary>
 public static class ChannelColumnConfigErr
 {
-    public const string Mst_ChannelCall_CheckDB_OrgIDNotFound = "ErridQContract.Mst_ChannelCall_CheckDB_OrgIDNotFound";
-    public const string Mst_ChannelCall_CheckDB_OrgIDExist = "ErridQContract.Mst_ChannelCall_CheckDB_OrgIDExist";
-    public const string Mst_ChannelCall_CheckDB_FlagActiveNotMatched = "ErridQContract.Mst_ChannelCall_CheckDB_FlagActiveNotMatched";
+    public const string Mst_ChannelCall_CheckDB_OrgIDNotFound = "ErridnSkyCS.Mst_ChannelCall_CheckDB_OrgIDNotFound";
+    public const string Mst_ChannelCall_CheckDB_OrgIDExist = "ErridnSkyCS.Mst_ChannelCall_CheckDB_OrgIDExist";
+    public const string Mst_ChannelCall_CheckDB_FlagActiveNotMatched = "ErridnSkyCS.Mst_ChannelCall_CheckDB_FlagActiveNotMatched";
 
     public const string Mst_ChannelType_CheckDB_ChannelTypeNotFound = "ErridnSkyCS.Mst_ChannelType_CheckDB_ChannelTypeNotFound";
     public const string Mst_ChannelType_CheckDB_ChannelTypeExist = "ErridnSkyCS.Mst_ChannelType_CheckDB_ChannelTypeExist";
