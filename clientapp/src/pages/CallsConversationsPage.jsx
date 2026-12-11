@@ -1,15 +1,17 @@
 /**
  * CallsConversationsPage.jsx — Quản lý Tổng đài, Nhật ký Cuộc gọi, CTI Screen-pop -> Auto-Ticket, Hội thoại đa kênh và Công việc SLA.
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { PhoneCall } from 'lucide-react'
 import { api, exportRowsToCsv, fmtDateTime } from '../api'
 import { Flash, Modal, PickerField, StatusBadge, clickableRowProps } from '../components/UiKit'
+import { SkyCsSplitWorkspace, SkyField } from '../components/SkyCsWorkspace'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
-/** Trang điều phối Tổng đài & Hội thoại đa kênh */
+/** Trang điều phối Tổng đài & Hội thoại đa kênh theo chuẩn SkyCS */
 export default function CallsConversationsPage() {
-  const [sp] = useSearchParams()
+  const [sp, setSp] = useSearchParams()
   const nav = useNavigate()
   const initTab = sp.get('tab') || 'calls'
   const initPhone = sp.get('phone') || ''
@@ -21,24 +23,48 @@ export default function CallsConversationsPage() {
     if (t && ['calls', 'conversations', 'works'].includes(t)) setTab(t)
   }, [sp])
 
+  const switchTab = (next) => {
+    setTab(next)
+    const nextSp = new URLSearchParams(sp)
+    nextSp.set('tab', next)
+    setSp(nextSp, { replace: true })
+  }
+
   return (
-    <div>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <div className="tabs" style={{ marginBottom: 0 }}>
-          <button type="button" className={`tab-btn ${tab === 'calls' ? 'active' : ''}`} onClick={() => setTab('calls')}>Tổng đài, Cuộc gọi & CTI Screen-pop</button>
-          <button type="button" className={`tab-btn ${tab === 'conversations' ? 'active' : ''}`} onClick={() => setTab('conversations')}>Hội thoại đa kênh</button>
-          <button type="button" className={`tab-btn ${tab === 'works' ? 'active' : ''}`} onClick={() => setTab('works')}>Công việc & SLA</button>
-        </div>
-        <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>Mở Phòng họp Video & Chat →</button>
-      </div>
-      {tab === 'calls' && <CallsPanel initialPhone={initPhone} initialName={initName} />}
-      {tab === 'conversations' && <ConversationsPanel />}
-      {tab === 'works' && <WorksSlaPanel />}
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+      {tab === 'calls' && <CallsPanel initialPhone={initPhone} initialName={initName} activeTab={tab} onSwitchTab={switchTab} />}
+      {tab !== 'calls' && (
+        <>
+          <div className="sky-status-tabs" role="tablist">
+            <button type="button" className={`sky-status-tab ${tab === 'calls' ? 'active' : ''}`} onClick={() => switchTab('calls')}>
+              Tổng đài &amp; Cuộc gọi
+            </button>
+            <button type="button" className={`sky-status-tab ${tab === 'conversations' ? 'active' : ''}`} onClick={() => switchTab('conversations')}>
+              Hội thoại đa kênh
+            </button>
+            <button type="button" className={`sky-status-tab ${tab === 'works' ? 'active' : ''}`} onClick={() => switchTab('works')}>
+              Công việc &amp; SLA
+            </button>
+            <button
+              type="button"
+              className="sky-status-tab"
+              style={{ marginLeft: 'auto', color: '#00703c' }}
+              onClick={() => nav('/meeting')}
+            >
+              Phòng họp Video →
+            </button>
+          </div>
+          <div style={{ padding: '16px 20px 68px' }}>
+            {tab === 'conversations' && <ConversationsPanel />}
+            {tab === 'works' && <WorksSlaPanel />}
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
-function CallsPanel({ initialPhone = '', initialName = '' }) {
+function CallsPanel({ initialPhone = '', initialName = '', activeTab = 'calls', onSwitchTab }) {
   const nav = useNavigate()
   const [rows, setRows] = useState([])
   const [callCalls, setCallCalls] = useState([])
@@ -51,6 +77,10 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
   const [showLog, setShowLog] = useState(false)
   const [selectedCall, setSelectedCall] = useState(null)
   const [msg, setMsg] = useState(null)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
+  const [draft, setDraft] = useState({ phone: '', customer: '', direction: '', outcome: '' })
+  const [applied, setApplied] = useState({ phone: '', customer: '', direction: '', outcome: '' })
 
   useEffect(() => {
     if (initialPhone) setCtiPhone(initialPhone)
@@ -59,15 +89,30 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 5000) }
   const load = () => {
-    api.calls({}).then(r => setRows(r.items)).catch(() => {})
+    api.calls({}).then(r => setRows(r.items || [])).catch(() => {})
     api.callStats().then(setStats).catch(() => {})
-    api.callCalls({ page: 1, pageSize: 20 }).then(r => setCallCalls(r.items)).catch(() => {})
+    api.callCalls({ page: 1, pageSize: 20 }).then(r => setCallCalls(r.items || [])).catch(() => {})
   }
   useEffect(() => { load() }, [])
 
+  const filteredRows = useMemo(() => {
+    return rows.filter(c => {
+      if (applied.phone && !String(c.phoneNumber || '').toLowerCase().includes(applied.phone.toLowerCase())) return false
+      if (applied.customer && !String(c.customerName || '').toLowerCase().includes(applied.customer.toLowerCase())) return false
+      if (applied.direction && !String(c.dirText || '').toLowerCase().includes(applied.direction.toLowerCase())) return false
+      if (applied.outcome && !String(c.outcomeText || '').toLowerCase().includes(applied.outcome.toLowerCase())) return false
+      return true
+    })
+  }, [rows, applied])
+
+  const pagedRows = useMemo(() => filteredRows.slice((page - 1) * pageSize, page * pageSize), [filteredRows, page, pageSize])
+
   useVinaPageExport({
-    label: 'Tổng đài & Nhật ký Cuộc gọi',
-    onExcel: () => api.exportTableXlsx({
+    screenKey: 'calls',
+    title: 'Tổng đài & Hội thoại',
+    primaryAction: { label: 'Ghi cuộc gọi', onClick: () => setShowLog(true) },
+    onExportCsv: () => exportRowsToCsv('cuoc-goi.csv', filteredRows),
+    onExportExcel: () => api.exportTableXlsx({
       title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
       sheetName: 'CallLogs',
       fileName: 'cuoc-goi-cskh.xlsx',
@@ -79,11 +124,11 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
         { header: 'Thời lượng (s)', key: 'durationSeconds', width: 14 },
         { header: 'Ghi chú', key: 'note', width: 32 }
       ],
-      rows
+      rows: filteredRows
     }),
-    onPdf: () => api.exportTablePdf({
+    onExportPdf: () => api.exportTablePdf({
       title: 'LỊCH SỬ CUỘC GỌI TỔNG ĐÀI',
-      subtitle: `${rows.length} cuộc gọi`,
+      subtitle: `${filteredRows.length} cuộc gọi`,
       fileName: 'cuoc-goi-cskh.pdf',
       columns: [
         { header: 'Hướng', key: 'dirText', width: 14 },
@@ -92,9 +137,9 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
         { header: 'Kết quả', key: 'outcomeText', width: 16 },
         { header: 'Ghi chú', key: 'note', width: 30 }
       ],
-      rows
+      rows: filteredRows
     })
-  }, [rows])
+  })
 
   const triggerInbound = async (e) => {
     e?.preventDefault()
@@ -129,179 +174,155 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
 
   return (
     <>
-      <div className="cti-hero">
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-          <div>
-            <h2 className="card-title" style={{ color: 'var(--brand)' }}>
-              Tiếp nhận Cuộc gọi Tổng đài (CTI Screen-Pop → Tự động tạo Ticket)
-            </h2>
-            <div className="muted">
-              Nhập hoặc chọn SĐT khách hàng gọi đến → hệ thống nhận diện hồ sơ 360° và tự động tạo phiếu hỗ trợ / nối phiếu đang mở.
-            </div>
-          </div>
-          <span className="badge primary">CTI Auto-Ticket</span>
-        </div>
-
-        <form onSubmit={triggerInbound} className="form-grid" style={{ alignItems: 'end' }}>
-          <PickerField
-            label="Số điện thoại khách hàng *"
-            type="customer"
-            name="ctiPhone"
-            value={ctiPhone}
-            onChange={setCtiPhone}
-            onPickRow={r => {
-              setCtiPhone(r.phone || '')
-              setCtiName(r.customerName || '')
-            }}
-            placeholder="Nhập SĐT hoặc bấm Chọn..."
-            required
-          />
-          <div>
-            <label htmlFor="cti-customer-name">Tên khách hàng (tùy chọn)</label>
-            <input
-              id="cti-customer-name"
-              value={ctiName}
-              onChange={e => setCtiName(e.target.value)}
-              placeholder="Tự nhận diện nếu KH đã có lịch sử..."
-            />
-          </div>
-          <div className="row">
-            <button type="submit" id="cti-inbound-btn" className="btn success" disabled={ctiBusy}>
-              {ctiBusy ? 'Đang tiếp nhận...' : 'Nhận cuộc gọi & Tự tạo Ticket'}
-            </button>
-          </div>
-        </form>
-
-        <Flash msg={msg} onClose={() => setMsg(null)} />
-
-        {pop && (
-          <div className="cti-result" data-testid="cti-screenpop-result">
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-              <div className="row">
-                <b style={{ fontSize: 15 }}>Screen-pop CTI: {pop.customerName}</b>
-                <span className={`badge ${pop.ticketIsNew ? 'success' : 'info'}`}>
-                  {pop.ticketIsNew ? 'Tự tạo phiếu từ cuộc gọi' : 'Nối vào ticket đang mở'}
-                </span>
-                <span className="badge primary mono" data-testid="cti-ticket-code">{pop.etTicketId || pop.ticketCode}</span>
-                <span className="pill mono">Call #{pop.callId}</span>
-              </div>
-              <div className="row">
-                <button
-                  type="button"
-                  id="cti-open-ticket-btn"
-                  className="btn sm"
-                  onClick={() => nav(pop.etTicketId
-                    ? `/etickets?ticketId=${encodeURIComponent(pop.etTicketId)}`
-                    : `/etickets?tab=legacy&legacyId=${pop.ticketId}&q=${encodeURIComponent(pop.ticketCode)}`)}
-                >
-                  Mở Ticket {pop.etTicketId || pop.ticketCode} trong #/etickets →
+      <SkyCsSplitWorkspace
+        filterTitle="Tìm kiếm"
+        statusTabs={[
+          { key: 'calls', label: 'Tổng đài & Cuộc gọi', count: rows.length },
+          { key: 'conversations', label: 'Hội thoại đa kênh' },
+          { key: 'works', label: 'Công việc & SLA' },
+        ]}
+        activeStatusTab={activeTab}
+        onStatusTabChange={(k) => onSwitchTab(k)}
+        onSearch={() => { setPage(1); setApplied({ ...draft }) }}
+        onReset={() => {
+          const empty = { phone: '', customer: '', direction: '', outcome: '' }
+          setDraft(empty); setApplied(empty); setPage(1)
+        }}
+        page={page}
+        pageSize={pageSize}
+        total={filteredRows.length}
+        onPage={setPage}
+        onPageSize={(ps) => { setPageSize(ps); setPage(1) }}
+        toolbarLeft={
+          stats ? (
+            <span className="muted" style={{ fontSize: 12 }}>
+              Hôm nay: <b>{stats.todayTotal}</b> · Nhỡ: <b style={{ color: 'var(--err)' }}>{stats.missed}</b> · TB: <b>{stats.avgSeconds}s</b>
+            </span>
+          ) : null
+        }
+        banner={
+          <>
+            {msg && <Flash msg={msg} onClose={() => setMsg(null)} />}
+            <div className="cti-hero" style={{ marginBottom: 8 }}>
+              <form onSubmit={triggerInbound} className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
+                <div style={{ flex: '1 1 220px', minWidth: 180 }}>
+                  <PickerField
+                    label="CTI Screen-Pop · SĐT gọi đến *"
+                    type="customer"
+                    name="ctiPhone"
+                    value={ctiPhone}
+                    onChange={setCtiPhone}
+                    onPickRow={r => { setCtiPhone(r.phone || ''); setCtiName(r.customerName || '') }}
+                    placeholder="Nhập SĐT hoặc bấm Chọn..."
+                    required
+                  />
+                </div>
+                <div style={{ flex: '1 1 180px', minWidth: 160 }}>
+                  <label htmlFor="cti-customer-name">Tên khách hàng</label>
+                  <input
+                    id="cti-customer-name"
+                    value={ctiName}
+                    onChange={e => setCtiName(e.target.value)}
+                    placeholder="Tự nhận diện nếu có..."
+                  />
+                </div>
+                <button type="submit" id="cti-inbound-btn" className="btn sm" disabled={ctiBusy}>
+                  <PhoneCall size={14} /> {ctiBusy ? 'Đang tiếp nhận...' : 'Nhận cuộc gọi & Auto-Ticket'}
                 </button>
-                <button type="button" className="btn gray xs" onClick={() => setPop(null)}>Đóng</button>
-              </div>
-            </div>
+              </form>
 
-            <div className="dl" style={{ marginBottom: cust360 || (pop.openTickets?.length > 0) ? 12 : 0 }}>
-              <div className="dl-item">
-                <span className="k">Mã Ticket tự động</span>
-                <span className="v mono">{pop.etTicketId || pop.ticketCode} (#{pop.ticketId})</span>
-              </div>
-              <div className="dl-item">
-                <span className="k">Lịch sử phiếu theo SĐT</span>
-                <span className="v">{pop.historyCount} phiếu trước đó · {(pop.openTickets || []).length} phiếu đang mở</span>
-              </div>
-              {cust360?.customer && (
-                <>
-                  <div className="dl-item">
-                    <span className="k">Hồ sơ Khách hàng 360°</span>
-                    <span className="v">{cust360.customer.customerCode} — {cust360.customer.customerName}</span>
+              {pop && (
+                <div className="cti-result" data-testid="cti-screenpop-result">
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                    <div className="row">
+                      <b>Screen-pop: {pop.customerName}</b>
+                      <span className={`badge ${pop.ticketIsNew ? 'success' : 'info'}`}>
+                        {pop.ticketIsNew ? 'Tự tạo phiếu mới' : 'Nối phiếu đang mở'}
+                      </span>
+                      <span className="badge primary mono" data-testid="cti-ticket-code">{pop.etTicketId || pop.ticketCode}</span>
+                      <span className="pill mono">Call #{pop.callId}</span>
+                    </div>
+                    <div className="row">
+                      <button
+                        type="button"
+                        id="cti-open-ticket-btn"
+                        className="btn xs"
+                        onClick={() => nav(pop.etTicketId
+                          ? `/etickets?ticketId=${encodeURIComponent(pop.etTicketId)}`
+                          : `/etickets?tab=legacy&legacyId=${pop.ticketId}&q=${encodeURIComponent(pop.ticketCode)}`)}
+                      >
+                        Mở Ticket {pop.etTicketId || pop.ticketCode} →
+                      </button>
+                      <button type="button" className="btn gray xs" onClick={() => setPop(null)}>Đóng</button>
+                    </div>
                   </div>
-                  <div className="dl-item">
-                    <span className="k">Tương tác 360°</span>
-                    <span className="v">
-                      {(cust360.etTickets || []).length} eTicket · {(cust360.tickets || []).length} Phiếu · {(cust360.calls || []).length} Cuộc gọi · {(cust360.conversations || []).length} Hội thoại
-                    </span>
-                  </div>
-                </>
+                  {cust360?.customer && (
+                    <div className="muted" style={{ fontSize: 12 }}>
+                      Hồ sơ 360°: <b>{cust360.customer.customerCode} — {cust360.customer.customerName}</b> · {(cust360.etTickets || []).length} eTicket · {(cust360.calls || []).length} Cuộc gọi
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-
-            {pop.openTickets && pop.openTickets.length > 0 && (
-              <div>
-                <div className="muted" style={{ fontWeight: 600, marginBottom: 6 }}>Phiếu đang mở của khách hàng:</div>
-                <div className="row">
-                  {pop.openTickets.map(ot => (
-                    <button
-                      key={ot.id}
-                      type="button"
-                      className="btn ghost xs"
-                      onClick={() => nav(`/etickets?tab=legacy&legacyId=${ot.id}&q=${encodeURIComponent(ot.code)}`)}
-                    >
-                      <span className="mono">{ot.code}</span> · {ot.subject} ({ot.status})
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Lịch sử Cuộc gọi Tổng đài</h2>
-            <div className="muted">Nhật ký cuộc gọi Inbound/Outbound & Ghi log cuộc gọi thủ công</div>
-          </div>
-          <div className="row">
-            <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('cuoc-goi.csv', rows)}>Xuất CSV</button>
-            <button type="button" className="btn sm" onClick={() => setShowLog(true)}>+ Ghi cuộc gọi</button>
-          </div>
-        </div>
-
-        {stats && (
-          <div className="kpi-grid">
-            <div className="kpi"><div className="l">Cuộc gọi hôm nay</div><div className="v">{stats.todayTotal}</div></div>
-            <div className="kpi"><div className="l">Cuộc gọi nhỡ</div><div className="v" style={{ color: 'var(--danger)' }}>{stats.missed}</div></div>
-            <div className="kpi"><div className="l">Thời lượng trung bình</div><div className="v">{stats.avgSeconds}s</div></div>
-          </div>
-        )}
-
-      <div className="table-wrap" style={{ marginBottom: 16 }}>
-        <table>
-          <thead><tr><th>Hướng</th><th>SĐT</th><th>Khách hàng</th><th>Kết quả</th><th>Thời lượng</th><th>Ghi chú</th><th>Thời gian</th></tr></thead>
+          </>
+        }
+        filterFields={
+          <>
+            <SkyField label="Số điện thoại">
+              <input value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} placeholder="Nhập" />
+            </SkyField>
+            <SkyField label="Khách hàng">
+              <input value={draft.customer} onChange={e => setDraft({ ...draft, customer: e.target.value })} placeholder="Nhập" />
+            </SkyField>
+            <SkyField label="Hướng gọi">
+              <select value={draft.direction} onChange={e => setDraft({ ...draft, direction: e.target.value })}>
+                <option value="">Chọn</option>
+                <option value="Inbound">Gọi đến (Inbound)</option>
+                <option value="Outbound">Gọi ra (Outbound)</option>
+              </select>
+            </SkyField>
+            <SkyField label="Kết quả">
+              <input value={draft.outcome} onChange={e => setDraft({ ...draft, outcome: e.target.value })} placeholder="Nhập" />
+            </SkyField>
+          </>
+        }
+      >
+        <table className="sky-grid">
+          <thead>
+            <tr>
+              <th className="sky-col-stt-cell">STT</th>
+              <th>Hướng</th>
+              <th>Số điện thoại</th>
+              <th>Khách hàng</th>
+              <th>Kết quả</th>
+              <th>Thời lượng</th>
+              <th>Ghi chú</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
           <tbody>
-            {rows.map(c => (
+            {pagedRows.length === 0 && (
+              <tr><td colSpan={8} className="center muted" style={{ padding: 28 }}>Chưa có cuộc gọi phù hợp.</td></tr>
+            )}
+            {pagedRows.map((c, idx) => (
               <tr key={c.id} {...clickableRowProps(() => setSelectedCall({ kind: 'log', item: c }), `Xem chi tiết cuộc gọi ${c.phoneNumber}`)}>
+                <td className="sky-col-stt-cell">{(page - 1) * pageSize + idx + 1}</td>
                 <td><span className="pill">{c.dirText}</span></td>
-                <td className="mono">{c.phoneNumber}</td>
-                <td><b>{c.customerName}</b></td>
+                <td className="mono">
+                  <button type="button" className="sky-id-link mono" onClick={e => { e.stopPropagation(); setSelectedCall({ kind: 'log', item: c }) }}>
+                    {c.phoneNumber}
+                  </button>
+                </td>
+                <td>{c.customerName}</td>
                 <td><StatusBadge value={c.outcomeText} /></td>
-                <td>{c.durationSeconds}s</td>
-                <td>{c.note || '—'}</td>
-                <td>{fmtDateTime(c.startedAt)}</td>
+                <td className="mono">{c.durationSeconds}s</td>
+                <td className="sky-cell-truncate">{c.note || ''}</td>
+                <td className="mono">{fmtDateTime(c.startedAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-
-      {callCalls.length > 0 && (
-        <>
-          <div className="section-h"><span>Nhật ký Tổng đài chi tiết ({callCalls.length})</span></div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Mã cuộc gọi</th><th>Số gọi</th><th>Số nhận</th><th>Loại</th><th>Thời lượng</th><th>Trạng thái</th></tr></thead>
-              <tbody>
-                {callCalls.map(cc => (
-                  <tr key={cc.callId || cc.id} {...clickableRowProps(() => setSelectedCall({ kind: 'cc', item: cc }), `Xem chi tiết cuộc gọi ${cc.callId}`)}>
-                    <td className="mono">{cc.callId}</td><td className="mono">{cc.fromNumber}</td><td className="mono">{cc.toNumber}</td><td>{cc.callType}</td><td>{cc.talkTime}s</td><td>{cc.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      </SkyCsSplitWorkspace>
 
       {selectedCall && (
         <CallDetailModal
@@ -322,7 +343,6 @@ function CallsPanel({ initialPhone = '', initialName = '' }) {
       )}
 
       {showLog && <LogCallModal onClose={() => setShowLog(false)} onSaved={() => { setShowLog(false); flash(true, 'Đã ghi log cuộc gọi.'); load() }} />}
-      </div>
     </>
   )
 }

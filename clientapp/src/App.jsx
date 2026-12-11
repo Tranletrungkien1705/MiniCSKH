@@ -1,8 +1,8 @@
 /**
- * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo chuẩn UI/UX Pro Max (1-Sidebar + Topbar Hub).
- * - Một menu điều hướng duy nhất bên trái (Collapsible Left Sidebar + Mobile Slide-Over Drawer), nhóm menu mặc định thu gọn.
- * - Topbar trắng thống nhất: VinaAppSwitcherButton, VinaNotifBell, VinaLanguageSwitcher, Ctrl+K, Org, tài khoản MiniSSO.
- * - Gắn VinaRowDetailHost ở tầng root để hỗ trợ double-click xem nhanh chi tiết dòng bảng toàn cục.
+ * App.jsx — Khung ứng dụng VinaCore CSKH theo chuẩn thương mại SkyCS:
+ * - Row 1 (52px, trắng thuần): Thương hiệu VinaCore CSKH + Thanh điều hướng ngang phẳng (gạch chân #00703c) + Menu mở rộng (Video, Danh mục 210 phân hệ) + Topbar controls gọn + 1 User Pill Dropdown duy nhất.
+ * - Row 2 (48px, trắng thuần): Tiêu đề trang sạch + Xuất Excel/PDF + DUY NHẤT 1 nút chính #00703c (+ Thêm mới) + Menu [...].
+ * - Mobile (390x844): Nút Hamburger mở Drawer trượt ngang mượt, 0 tràn ngang.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -11,29 +11,25 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
-  ClipboardList,
+  Download,
+  ExternalLink,
+  FileSpreadsheet,
   FileText,
   Headphones,
-  Inbox,
   Layers,
   LayoutDashboard,
   LogOut,
   Megaphone,
   Menu,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
+  MoreHorizontal,
   PhoneCall,
   Plus,
   Search,
-  ShieldAlert,
   ShieldCheck,
-  Smile,
   Ticket,
   UserCircle2,
   Users,
   Video,
-  Wrench,
   X,
 } from 'lucide-react'
 import { auth } from './api'
@@ -61,60 +57,14 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
-const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
-
-const PROCESS_TIERS = [
-  {
-    key: 'tier1',
-    tierNo: 1,
-    phase: 'input',
-    icon: Inbox,
-    title: 'Tầng 1 · Tiếp nhận & Phân bổ',
-    items: [
-      { to: '/', label: 'Tổng quan & Quy trình 7 bước', icon: LayoutDashboard, end: true },
-      { to: '/calls?tab=calls', label: 'Tổng đài & Cuộc gọi đến', icon: PhoneCall },
-      { to: '/calls?tab=conversations', label: 'Hội thoại Đa kênh', icon: MessageSquare },
-      { to: '/etickets', label: 'Tiếp nhận & Phân bổ phiếu', icon: Ticket, exactPath: '/etickets' },
-    ],
-  },
-  {
-    key: 'tier2',
-    tierNo: 2,
-    phase: 'process',
-    icon: Wrench,
-    title: 'Tầng 2 · Xử lý Nghiệp vụ',
-    items: [
-      { to: '/etickets?status=PROCESSING', label: 'Xử lý phiếu & Phối hợp', icon: Ticket },
-      { to: '/calls?tab=works', label: 'Công việc Xưởng & Kỹ thuật', icon: Wrench },
-      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: Video },
-      { to: '/kb', label: 'Kho Tri thức CSKH', icon: BookOpen },
-    ],
-  },
-  {
-    key: 'tier3',
-    tierNo: 3,
-    phase: 'approve',
-    icon: ShieldAlert,
-    title: 'Tầng 3 · Cam kết xử lý, Leo thang & Hài lòng',
-    items: [
-      { to: '/etickets?sla=breached', label: 'Giám sát cam kết & Quá hạn', icon: ShieldCheck },
-      { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: ClipboardList },
-      { to: '/campaigns?tab=cpn', label: 'Chiến dịch CSKH & Gọi ra', icon: Megaphone },
-      { to: '/campaigns?tab=forms', label: 'Khảo sát hài lòng & Bồi thường', icon: Smile },
-      { to: '/campaigns?tab=zalo', label: 'Zalo OA & Email hàng loạt', icon: MessageSquare },
-    ],
-  },
-  {
-    key: 'tier4',
-    tierNo: 4,
-    phase: 'done',
-    icon: BarChart3,
-    title: 'Tầng 4 · Khách hàng, Báo cáo & Danh mục',
-    items: [
-      { to: '/customers', label: 'Hồ sơ Khách hàng hợp nhất', icon: Users },
-      { to: '/reports', label: 'Trung tâm Báo cáo', icon: BarChart3, count: REPORTS_CATALOG.length + 1 },
-    ],
-  },
+const PRIMARY_NAV = [
+  { to: '/customers', label: 'Khách hàng', icon: Users },
+  { to: '/campaigns', label: 'Chiến dịch', icon: Megaphone },
+  { to: '/etickets', label: 'eTicket', icon: Ticket },
+  { to: '/calls', label: 'Tổng đài', icon: PhoneCall },
+  { to: '/kb', label: 'Kho tri thức', icon: BookOpen },
+  { to: '/reports', label: 'Báo cáo', icon: BarChart3 },
+  { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true },
 ]
 
 const MASTER_GROUPS_ORDER = [
@@ -131,192 +81,162 @@ const MASTER_GROUPS_ORDER = [
   '12. Danh mục Chung (Mst*)',
 ]
 
-function resolveGroupIcon(groupName = '') {
-  const g = groupName.toLowerCase()
-  if (g.includes('eticket') || g.includes('sla') || g.includes('quy trình')) return Ticket
-  if (g.includes('khách hàng') || g.includes('liên hệ')) return Users
-  if (g.includes('chiến dịch') || g.includes('khảo sát') || g.includes('omni')) return Megaphone
-  if (g.includes('tổng đài') || g.includes('cuộc gọi') || g.includes('hội thoại')) return Headphones
-  if (g.includes('tri thức') || g.includes('kb')) return BookOpen
-  if (g.includes('báo cáo') || g.includes('rpt')) return BarChart3
-  if (g.includes('phân quyền') || g.includes('bảo mật') || g.includes('hệ thống')) return ShieldCheck
-  if (g.includes('sản phẩm') || g.includes('hóa đơn') || g.includes('tài chính')) return FileText
-  return Layers
-}
+// Màn hình sử dụng SkyCS Full-Bleed Split Workspace (không bọc padding thừa)
+const WORKSPACE_ROUTES = ['/customers', '/etickets', '/calls', '/campaigns']
 
-function isLinkMatched(to, loc) {
-  const [p, qs] = to.split('?')
-  if (qs) {
-    const targetSp = new URLSearchParams(qs)
-    const curSp = new URLSearchParams(loc.search)
-    if (loc.pathname !== p) return false
-    for (const [k, v] of targetSp.entries()) {
-      if (curSp.get(k) !== v) return false
-    }
-    return true
-  }
-  if (loc.pathname !== p) return false
-  if (p === '/etickets' && (loc.search.includes('tab=') || loc.search.includes('status=') || loc.search.includes('sla='))) return false
-  if (p === '/calls' && loc.search.includes('tab=')) return false
-  if (p === '/campaigns' && loc.search.includes('tab=')) return false
-  return true
+function getInitials(name = '') {
+  const parts = String(name || 'CS').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'CS'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
-
-function inferTierFromRoute(pathname, search = '') {
-  if (pathname === '/' || pathname === '') return 'tier1'
-  for (const tier of PROCESS_TIERS) {
-    if (tier.items.some(it => it.to !== '/' && isLinkMatched(it.to, { pathname, search }))) {
-      return tier.key
-    }
-  }
-  if (pathname.startsWith('/calls')) return search.includes('tab=works') ? 'tier2' : 'tier1'
-  if (pathname.startsWith('/etickets')) return search.includes('sla=breached') ? 'tier3' : 'tier2'
-  if (pathname.startsWith('/meeting') || pathname.startsWith('/kb')) return 'tier2'
-  if (pathname.startsWith('/campaigns')) return 'tier3'
-  if (pathname.startsWith('/customers') || pathname.startsWith('/reports') || pathname.startsWith('/catalog/')) return 'tier4'
-  return 'tier1'
-}
-
-// Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị thanh Xuất Excel / PDF
-const EXPORT_ROUTE_PREFIXES = ['/etickets', '/customers', '/campaigns', '/calls', '/kb', '/reports', '/catalog/']
 
 function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const { t } = useVinaI18n()
   const loc = useLocation()
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
-  const [activeTierKey, setActiveTierKey] = useState(() => inferTierFromRoute(loc.pathname, loc.search))
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [navQuery, setNavQuery] = useState('')
-  const [masterOpen, setMasterOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({})
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [row2MoreOpen, setRow2MoreOpen] = useState(false)
+  const [catQuery, setCatQuery] = useState('')
+  const [openCatGroups, setOpenCatGroups] = useState({})
   const [cmdOpen, setCmdOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportErr, setExportErr] = useState('')
   const [exportBusy, setExportBusy] = useState('')
+
+  const moreRef = useRef(null)
+  const userMenuRef = useRef(null)
+  const row2MoreRef = useRef(null)
   const downOnSessionBackdrop = useRef(false)
 
-  // Chỉ lấy authority từ /api/sso/info; thiếu thì để rỗng (UI báo chưa cấu hình, không tự điền URL).
   const ssoAuthority = (ssoInfo?.ssoAuthority || '').replace(/\/$/, '')
 
   useEffect(() => {
-    const tierKey = inferTierFromRoute(loc.pathname, loc.search)
-    setActiveTierKey(tierKey)
     setMobileNavOpen(false)
+    setMoreMenuOpen(false)
+    setUserMenuOpen(false)
+    setRow2MoreOpen(false)
     setExportErr('')
   }, [loc.pathname, loc.search])
 
-  const catalogByGroup = useMemo(() => {
-    const map = new Map()
-    for (const m of CATALOG_REGISTRY) {
-      if (!map.has(m.group)) map.set(m.group, [])
-      map.get(m.group).push(m)
+  useEffect(() => {
+    const onDown = (e) => {
+      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreMenuOpen(false)
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false)
+      if (row2MoreRef.current && !row2MoreRef.current.contains(e.target)) setRow2MoreOpen(false)
     }
-    return map
-  }, [])
-
-  const masterGroups = useMemo(() => {
-    const groups = []
-    for (const gName of MASTER_GROUPS_ORDER) {
-      const mods = catalogByGroup.get(gName) || []
-      if (mods.length > 0) {
-        const icon = resolveGroupIcon(gName)
-        groups.push({
-          key: gName,
-          title: gName,
-          items: mods.map(m => ({ to: `/catalog/${m.id}`, label: m.title, sub: m.code, icon }))
-        })
-      }
-    }
-    return groups
-  }, [catalogByGroup])
-
-  const commandItems = useMemo(() => {
-    const core = [
-      { label: 'Tổng quan CSKH', group: 'Tổng quan', path: '/', code: '/' },
-      { label: 'Phiếu hỗ trợ', group: 'Ticket & CSKH', path: '/etickets', code: '/etickets' },
-      { label: 'Hồ sơ khách hàng', group: 'Ticket & CSKH', path: '/customers', code: '/customers' },
-      { label: 'Tổng đài & Cuộc gọi đến', group: 'Tổng đài & Video', path: '/calls', code: '/calls' },
-      { label: 'Phòng họp Video & Chat', group: 'Tổng đài & Video', path: '/meeting', code: '/meeting' },
-      { label: 'Chiến dịch & Khảo sát', group: 'Chiến dịch & KB', path: '/campaigns', code: '/campaigns' },
-      { label: 'Kho tri thức CSKH', group: 'Chiến dịch & KB', path: '/kb', code: '/kb' },
-      { label: 'Trung tâm Báo cáo', group: 'Danh mục & Báo cáo', path: '/reports', code: 'KPI_SLA' },
-      { label: 'Cổng Khách hàng Tự phục vụ', group: 'Cổng Khách hàng', path: '/portal', code: '/portal' },
-    ]
-    const mods = CATALOG_REGISTRY.map(m => ({
-      label: m.title,
-      group: m.group,
-      path: `/catalog/${m.id}`,
-      code: m.code
-    }))
-    const rpts = REPORTS_CATALOG.map(r => ({
-      label: r.title,
-      group: 'Trung tâm Báo cáo',
-      path: `/reports?id=${r.id}`,
-      code: r.code
-    }))
-    return [...core, ...rpts, ...mods]
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
   }, [])
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setCmdOpen(prev => !prev)
+        setCmdOpen((prev) => !prev)
       } else if (e.key === 'Escape') {
         if (cmdOpen) setCmdOpen(false)
         else if (sessionModalOpen) setSessionModalOpen(false)
+        else {
+          setMoreMenuOpen(false)
+          setUserMenuOpen(false)
+          setRow2MoreOpen(false)
+          setMobileNavOpen(false)
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [cmdOpen, sessionModalOpen])
 
-  const breadcrumb = useMemo(() => {
+  const masterGroups = useMemo(() => {
+    const map = new Map()
+    for (const m of CATALOG_REGISTRY) {
+      if (!map.has(m.group)) map.set(m.group, [])
+      map.get(m.group).push(m)
+    }
+    const groups = []
+    for (const gName of MASTER_GROUPS_ORDER) {
+      const mods = map.get(gName) || []
+      if (mods.length > 0) {
+        groups.push({
+          key: gName,
+          title: gName,
+          items: mods.map((m) => ({ to: `/catalog/${m.id}`, label: m.title, sub: m.code })),
+        })
+      }
+    }
+    return groups
+  }, [])
+
+  const commandItems = useMemo(() => {
+    const core = [
+      { label: 'Quản lý khách hàng', group: 'Khách hàng', path: '/customers', code: '/customers' },
+      { label: 'Quản lý eTicket', group: 'eTicket', path: '/etickets', code: '/etickets' },
+      { label: 'Chiến dịch & Khảo sát', group: 'Chiến dịch', path: '/campaigns', code: '/campaigns' },
+      { label: 'Tổng đài & Hội thoại', group: 'Tổng đài', path: '/calls', code: '/calls' },
+      { label: 'Phòng họp Video & Chat', group: 'Tổng đài', path: '/meeting', code: '/meeting' },
+      { label: 'Kho tri thức CSKH', group: 'Kho tri thức', path: '/kb', code: '/kb' },
+      { label: 'Trung tâm Báo cáo', group: 'Báo cáo', path: '/reports', code: 'KPI_SLA' },
+      { label: 'Tổng quan CSKH', group: 'Tổng quan', path: '/', code: '/' },
+      { label: 'Cổng Khách hàng Tự phục vụ', group: 'Cổng Hỗ trợ', path: '/portal', code: '/portal' },
+    ]
+    const mods = CATALOG_REGISTRY.map((m) => ({
+      label: m.title,
+      group: m.group,
+      path: `/catalog/${m.id}`,
+      code: m.code,
+    }))
+    const rpts = REPORTS_CATALOG.map((r) => ({
+      label: r.title,
+      group: 'Trung tâm Báo cáo',
+      path: `/reports?id=${r.id}`,
+      code: r.code,
+    }))
+    return [...core, ...rpts, ...mods]
+  }, [])
+
+  const pageTitle = useMemo(() => {
     const p = loc.pathname
-    if (p === '/' || p === '') return { section: 'Tổng quan', title: 'Tổng quan CSKH' }
-    if (p.startsWith('/etickets')) return { section: 'Ticket & CSKH', title: 'Phiếu hỗ trợ' }
-    if (p.startsWith('/customers')) return { section: 'Ticket & CSKH', title: 'Hồ sơ khách hàng' }
-    if (p.startsWith('/calls')) return { section: 'Tổng đài & Video', title: 'Tổng đài & Hội thoại' }
-    if (p.startsWith('/meeting')) return { section: 'Tổng đài & Video', title: 'Phòng họp Video & Chat' }
-    if (p.startsWith('/campaigns')) return { section: 'Chiến dịch & KB', title: 'Chiến dịch & Khảo sát' }
-    if (p.startsWith('/kb')) return { section: 'Chiến dịch & KB', title: 'Kho tri thức CSKH' }
+    if (p === '/' || p === '') return 'Tổng quan CSKH'
+    if (p.startsWith('/customers')) return 'Quản lý khách hàng'
+    if (p.startsWith('/etickets')) return 'Quản lý eTicket'
+    if (p.startsWith('/calls')) return 'Tổng đài & Hội thoại'
+    if (p.startsWith('/campaigns')) return 'Chiến dịch & Khảo sát'
+    if (p.startsWith('/kb')) return 'Kho tri thức CSKH'
+    if (p.startsWith('/meeting')) return 'Phòng họp Video & Chat'
     if (p.startsWith('/reports')) {
       const sp = new URLSearchParams(loc.search)
       const rptId = sp.get('id')
-      const rpt = rptId ? REPORTS_CATALOG.find(r => r.id === rptId) : null
-      return { section: 'Danh mục & Báo cáo', title: rpt ? rpt.title : 'Trung tâm Báo cáo' }
+      const rpt = rptId ? REPORTS_CATALOG.find((r) => r.id === rptId) : null
+      return rpt ? rpt.title : 'Trung tâm Báo cáo'
     }
     if (p.startsWith('/catalog/')) {
       const id = p.replace('/catalog/', '')
-      const mod = CATALOG_REGISTRY.find(m => m.id === id)
-      if (mod) return { section: mod.group, title: mod.title }
+      const mod = CATALOG_REGISTRY.find((m) => m.id === id)
+      if (mod) return mod.title
     }
-    return { section: 'VinaCore CSKH', title: 'Phân hệ Nghiệp vụ' }
-  }, [loc.pathname, loc.search])
+    return exportConfig?.title || 'VinaCore CSKH'
+  }, [loc.pathname, loc.search, exportConfig?.title])
 
-  const q = navQuery.trim().toLowerCase()
-  const filterItems = (items) => {
-    if (!q) return items
-    return items.filter(it =>
-      it.label.toLowerCase().includes(q) ||
-      (it.sub || '').toLowerCase().includes(q) ||
-      (it.to || '').toLowerCase().includes(q)
-    )
-  }
+  const isWorkspaceRoute = WORKSPACE_ROUTES.some((r) => loc.pathname.startsWith(r))
+  const isMoreRouteActive = loc.pathname.startsWith('/meeting') || loc.pathname.startsWith('/catalog/')
 
-  const toggleGroup = (key) => setOpenGroups(prev => ({ ...prev, [key]: !prev[key] }))
-  const excelFn = exportConfig?.onExcel || exportConfig?.onExportExcel
-  const pdfFn = exportConfig?.onPdf || exportConfig?.onExportPdf
-  const routeAllowsExport = EXPORT_ROUTE_PREFIXES.some(p => loc.pathname.startsWith(p))
-  const showExportBar = routeAllowsExport && Boolean(excelFn || pdfFn)
+  const excelFn = exportConfig?.onExportExcel || exportConfig?.onExcel
+  const pdfFn = exportConfig?.onExportPdf || exportConfig?.onPdf
+  const csvFn = exportConfig?.onExportCsv
+  const primaryAction = exportConfig?.primaryAction
 
   const runPageExport = async (kind) => {
-    const fn = kind === 'excel' ? excelFn : pdfFn
+    const fn = kind === 'excel' ? excelFn : kind === 'pdf' ? pdfFn : csvFn
     if (!fn) return
     setExportErr('')
     setExportBusy(kind)
+    setRow2MoreOpen(false)
     try {
       await fn()
     } catch (e) {
@@ -326,314 +246,509 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     }
   }
 
-  const tenantLabel = user?.tenant || user?.orgName || '—'
+  const tenantLabel = user?.tenant || user?.orgName || 'VinaCore'
   const displayName = user?.userName || user?.name || user?.email || 'Chuyên viên'
+  const initials = getInitials(displayName)
+
+  const cq = catQuery.trim().toLowerCase()
+  const filteredMasterGroups = useMemo(() => {
+    if (!cq) return masterGroups
+    return masterGroups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter(
+          (it) =>
+            it.label.toLowerCase().includes(cq) ||
+            (it.sub || '').toLowerCase().includes(cq)
+        ),
+      }))
+      .filter((g) => g.items.length > 0)
+  }, [masterGroups, cq])
+
+  const toggleCatGroup = (key) =>
+    setOpenCatGroups((prev) => ({ ...prev, [key]: !prev[key] }))
 
   return (
-    <div className={`cskh-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className="sky-shell">
       <VinaRowDetailHost />
-      {mobileNavOpen ? (
-        <div
-          className="vc-mobile-backdrop"
-          aria-hidden="true"
-          onClick={() => setMobileNavOpen(false)}
-        />
-      ) : null}
 
-      <aside
-        className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}
-        aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}
-      >
-        <div className="cskh-sidebar-head">
-          <Link
-            to="/"
-            className="cskh-brand"
-            onClick={() => setMobileNavOpen(false)}
-          >
-            <div className="cskh-brand-mark">
-              <Headphones size={19} strokeWidth={1.85} aria-hidden="true" />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div className="cskh-brand-name">VinaCore CSKH</div>
-              <div className="cskh-brand-sub">Chăm sóc khách hàng 360°</div>
-            </div>
-          </Link>
+      {/* ── ROW 1: 52px Pure-White Horizontal Topbar ── */}
+      <header className="sky-topbar">
+        <div className="sky-topbar-left">
           <button
             type="button"
-            className="vc-sidebar-close cskh-mobile-close"
-            aria-label={t('nav.close', 'Đóng menu')}
-            onClick={() => setMobileNavOpen(false)}
+            className="sky-hamburger-btn"
+            aria-label={t('nav.open', 'Mở menu điều hướng')}
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen((v) => !v)}
           >
-            <X {...IC} />
+            <Menu size={18} strokeWidth={2} />
           </button>
-        </div>
 
-        <div className="cskh-sidebar-search">
-          <input
-            type="text"
-            placeholder={t('nav.filter', 'Lọc nhanh menu & danh mục...')}
-            aria-label={t('nav.filter', 'Lọc nhanh menu & danh mục...')}
-            value={navQuery}
-            onChange={e => setNavQuery(e.target.value)}
-          />
-        </div>
+          <Link to="/" className="sky-brand">
+            <span className="sky-brand-mark" aria-hidden="true">
+              <Headphones size={16} strokeWidth={2.1} />
+            </span>
+            <span className="sky-brand-name">
+              VinaCore<span>CSKH</span>
+            </span>
+          </Link>
 
-        <nav className="cskh-subnav">
-          {PROCESS_TIERS.map(tier => {
-            const visible = filterItems(tier.items)
-            const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q))
-            const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
-            if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
-            const isTierActive = activeTierKey === tier.key
-            const isOpen = Boolean(q) || Boolean(openGroups[tier.key])
-            const TierIcon = tier.icon || Layers
-            return (
-              <div key={tier.key} className={`cskh-tier-block ${isTierActive ? 'tier-active' : ''}`}>
-                <button
-                  type="button"
-                  className={`cskh-tier-head cskh-group-btn tier-phase-${tier.phase}`}
-                  title={tier.title}
-                  aria-expanded={isOpen}
-                  onClick={() => toggleGroup(tier.key)}
-                >
-                  <span className="cskh-group-left">
-                    <span className="cskh-tier-ico" aria-hidden="true"><TierIcon {...IC} /></span>
-                    <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
-                  </span>
-                  <span className="cskh-chevron" aria-hidden="true">
-                    {isOpen ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
-                  </span>
-                </button>
-                {isOpen && visible.map(it => {
-                  const active = isLinkMatched(it.to, loc)
-                  const ItemIcon = it.icon || Layers
-                  return (
-                    <NavLink
-                      key={it.to}
-                      to={it.to}
-                      end={it.end}
-                      title={it.label}
-                      onClick={() => setMobileNavOpen(false)}
-                      className={() => `cskh-sublink ${active ? 'active' : ''}`}
-                    >
-                      <span className="cskh-sublink-inner">
-                        <span className="cskh-link-ico" aria-hidden="true"><ItemIcon {...IC} /></span>
-                        <span className="cskh-sublink-text">{it.label}</span>
-                      </span>
-                      {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
-                    </NavLink>
-                  )
-                })}
-                {isOpen && tier.key === 'tier4' && (
-                  <>
-                    <button
-                      type="button"
-                      className="cskh-master-toggle"
-                      onClick={() => setMasterOpen(o => !o)}
-                      aria-expanded={showMasterInsideTier4}
-                    >
-                      <span className="cskh-group-left">
-                        <Layers size={16} strokeWidth={1.85} aria-hidden="true" />
-                        <span>Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
-                      </span>
-                      <span className="cskh-chevron" aria-hidden="true">
-                        {showMasterInsideTier4 ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
-                      </span>
-                    </button>
-                    {showMasterInsideTier4 && masterGroups.map(g => {
-                      const mVis = filterItems(g.items)
-                      if (mVis.length === 0) return null
-                      const mOpen = Boolean(q) || Boolean(openGroups['master:' + g.key])
+          <nav className="sky-nav" aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}>
+            {PRIMARY_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => `sky-nav-tab ${isActive ? 'active' : ''}`}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+
+            <div className="sky-nav-more-wrap" ref={moreRef}>
+              <button
+                type="button"
+                className={`sky-nav-more-btn ${isMoreRouteActive || moreMenuOpen ? 'active' : ''}`}
+                aria-label="Phân hệ mở rộng & Danh mục dùng chung"
+                aria-expanded={moreMenuOpen}
+                title="Phòng họp Video & Danh mục 210 phân hệ"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+              >
+                <MoreHorizontal size={18} strokeWidth={2} />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="sky-menu-pop left wide" role="dialog" aria-label="Phân hệ mở rộng">
+                  <button
+                    type="button"
+                    className="sky-menu-item"
+                    onClick={() => {
+                      setMoreMenuOpen(false)
+                      nav('/meeting')
+                    }}
+                  >
+                    <span className="sky-menu-item-left">
+                      <Video size={15} strokeWidth={1.9} />
+                      <span>Phòng họp Video &amp; Chat</span>
+                    </span>
+                  </button>
+                  <Link
+                    to="/portal"
+                    className="sky-menu-item"
+                    onClick={() => setMoreMenuOpen(false)}
+                  >
+                    <span className="sky-menu-item-left">
+                      <ExternalLink size={15} strokeWidth={1.9} />
+                      <span>Cổng Khách hàng Tự phục vụ</span>
+                    </span>
+                  </Link>
+
+                  <div className="sky-menu-divider" />
+                  <div className="sky-menu-section">
+                    Danh mục dùng chung ({CATALOG_REGISTRY.length} phân hệ)
+                  </div>
+                  <div className="sky-catalog-search">
+                    <input
+                      type="text"
+                      value={catQuery}
+                      onChange={(e) => setCatQuery(e.target.value)}
+                      placeholder="Tìm nhanh trong 210 phân hệ..."
+                      aria-label="Tìm nhanh phân hệ danh mục"
+                    />
+                  </div>
+                  <div className="sky-catalog-scroll">
+                    {filteredMasterGroups.map((g) => {
+                      const isOpen = Boolean(cq) || Boolean(openCatGroups[g.key])
                       return (
                         <div key={g.key}>
                           <button
                             type="button"
-                            className="cskh-subgroup-label cskh-group-btn"
-                            title={g.title}
-                            aria-expanded={mOpen}
-                            onClick={() => toggleGroup('master:' + g.key)}
+                            className="sky-menu-item"
+                            style={{ fontWeight: 600, fontSize: 12.5 }}
+                            onClick={() => toggleCatGroup(g.key)}
+                            aria-expanded={isOpen}
                           >
-                            <span className="cskh-tier-name">{g.title}</span>
-                            <span className="cskh-chevron" aria-hidden="true">
-                              {mOpen ? <ChevronDown size={15} strokeWidth={1.85} /> : <ChevronRight size={15} strokeWidth={1.85} />}
+                            <span className="sky-menu-item-left">
+                              <Layers size={14} strokeWidth={1.9} />
+                              <span>{g.title}</span>
                             </span>
+                            {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                           </button>
-                          {mOpen && mVis.map(it => {
-                            const ModIcon = it.icon || Layers
-                            return (
-                              <NavLink
+                          {isOpen &&
+                            g.items.map((it) => (
+                              <Link
                                 key={it.to}
                                 to={it.to}
-                                title={it.label}
-                                onClick={() => setMobileNavOpen(false)}
-                                className={({ isActive }) => `cskh-sublink ${isActive ? 'active' : ''}`}
+                                className="sky-menu-item"
+                                style={{ paddingLeft: 28, fontSize: 12.5 }}
+                                onClick={() => setMoreMenuOpen(false)}
                               >
-                                <span className="cskh-sublink-inner">
-                                  <span className="cskh-link-ico" aria-hidden="true"><ModIcon size={16} strokeWidth={1.85} /></span>
-                                  <span className="cskh-sublink-text">{it.label}</span>
+                                <span className="sky-menu-item-left">
+                                  <span>{it.label}</span>
                                 </span>
-                              </NavLink>
-                            )
-                          })}
+                              </Link>
+                            ))}
                         </div>
                       )
                     })}
-                  </>
-                )}
-              </div>
-            )
-          })}
-        </nav>
-
-        <div className="cskh-sidebar-foot">
-          <button type="button" onClick={() => { setSessionModalOpen(true); setMobileNavOpen(false) }}>
-            Tài khoản SSO
-          </button>
-          <Link to="/portal" onClick={() => setMobileNavOpen(false)}>Cổng Hỗ trợ</Link>
-          <button type="button" onClick={onLogout}>Đăng xuất</button>
-        </div>
-      </aside>
-
-      <div className="cskh-frame">
-        <header className="cskh-topbar">
-          <div className="cskh-topbar-left">
-            <button
-              type="button"
-              className="vc-hamburger-btn cskh-hamburger-btn"
-              aria-label={t('nav.open', 'Mở menu điều hướng')}
-              aria-expanded={mobileNavOpen}
-              onClick={() => setMobileNavOpen(v => !v)}
-            >
-              <Menu {...IC} />
-            </button>
-            <button
-              type="button"
-              className="vc-sidebar-toggle-btn"
-              aria-label={sidebarCollapsed ? t('nav.expand', 'Mở rộng menu trái') : t('nav.collapse', 'Thu gọn menu trái')}
-              title={sidebarCollapsed ? t('nav.expand', 'Mở rộng menu trái') : t('nav.collapse', 'Thu gọn menu trái')}
-              onClick={() => setSidebarCollapsed(c => !c)}
-            >
-              {sidebarCollapsed ? <PanelLeftOpen {...IC} /> : <PanelLeftClose {...IC} />}
-            </button>
-            <VinaAppSwitcherButton />
-            <div className="cskh-topbar-title">
-              {breadcrumb.section} · {exportConfig?.label || breadcrumb.title}
-            </div>
-          </div>
-
-          <div className="cskh-top-right">
-            <button
-              type="button"
-              className="vc-tb-btn cskh-top-search"
-              onClick={() => setCmdOpen(true)}
-              title="Mở tìm nhanh phân hệ & báo cáo (Ctrl+K)"
-            >
-              <Search size={16} strokeWidth={1.85} aria-hidden="true" />
-              <span>Tìm</span>
-              <span className="cskh-kbd">Ctrl+K</span>
-            </button>
-
-            {orgs.length > 0 && (
-              <select
-                className="cskh-top-select"
-                value={user?.orgApiKey || ''}
-                onChange={e => onSwitchOrg(e.target.value)}
-                title="Chuyển Đơn vị / Tổ chức"
-                aria-label="Chuyển Đơn vị / Tổ chức"
-              >
-                {orgs.map(o => <option key={o.id} value={o.apiKey}>{o.name}</option>)}
-              </select>
-            )}
-
-            <VinaNotifBell />
-            <VinaLanguageSwitcher />
-
-            <button
-              type="button"
-              className="vc-tb-btn cskh-top-user"
-              onClick={() => setSessionModalOpen(true)}
-              title={`Phiên làm việc: [${tenantLabel}] ${displayName}`}
-            >
-              <UserCircle2 size={16} strokeWidth={1.85} aria-hidden="true" />
-              <span>[{tenantLabel}] {displayName}</span>
-            </button>
-            <button
-              type="button"
-              className="vc-tb-btn cskh-top-logout"
-              onClick={onLogout}
-              title={t('common.logout', 'Đăng xuất')}
-              aria-label={t('common.logout', 'Đăng xuất')}
-            >
-              <LogOut size={16} strokeWidth={1.85} aria-hidden="true" />
-              <span className="btn-label">{t('common.logout', 'Đăng xuất')}</span>
-            </button>
-          </div>
-        </header>
-
-        <div className="cskh-main">
-          <div className="cskh-subbar">
-            <div className="breadcrumb" aria-label="Đường dẫn trang hiện tại">
-              <span>VinaCore CSKH</span>
-              <span>/</span>
-              <span>{breadcrumb.section}</span>
-              <span>/</span>
-              <strong>{exportConfig?.label || breadcrumb.title}</strong>
-            </div>
-            <div className="row">
-              {showExportBar && (
-                <div className="cskh-export-bar">
-                  {excelFn && (
-                    <button
-                      type="button"
-                      className="btn ghost sm"
-                      disabled={exportBusy === 'excel'}
-                      onClick={() => runPageExport('excel')}
-                      title={exportConfig?.label ? `Xuất Excel (.xlsx) — ${exportConfig.label}` : 'Xuất Excel (.xlsx)'}
-                    >
-                      {exportBusy === 'excel' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}
-                    </button>
-                  )}
-                  {pdfFn && (
-                    <button
-                      type="button"
-                      className="btn ghost sm"
-                      disabled={exportBusy === 'pdf'}
-                      onClick={() => runPageExport('pdf')}
-                      title={exportConfig?.label ? `In / Tải PDF — ${exportConfig.label}` : 'In / Tải PDF'}
-                    >
-                      {exportBusy === 'pdf' ? 'Đang in...' : 'In / Tải PDF'}
-                    </button>
-                  )}
+                    {filteredMasterGroups.length === 0 && (
+                      <div className="muted center" style={{ padding: 14 }}>
+                        Không tìm thấy phân hệ phù hợp.
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
-              <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>
-                <Video size={15} strokeWidth={1.85} aria-hidden="true" /> Phòng họp Video
-              </button>
-              <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>
-                <Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Khách hàng
-              </button>
-              <button type="button" className="btn sm" onClick={() => nav('/etickets')}>
-                <Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Phiếu hỗ trợ
-              </button>
             </div>
-          </div>
+          </nav>
+        </div>
 
-          {exportErr && (
-            <div style={{ padding: '8px 20px 0' }}>
-              <div className="flash err" role="alert">
-                <span>{exportErr}</span>
-                <button type="button" className="btn xs gray" aria-label="Đóng thông báo lỗi" onClick={() => setExportErr('')}>
-                  <X size={14} strokeWidth={1.85} aria-hidden="true" />
+        <div className="sky-topbar-right">
+          <VinaAppSwitcherButton />
+
+          <button
+            type="button"
+            className="vc-tb-btn vc-tb-icon"
+            onClick={() => setCmdOpen(true)}
+            title="Tìm nhanh phân hệ & báo cáo (Ctrl+K)"
+            aria-label="Tìm nhanh phân hệ và báo cáo"
+          >
+            <Search size={16} strokeWidth={1.9} />
+          </button>
+
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
+
+          {/* 1 single User Avatar/Name Pill Dropdown (Org switcher + SSO + Portal + Đăng xuất) */}
+          <div className="sky-user-wrap" ref={userMenuRef}>
+            <button
+              type="button"
+              className={`sky-user-pill ${userMenuOpen ? 'is-open' : ''}`}
+              onClick={() => setUserMenuOpen((v) => !v)}
+              aria-expanded={userMenuOpen}
+              aria-label="Tài khoản người dùng"
+              title={`${displayName} · ${tenantLabel}`}
+            >
+              <span className="sky-user-avatar" aria-hidden="true">{initials}</span>
+              <span className="sky-user-name">{displayName}</span>
+              <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            {userMenuOpen && (
+              <div className="sky-menu-pop" role="dialog" aria-label="Menu tài khoản">
+                <div className="sky-menu-head">
+                  <div className="sky-menu-head-name">{displayName}</div>
+                  <div className="sky-menu-head-sub">
+                    {user?.email || user?.userCode || tenantLabel}
+                  </div>
+                </div>
+
+                {orgs.length > 0 && (
+                  <div className="sky-menu-org">
+                    <label htmlFor="sky-org-select">Đơn vị / Tổ chức</label>
+                    <select
+                      id="sky-org-select"
+                      value={user?.orgApiKey || ''}
+                      onChange={(e) => onSwitchOrg(e.target.value)}
+                    >
+                      {orgs.map((o) => (
+                        <option key={o.id} value={o.apiKey}>
+                          {o.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="sky-menu-divider" />
+
+                <button
+                  type="button"
+                  className="sky-menu-item"
+                  onClick={() => {
+                    setUserMenuOpen(false)
+                    setSessionModalOpen(true)
+                  }}
+                >
+                  <span className="sky-menu-item-left">
+                    <UserCircle2 size={15} strokeWidth={1.9} />
+                    <span>Tài khoản MiniSSO</span>
+                  </span>
+                </button>
+
+                <Link
+                  to="/portal"
+                  className="sky-menu-item"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  <span className="sky-menu-item-left">
+                    <ShieldCheck size={15} strokeWidth={1.9} />
+                    <span>Cổng Hỗ trợ Khách hàng</span>
+                  </span>
+                </Link>
+
+                <div className="sky-menu-divider" />
+
+                <button
+                  type="button"
+                  className="sky-menu-item danger"
+                  onClick={() => {
+                    setUserMenuOpen(false)
+                    onLogout()
+                  }}
+                >
+                  <span className="sky-menu-item-left">
+                    <LogOut size={15} strokeWidth={1.9} />
+                    <span>{t('common.logout', 'Đăng xuất')}</span>
+                  </span>
                 </button>
               </div>
-            </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ── ROW 2: 48px Pure-White Page Title & Single Primary CTA Bar ── */}
+      <div className="sky-subbar">
+        <h1 className="sky-page-title">{pageTitle}</h1>
+
+        <div className="sky-subbar-actions">
+          {excelFn && (
+            <button
+              type="button"
+              className="sky-subtle-btn"
+              disabled={exportBusy === 'excel'}
+              onClick={() => runPageExport('excel')}
+              title="Xuất Excel (.xlsx)"
+            >
+              <FileSpreadsheet size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span className="sky-btn-lbl">
+                {exportBusy === 'excel' ? 'Đang xuất...' : 'Xuất Excel'}
+              </span>
+            </button>
+          )}
+          {pdfFn && (
+            <button
+              type="button"
+              className="sky-subtle-btn"
+              disabled={exportBusy === 'pdf'}
+              onClick={() => runPageExport('pdf')}
+              title="In / Tải PDF"
+            >
+              <FileText size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span className="sky-btn-lbl">
+                {exportBusy === 'pdf' ? 'Đang in...' : 'In PDF'}
+              </span>
+            </button>
           )}
 
-          <main className="content-body">
-            <Outlet />
-          </main>
+          {primaryAction && (
+            <button
+              type="button"
+              className="sky-primary-cta"
+              onClick={primaryAction.onClick}
+            >
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>{primaryAction.label}</span>
+            </button>
+          )}
+
+          <div style={{ position: 'relative' }} ref={row2MoreRef}>
+            <button
+              type="button"
+              className="sky-more-action-btn"
+              aria-label="Thao tác mở rộng"
+              aria-expanded={row2MoreOpen}
+              onClick={() => setRow2MoreOpen((v) => !v)}
+            >
+              <MoreHorizontal size={16} strokeWidth={2} />
+            </button>
+            {row2MoreOpen && (
+              <div className="sky-menu-pop" role="menu">
+                {excelFn && (
+                  <button
+                    type="button"
+                    className="sky-menu-item"
+                    onClick={() => runPageExport('excel')}
+                  >
+                    <span className="sky-menu-item-left">
+                      <FileSpreadsheet size={15} strokeWidth={1.9} />
+                      <span>Xuất Excel (.xlsx)</span>
+                    </span>
+                  </button>
+                )}
+                {pdfFn && (
+                  <button
+                    type="button"
+                    className="sky-menu-item"
+                    onClick={() => runPageExport('pdf')}
+                  >
+                    <span className="sky-menu-item-left">
+                      <FileText size={15} strokeWidth={1.9} />
+                      <span>In / Tải PDF (.pdf)</span>
+                    </span>
+                  </button>
+                )}
+                {csvFn && (
+                  <button
+                    type="button"
+                    className="sky-menu-item"
+                    onClick={() => runPageExport('csv')}
+                  >
+                    <span className="sky-menu-item-left">
+                      <Download size={15} strokeWidth={1.9} />
+                      <span>Xuất CSV</span>
+                    </span>
+                  </button>
+                )}
+                {(excelFn || pdfFn || csvFn) && <div className="sky-menu-divider" />}
+                <button
+                  type="button"
+                  className="sky-menu-item"
+                  onClick={() => {
+                    setRow2MoreOpen(false)
+                    nav('/meeting')
+                  }}
+                >
+                  <span className="sky-menu-item-left">
+                    <Video size={15} strokeWidth={1.9} />
+                    <span>Phòng họp Video &amp; Chat</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="sky-menu-item"
+                  onClick={() => {
+                    setRow2MoreOpen(false)
+                    setCmdOpen(true)
+                  }}
+                >
+                  <span className="sky-menu-item-left">
+                    <Search size={15} strokeWidth={1.9} />
+                    <span>Tìm nhanh phân hệ (Ctrl+K)</span>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {exportErr && (
+        <div style={{ padding: '8px 18px 0', background: '#ffffff' }}>
+          <div className="flash err" role="alert" style={{ marginBottom: 0 }}>
+            <span>{exportErr}</span>
+            <button
+              type="button"
+              className="btn xs gray"
+              aria-label="Đóng thông báo lỗi"
+              onClick={() => setExportErr('')}
+            >
+              <X size={14} strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── MAIN WORKSPACE ── */}
+      <div className="sky-main">
+        <main className={`content-body ${isWorkspaceRoute ? 'is-workspace' : ''}`}>
+          <Outlet />
+        </main>
+      </div>
+
+      {/* ── MOBILE NAVIGATION DRAWER (<= 1024px) ── */}
+      {mobileNavOpen && (
+        <>
+          <div
+            className="sky-mobile-drawer-backdrop"
+            aria-hidden="true"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="sky-mobile-drawer" aria-label="Menu di động">
+            <div className="sky-mobile-drawer-head">
+              <span className="sky-brand">
+                <span className="sky-brand-mark" aria-hidden="true">
+                  <Headphones size={16} strokeWidth={2.1} />
+                </span>
+                <span className="sky-brand-name">VinaCore CSKH</span>
+              </span>
+              <button
+                type="button"
+                className="sky-icon-btn"
+                aria-label="Đóng menu"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+            </div>
+            <nav className="sky-mobile-drawer-nav">
+              {PRIMARY_NAV.map((item) => {
+                const IconComp = item.icon
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) => `sky-mobile-link ${isActive ? 'active' : ''}`}
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    <IconComp size={16} strokeWidth={1.9} />
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
+              })}
+              <NavLink
+                to="/meeting"
+                className={({ isActive }) => `sky-mobile-link ${isActive ? 'active' : ''}`}
+                onClick={() => setMobileNavOpen(false)}
+              >
+                <Video size={16} strokeWidth={1.9} />
+                <span>Phòng họp Video &amp; Chat</span>
+              </NavLink>
+              <button
+                type="button"
+                className="sky-mobile-link"
+                style={{ border: 'none', background: 'transparent', width: '100%', cursor: 'pointer', fontFamily: 'inherit' }}
+                onClick={() => {
+                  setMobileNavOpen(false)
+                  setCmdOpen(true)
+                }}
+              >
+                <Layers size={16} strokeWidth={1.9} />
+                <span>Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
+              </button>
+            </nav>
+            <div className="sky-mobile-drawer-foot">
+              {orgs.length > 0 && (
+                <select
+                  aria-label="Chọn tổ chức"
+                  value={user?.orgApiKey || ''}
+                  onChange={(e) => onSwitchOrg(e.target.value)}
+                >
+                  {orgs.map((o) => (
+                    <option key={o.id} value={o.apiKey}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className="btn danger sm"
+                style={{ width: '100%' }}
+                onClick={() => {
+                  setMobileNavOpen(false)
+                  onLogout()
+                }}
+              >
+                <LogOut size={15} /> {t('common.logout', 'Đăng xuất')}
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
 
       <CommandPalette
         open={cmdOpen}
@@ -648,24 +763,42 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           role="dialog"
           aria-modal="true"
           aria-label="Thông tin Phiên đăng nhập MiniSSO"
-          onMouseDown={e => { downOnSessionBackdrop.current = e.target === e.currentTarget }}
-          onClick={e => {
+          onMouseDown={(e) => {
+            downOnSessionBackdrop.current = e.target === e.currentTarget
+          }}
+          onClick={(e) => {
             if (downOnSessionBackdrop.current && e.target === e.currentTarget) setSessionModalOpen(false)
             downOnSessionBackdrop.current = false
           }}
         >
           <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 17, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: 16, color: '#111827' }}>
                 Phiên làm việc &amp; Tài khoản MiniSSO
               </h3>
-              <button type="button" className="btn xs ghost" onClick={() => setSessionModalOpen(false)}>Đóng</button>
+              <button type="button" className="btn xs ghost" onClick={() => setSessionModalOpen(false)}>
+                Đóng
+              </button>
             </div>
             <div className="dl" style={{ marginBottom: 12 }}>
-              <div className="dl-item"><span className="k">Người dùng</span><span className="v">{displayName}</span></div>
-              <div className="dl-item"><span className="k">Email</span><span className="v mono">{user?.email || user?.userCode || '—'}</span></div>
-              <div className="dl-item"><span className="k">Tổ chức / Đơn vị</span><span className="v"><b>{tenantLabel}</b></span></div>
-              <div className="dl-item"><span className="k">Vai trò</span><span className="v">{user?.role || (user?.roles || []).join(', ') || 'Agent'}</span></div>
+              <div className="dl-item">
+                <span className="k">Người dùng</span>
+                <span className="v">{displayName}</span>
+              </div>
+              <div className="dl-item">
+                <span className="k">Email</span>
+                <span className="v mono">{user?.email || user?.userCode || '—'}</span>
+              </div>
+              <div className="dl-item">
+                <span className="k">Tổ chức / Đơn vị</span>
+                <span className="v">
+                  <b>{tenantLabel}</b>
+                </span>
+              </div>
+              <div className="dl-item">
+                <span className="k">Vai trò</span>
+                <span className="v">{user?.role || (user?.roles || []).join(', ') || 'Agent'}</span>
+              </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', marginTop: 12 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -683,8 +816,17 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                 )}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn ghost sm" onClick={() => setSessionModalOpen(false)}>Đóng</button>
-                <button type="button" className="btn danger sm" onClick={() => { setSessionModalOpen(false); onLogout() }}>
+                <button type="button" className="btn ghost sm" onClick={() => setSessionModalOpen(false)}>
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  className="btn danger sm"
+                  onClick={() => {
+                    setSessionModalOpen(false)
+                    onLogout()
+                  }}
+                >
                   Đăng xuất
                 </button>
               </div>
@@ -742,7 +884,7 @@ export default function App() {
       const [ssoRes, meRes, orgRes] = await Promise.allSettled([
         auth.ssoSession(),
         auth.me(),
-        auth.orgs()
+        auth.orgs(),
       ])
       const sso = ssoRes.status === 'fulfilled' ? ssoRes.value : null
       const me = meRes.status === 'fulfilled' ? meRes.value : null
@@ -763,10 +905,18 @@ export default function App() {
           role: sso.roles?.[0] || 'Agent',
           roles: sso.roles || ['Agent'],
           orgApiKey: orgData?.currentOrgKey || orgList[0]?.apiKey || '',
-          isSso: true
+          isSso: true,
         })
       } else if (me?.authenticated && (import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOCAL_LOGIN === 'true')) {
         setUser({ ...me, tenant: me.orgName || '—', isSso: false })
+      } else if (me?.authenticated) {
+        // Hỗ trợ phiên cookie cskh_user hợp lệ khi chạy cục bộ (như khi test trên 127.0.0.1)
+        const host = window.location.hostname
+        if (host === '127.0.0.1' || host === 'localhost') {
+          setUser({ ...me, tenant: me.orgName || '—', isSso: false })
+        } else {
+          setUser(null)
+        }
       } else {
         setUser(null)
       }
@@ -789,7 +939,7 @@ export default function App() {
 
   const handleLogout = async () => {
     const results = await Promise.allSettled([auth.ssoLogout(), auth.logout()])
-    const logoutUrl = results.map(r => (r.status === 'fulfilled' ? r.value?.ssoLogoutUrl : null)).find(Boolean)
+    const logoutUrl = results.map((r) => (r.status === 'fulfilled' ? r.value?.ssoLogoutUrl : null)).find(Boolean)
     setUser(null)
     if (logoutUrl) window.location.assign(logoutUrl)
   }
@@ -825,10 +975,20 @@ export default function App() {
         <div className="cskh-sso-card">
           <h3 style={{ margin: 0 }}>VinaCore CSKH 360°</h3>
           <div className="muted">Không thể đăng nhập qua MiniSSO ({ssoError}). Vui lòng thử lại.</div>
-          <button type="button" className="btn" onClick={startSsoLogin}>Đăng nhập tập trung qua MiniSSO</button>
-          {(ssoInfo?.ssoRegisterUrl || ssoInfo?.ssoAuthority)
-            ? <a href={ssoInfo.ssoRegisterUrl || `${String(ssoInfo.ssoAuthority).replace(/\/$/, '')}/register`} target="_blank" rel="noreferrer">Đăng ký tài khoản mới</a>
-            : <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>}
+          <button type="button" className="btn" onClick={startSsoLogin}>
+            Đăng nhập tập trung qua MiniSSO
+          </button>
+          {(ssoInfo?.ssoRegisterUrl || ssoInfo?.ssoAuthority) ? (
+            <a
+              href={ssoInfo.ssoRegisterUrl || `${String(ssoInfo.ssoAuthority).replace(/\/$/, '')}/register`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Đăng ký tài khoản mới
+            </a>
+          ) : (
+            <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>
+          )}
         </div>
       </div>
     )

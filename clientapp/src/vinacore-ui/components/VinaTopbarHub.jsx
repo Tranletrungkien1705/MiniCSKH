@@ -201,11 +201,17 @@ export function VinaNotifBell() {
   // Tải thông báo nội bộ của đúng ứng dụng hiện tại (same-origin, không rò rỉ thông báo MiniSSO)
   useEffect(() => {
     let alive = true;
-    fetch('/api/v1/notifications/feed', { credentials: 'include' })
+    fetch('/api/v1/notifications?page=1&pageSize=15', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d) return;
-        const list = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+        const raw = Array.isArray(d) ? d : (Array.isArray(d.items) ? d.items : []);
+        const list = raw.map((n, idx) => ({
+          id: n.id || n.notifyId || `n-${idx}`,
+          title: n.title || n.notifyTitle || 'Thông báo hệ thống',
+          desc: n.desc || n.content || n.body || '',
+          href: n.href || (n.refId ? `#/etickets?ticketId=${encodeURIComponent(n.refId)}` : '#'),
+        }));
         setAppItems(list);
       })
       .catch(() => {});

@@ -3,13 +3,15 @@
  */
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Pencil, Trash2 } from 'lucide-react'
 import { addDaysIso, api, exportRowsToCsv, fmtDate, todayIso, ET_TYPES } from '../api'
 import { Flash, Modal, Pager, PickerField, PopupPickerModal, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
+import { SkyCsSplitWorkspace, SkyField } from '../components/SkyCsWorkspace'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
-/** Trang quản lý Chiến dịch CSKH & Khảo sát đa kênh */
+/** Trang quản lý Chiến dịch CSKH & Khảo sát đa kênh chuẩn SkyCS */
 export default function CampaignsSurveysPage() {
-  const [sp] = useSearchParams()
+  const [sp, setSp] = useSearchParams()
   const initTab = sp.get('tab') || 'cpn'
   const [tab, setTab] = useState(['cpn', 'survey-ticket', 'forms', 'zalo'].includes(initTab) ? initTab : 'cpn')
 
@@ -18,45 +20,69 @@ export default function CampaignsSurveysPage() {
     if (t && ['cpn', 'survey-ticket', 'forms', 'zalo'].includes(t)) setTab(t)
   }, [sp])
 
+  const switchTab = (next) => {
+    setTab(next)
+    const nextSp = new URLSearchParams(sp)
+    nextSp.set('tab', next)
+    setSp(nextSp, { replace: true })
+  }
+
   return (
-    <div>
-      <div className="tabs">
-        <button type="button" className={`tab-btn ${tab === 'cpn' ? 'active' : ''}`} onClick={() => setTab('cpn')}>Chiến dịch gọi / CSKH</button>
-        <button type="button" className={`tab-btn ${tab === 'survey-ticket' ? 'active' : ''}`} onClick={() => setTab('survey-ticket')}>Khảo sát eTicket</button>
-        <button type="button" className={`tab-btn ${tab === 'forms' ? 'active' : ''}`} onClick={() => setTab('forms')}>Mẫu Khảo sát đa câu hỏi & CSAT</button>
-        <button type="button" className={`tab-btn ${tab === 'zalo' ? 'active' : ''}`} onClick={() => setTab('zalo')}>Zalo OA & Email hàng loạt</button>
-      </div>
-      {tab === 'cpn' && <CpnCampaignPanel />}
-      {tab === 'survey-ticket' && <SurveyTicketPanel />}
-      {tab === 'forms' && <SurveyFormsPanel />}
-      {tab === 'zalo' && <ZaloEmailPanel />}
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+      {tab === 'cpn' && <CpnCampaignPanel activeTab={tab} onSwitchTab={switchTab} />}
+      {tab !== 'cpn' && (
+        <>
+          <div className="sky-status-tabs" role="tablist">
+            <button type="button" className={`sky-status-tab ${tab === 'cpn' ? 'active' : ''}`} onClick={() => switchTab('cpn')}>Chiến dịch gọi / CSKH</button>
+            <button type="button" className={`sky-status-tab ${tab === 'survey-ticket' ? 'active' : ''}`} onClick={() => switchTab('survey-ticket')}>Khảo sát eTicket</button>
+            <button type="button" className={`sky-status-tab ${tab === 'forms' ? 'active' : ''}`} onClick={() => switchTab('forms')}>Mẫu Khảo sát &amp; CSAT</button>
+            <button type="button" className={`sky-status-tab ${tab === 'zalo' ? 'active' : ''}`} onClick={() => switchTab('zalo')}>Zalo OA &amp; Email</button>
+          </div>
+          <div style={{ padding: '16px 20px 68px' }}>
+            {tab === 'survey-ticket' && <SurveyTicketPanel />}
+            {tab === 'forms' && <SurveyFormsPanel />}
+            {tab === 'zalo' && <ZaloEmailPanel />}
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
-function CpnCampaignPanel() {
+function CpnCampaignPanel({ activeTab = 'cpn', onSwitchTab }) {
   const [rows, setRows] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
-  const [q, setQ] = useState('')
+  const [draft, setDraft] = useState({ q: '', type: '', status: '' })
+  const [applied, setApplied] = useState({ q: '', type: '', status: '' })
+  const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [detailCode, setDetailCode] = useState(null)
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
 
-  const load = async (p = page, ps = pageSize) => {
+  const load = async (p = page, ps = pageSize, f = applied) => {
+    setLoading(true)
     try {
-      const r = await api.cpnCampaigns({ campaignName: q, page: p, pageSize: ps })
-      setRows(r.items); setTotal(r.total)
+      const r = await api.cpnCampaigns({ campaignName: f.q, page: p, pageSize: ps })
+      let items = r.items || []
+      if (f.type) items = items.filter(x => String(x.campaignType || '').toUpperCase() === f.type)
+      if (f.status !== '') items = items.filter(x => String(x.status) === f.status)
+      setRows(items)
+      setTotal(f.type || f.status !== '' ? items.length : r.total)
     } catch (e) { flash(false, e.message) }
+    finally { setLoading(false) }
   }
-  useEffect(() => { load(page, pageSize) }, [page, pageSize])
+  useEffect(() => { load(page, pageSize, applied) }, [page, pageSize, applied])
 
   useVinaPageExport({
-    label: 'Chiến dịch CSKH & Gọi ra',
-    onExcel: () => api.exportTableXlsx({
+    screenKey: 'campaigns',
+    title: 'Chiến dịch & Khảo sát',
+    primaryAction: { label: 'Thêm mới', onClick: () => setShowCreate(true) },
+    onExportCsv: () => exportRowsToCsv('chien-dich-cskh.csv', rows),
+    onExportExcel: () => api.exportTableXlsx({
       title: 'CHIẾN DỊCH CSKH & GỌI RA',
       sheetName: 'CpnCampaign',
       fileName: 'chien-dich-cskh.xlsx',
@@ -70,7 +96,7 @@ function CpnCampaignPanel() {
       ],
       rows
     }),
-    onPdf: () => api.exportTablePdf({
+    onExportPdf: () => api.exportTablePdf({
       title: 'CHIẾN DỊCH CSKH & GỌI RA',
       subtitle: `${rows.length} chiến dịch hiển thị`,
       fileName: 'chien-dich-cskh.pdf',
@@ -82,72 +108,129 @@ function CpnCampaignPanel() {
       ],
       rows
     })
-  }, [rows])
+  })
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <div>
-          <h2 className="card-title">Chiến dịch CSKH & Gọi ra</h2>
-          <div className="muted">Tạo chiến dịch · Phân bổ đa khách hàng & Agent qua Popup · Chấm điểm CSAT 1-5 sao</div>
-        </div>
-        <div className="row">
-          <button type="button" className="btn ghost sm" onClick={() => exportRowsToCsv('chien-dich-cskh.csv', rows)}>Xuất CSV</button>
-          <button type="button" className="btn sm" onClick={() => setShowCreate(true)}>+ Tạo Chiến dịch</button>
-        </div>
-      </div>
-      <Flash msg={msg} onClose={() => setMsg(null)} />
-      <div className="filter-bar">
-        <div className="f-item" style={{ minWidth: 220 }}>
-          <label>Tên chiến dịch</label>
-          <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load(1)} placeholder="Tìm tên chiến dịch..." />
-        </div>
-        <button type="button" className="btn sm" onClick={() => { setPage(1); load(1) }}>Tìm kiếm</button>
-      </div>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Mã CD</th><th>Tên chiến dịch</th><th>Loại</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <>
+      <SkyCsSplitWorkspace
+        filterTitle="Tìm kiếm"
+        searchBusy={loading}
+        statusTabs={[
+          { key: 'cpn', label: 'Chiến dịch gọi / CSKH', count: total },
+          { key: 'survey-ticket', label: 'Khảo sát eTicket' },
+          { key: 'forms', label: 'Mẫu Khảo sát & CSAT' },
+          { key: 'zalo', label: 'Zalo OA & Email' },
+        ]}
+        activeStatusTab={activeTab}
+        onStatusTabChange={(k) => onSwitchTab(k)}
+        onSearch={() => { setPage(1); setApplied({ ...draft }) }}
+        onReset={() => {
+          const empty = { q: '', type: '', status: '' }
+          setDraft(empty); setApplied(empty); setPage(1)
+        }}
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPage={setPage}
+        onPageSize={(ps) => { setPageSize(ps); setPage(1) }}
+        banner={msg ? <Flash msg={msg} onClose={() => setMsg(null)} /> : null}
+        filterFields={
+          <>
+            <SkyField label="Tên chiến dịch">
+              <input value={draft.q} onChange={e => setDraft({ ...draft, q: e.target.value })} placeholder="Nhập" />
+            </SkyField>
+            <SkyField label="Loại chiến dịch">
+              <select value={draft.type} onChange={e => setDraft({ ...draft, type: e.target.value })}>
+                <option value="">Chọn</option>
+                <option value="CALL">Gọi ra CSKH (CALL)</option>
+                <option value="SURVEY">Khảo sát (SURVEY)</option>
+                <option value="ZALO">Zalo OA (ZALO)</option>
+                <option value="EMAIL">Email (EMAIL)</option>
+              </select>
+            </SkyField>
+            <SkyField label="Trạng thái">
+              <select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })}>
+                <option value="">Chọn</option>
+                <option value="0">Nháp</option>
+                <option value="1">Đang chạy</option>
+                <option value="2">Tạm dừng</option>
+              </select>
+            </SkyField>
+          </>
+        }
+      >
+        <table className="sky-grid">
+          <thead>
+            <tr>
+              <th className="sky-col-act-cell" aria-label="Thao tác" />
+              <th className="sky-col-stt-cell">STT</th>
+              <th>Mã chiến dịch</th>
+              <th>Tên chiến dịch</th>
+              <th>Loại</th>
+              <th>Bắt đầu</th>
+              <th>Kết thúc</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="muted center" style={{ padding: 20 }}>Chưa có chiến dịch.</td></tr>}
-            {rows.map(c => (
+            {rows.length === 0 && (
+              <tr><td colSpan={8} className="muted center" style={{ padding: 28 }}>Chưa có chiến dịch phù hợp.</td></tr>
+            )}
+            {rows.map((c, idx) => (
               <tr key={c.campaignCode} {...clickableRowProps(() => setDetailCode(c.campaignCode), `Xem chiến dịch ${c.campaignName}`)}>
-                <td className="mono"><b>{c.campaignCode}</b></td>
-                <td><b>{c.campaignName}</b></td>
-                <td><span className="pill">{c.campaignType}</span></td>
-                <td>{fmtDate(c.startDate)}</td>
-                <td>{fmtDate(c.endDate)}</td>
-                <td><span className="badge info">{c.statusText}</span></td>
-                <td>
-                  <div className="row">
-                    <button type="button" className="btn ghost xs" onClick={e => { e.stopPropagation(); setDetailCode(c.campaignCode) }}>Phân bổ & Kết quả</button>
-                    <button type="button" className="btn danger xs" onClick={async e => {
-                      e.stopPropagation()
-                      if (!window.confirm(`Xóa chiến dịch ${c.campaignCode}?`)) return
-                      await api.cpnCampaignDelete(c.campaignCode); flash(true, 'Đã xóa chiến dịch.'); load(page)
-                    }}>Xóa</button>
+                <td className="sky-col-act-cell" onClick={e => e.stopPropagation()}>
+                  <div className="sky-row-actions">
+                    <button type="button" className="sky-row-ico" title="Phân bổ & Kết quả" onClick={() => setDetailCode(c.campaignCode)}>
+                      <Pencil size={14} strokeWidth={1.9} />
+                    </button>
+                    <button
+                      type="button"
+                      className="sky-row-ico danger"
+                      title="Xóa chiến dịch"
+                      onClick={async () => {
+                        if (!window.confirm(`Xóa chiến dịch ${c.campaignCode}?`)) return
+                        await api.cpnCampaignDelete(c.campaignCode); flash(true, 'Đã xóa chiến dịch.'); load(page, pageSize, applied)
+                      }}
+                    >
+                      <Trash2 size={14} strokeWidth={1.9} />
+                    </button>
                   </div>
                 </td>
+                <td className="sky-col-stt-cell">{(page - 1) * pageSize + idx + 1}</td>
+                <td className="mono">
+                  <button type="button" className="sky-id-link mono" onClick={e => { e.stopPropagation(); setDetailCode(c.campaignCode) }}>
+                    {c.campaignCode}
+                  </button>
+                </td>
+                <td>
+                  <button type="button" className="sky-id-link" onClick={e => { e.stopPropagation(); setDetailCode(c.campaignCode) }}>
+                    {c.campaignName}
+                  </button>
+                </td>
+                <td><span className="pill">{c.campaignType}</span></td>
+                <td className="mono">{fmtDate(c.startDate)}</td>
+                <td className="mono">{fmtDate(c.endDate)}</td>
+                <td><span className="badge info">{c.statusText}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-      <Pager page={page} pageSize={pageSize} total={total} onPage={setPage} onPageSize={ps => { setPageSize(ps); setPage(1) }} />
+      </SkyCsSplitWorkspace>
 
       {showCreate && (
         <CpnCampaignCreateModal
           onClose={() => setShowCreate(false)}
-          onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo chiến dịch CSKH!'); load(1) }}
+          onSaved={() => { setShowCreate(false); flash(true, 'Đã tạo chiến dịch CSKH!'); load(1, pageSize, applied) }}
         />
       )}
       {detailCode && (
         <CpnCampaignDetailModal
           campaignCode={detailCode}
           onClose={() => setDetailCode(null)}
-          onChanged={() => load(page)}
+          onChanged={() => load(page, pageSize, applied)}
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -238,48 +321,6 @@ function CpnCampaignCreateModal({ onClose, onSaved }) {
           </table>
         </div>
       </form>
-
-      {surveyModal && (
-        <Modal
-          title={`Ghi nhận ý kiến khảo sát CSAT — ${surveyModal.customerName || surveyModal.customerCode}`}
-          top
-          onClose={() => setSurveyModal(null)}
-          footer={
-            <>
-              <button type="button" className="btn gray" onClick={() => setSurveyModal(null)}>Hủy</button>
-              <button type="submit" form="cpn-survey-modal-form" className="btn">Lưu đánh giá ({surveyModal.score}★)</button>
-            </>
-          }
-        >
-          <form id="cpn-survey-modal-form" onSubmit={submitSurvey}>
-            <div style={{ marginBottom: 12 }}>
-              <label>Điểm hài lòng (1 - 5 sao)</label>
-              <div className="row">
-                {[1, 2, 3, 4, 5].map(s => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`btn sm ${surveyModal.score === s ? '' : 'ghost'}`}
-                    onClick={() => setSurveyModal({ ...surveyModal, score: s })}
-                  >
-                    {s} ★
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label htmlFor="cpn-survey-note">Ý kiến nhận xét của khách hàng</label>
-              <textarea
-                id="cpn-survey-note"
-                rows={3}
-                value={surveyModal.note}
-                onChange={e => setSurveyModal({ ...surveyModal, note: e.target.value })}
-                autoFocus
-              />
-            </div>
-          </form>
-        </Modal>
-      )}
 
       {pickCust && (
         <PopupPickerModal
