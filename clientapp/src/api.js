@@ -65,6 +65,11 @@ export async function downloadBlob(path, fallbackName, opts = {}) {
   const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd)
   const fileName = m ? decodeURIComponent(m[1] || m[2]) : fallbackName
   const objUrl = URL.createObjectURL(blob)
+  const isPdf = /\.pdf(\?|$)/i.test(fileName || '') || /\.pdf(\?|$)/i.test(path || '') || blob.type === 'application/pdf'
+  if (isPdf && typeof window !== 'undefined' && typeof window.__VINACORE_OPEN_PDF_PREVIEW__ === 'function') {
+    window.__VINACORE_OPEN_PDF_PREVIEW__({ url: objUrl, title: opts?.body?.title || fileName, fileName, revokeOnClose: true })
+    return
+  }
   const a = document.createElement('a')
   a.href = objUrl
   a.download = fileName
