@@ -1,17 +1,55 @@
 /**
- * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo kiến trúc 100% Pure React SPA.
- * - Một menu điều hướng duy nhất bên trái (Collapsible Left Sidebar + Mobile Slide-Over Drawer), KHÔNG lặp tab menu trên Header.
- * - Topbar thống nhất: nút Xuất Excel (.xlsx) & In / Tải PDF theo ngữ cảnh màn hình hiện tại (VinaPageExportContext), Ctrl+K, Org, tài khoản MiniSSO [tenant].
+ * App.jsx — Khung ứng dụng chính VinaCore CSKH 360° theo chuẩn UI/UX Pro Max (1-Sidebar + Topbar Hub).
+ * - Một menu điều hướng duy nhất bên trái (Collapsible Left Sidebar + Mobile Slide-Over Drawer), nhóm menu mặc định thu gọn.
+ * - Topbar trắng thống nhất: VinaAppSwitcherButton, VinaNotifBell, VinaLanguageSwitcher, Ctrl+K, Org, tài khoản MiniSSO.
+ * - Gắn VinaRowDetailHost ở tầng root để hỗ trợ double-click xem nhanh chi tiết dòng bảng toàn cục.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import {
+  BarChart3,
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  Headphones,
+  Inbox,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PhoneCall,
+  Plus,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Smile,
+  Ticket,
+  UserCircle2,
+  Users,
+  Video,
+  Wrench,
+  X,
+} from 'lucide-react'
 import { auth } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
-import { CommandPalette, Icon } from './components/EnterprisePrimitives'
-import { VinaCopilotDrawer } from './vinacore-ui/components/VinaCopilotDrawer'
-import { VinaLanguageSwitcher } from './vinacore-ui/i18n/VinaI18nProvider.jsx'
-import { VinaPageExportProvider, useVinaPageExportContext } from './vinacore-ui/components/VinaPageExportContext'
+import { CommandPalette } from './components/EnterprisePrimitives'
+import {
+  VinaAppSwitcherButton,
+  VinaCopilotDrawer,
+  VinaLanguageSwitcher,
+  VinaNotifBell,
+  VinaPageExportProvider,
+  VinaRowDetailHost,
+  useVinaI18n,
+  useVinaPageExportContext,
+} from './vinacore-ui'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
 import CustomersPage from './pages/CustomersPage'
@@ -23,52 +61,58 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
+const IC = { size: 18, strokeWidth: 1.85, 'aria-hidden': true }
+
 const PROCESS_TIERS = [
   {
     key: 'tier1',
     tierNo: 1,
     phase: 'input',
+    icon: Inbox,
     title: 'Tầng 1 · Tiếp nhận & Phân bổ',
     items: [
-      { to: '/', label: 'Tổng quan & Quy trình 7 bước', icon: 'dashboard', end: true },
-      { to: '/calls?tab=calls', label: 'Tổng đài & Cuộc gọi đến', icon: 'headset' },
-      { to: '/calls?tab=conversations', label: 'Hội thoại Đa kênh', icon: 'users' },
-      { to: '/etickets', label: 'Tiếp nhận & Phân bổ phiếu', icon: 'ticket', exactPath: '/etickets' },
+      { to: '/', label: 'Tổng quan & Quy trình 7 bước', icon: LayoutDashboard, end: true },
+      { to: '/calls?tab=calls', label: 'Tổng đài & Cuộc gọi đến', icon: PhoneCall },
+      { to: '/calls?tab=conversations', label: 'Hội thoại Đa kênh', icon: MessageSquare },
+      { to: '/etickets', label: 'Tiếp nhận & Phân bổ phiếu', icon: Ticket, exactPath: '/etickets' },
     ],
   },
   {
     key: 'tier2',
     tierNo: 2,
     phase: 'process',
+    icon: Wrench,
     title: 'Tầng 2 · Xử lý Nghiệp vụ',
     items: [
-      { to: '/etickets?status=PROCESSING', label: 'Xử lý phiếu & Phối hợp', icon: 'ticket' },
-      { to: '/calls?tab=works', label: 'Công việc Xưởng & Kỹ thuật', icon: 'wrench' },
-      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: 'phone' },
-      { to: '/kb', label: 'Kho Tri thức CSKH', icon: 'book' },
+      { to: '/etickets?status=PROCESSING', label: 'Xử lý phiếu & Phối hợp', icon: Ticket },
+      { to: '/calls?tab=works', label: 'Công việc Xưởng & Kỹ thuật', icon: Wrench },
+      { to: '/meeting', label: 'Phòng họp Video & Chat', icon: Video },
+      { to: '/kb', label: 'Kho Tri thức CSKH', icon: BookOpen },
     ],
   },
   {
     key: 'tier3',
     tierNo: 3,
     phase: 'approve',
+    icon: ShieldAlert,
     title: 'Tầng 3 · Cam kết xử lý, Leo thang & Hài lòng',
     items: [
-      { to: '/etickets?sla=breached', label: 'Giám sát cam kết & Quá hạn', icon: 'shield' },
-      { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: 'order' },
-      { to: '/campaigns?tab=cpn', label: 'Chiến dịch CSKH & Gọi ra', icon: 'megaphone' },
-      { to: '/campaigns?tab=forms', label: 'Khảo sát hài lòng & Bồi thường', icon: 'finance' },
-      { to: '/campaigns?tab=zalo', label: 'Zalo OA & Email hàng loạt', icon: 'megaphone' },
+      { to: '/etickets?sla=breached', label: 'Giám sát cam kết & Quá hạn', icon: ShieldCheck },
+      { to: '/etickets?tab=legacy', label: 'Phiếu hỗ trợ nhanh', icon: ClipboardList },
+      { to: '/campaigns?tab=cpn', label: 'Chiến dịch CSKH & Gọi ra', icon: Megaphone },
+      { to: '/campaigns?tab=forms', label: 'Khảo sát hài lòng & Bồi thường', icon: Smile },
+      { to: '/campaigns?tab=zalo', label: 'Zalo OA & Email hàng loạt', icon: MessageSquare },
     ],
   },
   {
     key: 'tier4',
     tierNo: 4,
     phase: 'done',
+    icon: BarChart3,
     title: 'Tầng 4 · Khách hàng, Báo cáo & Danh mục',
     items: [
-      { to: '/customers', label: 'Hồ sơ Khách hàng hợp nhất', icon: 'users' },
-      { to: '/reports', label: 'Trung tâm Báo cáo', icon: 'chart', count: REPORTS_CATALOG.length + 1 },
+      { to: '/customers', label: 'Hồ sơ Khách hàng hợp nhất', icon: Users },
+      { to: '/reports', label: 'Trung tâm Báo cáo', icon: BarChart3, count: REPORTS_CATALOG.length + 1 },
     ],
   },
 ]
@@ -89,15 +133,15 @@ const MASTER_GROUPS_ORDER = [
 
 function resolveGroupIcon(groupName = '') {
   const g = groupName.toLowerCase()
-  if (g.includes('eticket') || g.includes('sla') || g.includes('quy trình')) return 'ticket'
-  if (g.includes('khách hàng') || g.includes('liên hệ')) return 'users'
-  if (g.includes('chiến dịch') || g.includes('khảo sát') || g.includes('omni')) return 'megaphone'
-  if (g.includes('tổng đài') || g.includes('cuộc gọi') || g.includes('hội thoại')) return 'headset'
-  if (g.includes('tri thức') || g.includes('kb')) return 'book'
-  if (g.includes('báo cáo') || g.includes('rpt')) return 'chart'
-  if (g.includes('phân quyền') || g.includes('bảo mật') || g.includes('hệ thống')) return 'shield'
-  if (g.includes('sản phẩm') || g.includes('hóa đơn') || g.includes('tài chính')) return 'finance'
-  return 'layers'
+  if (g.includes('eticket') || g.includes('sla') || g.includes('quy trình')) return Ticket
+  if (g.includes('khách hàng') || g.includes('liên hệ')) return Users
+  if (g.includes('chiến dịch') || g.includes('khảo sát') || g.includes('omni')) return Megaphone
+  if (g.includes('tổng đài') || g.includes('cuộc gọi') || g.includes('hội thoại')) return Headphones
+  if (g.includes('tri thức') || g.includes('kb')) return BookOpen
+  if (g.includes('báo cáo') || g.includes('rpt')) return BarChart3
+  if (g.includes('phân quyền') || g.includes('bảo mật') || g.includes('hệ thống')) return ShieldCheck
+  if (g.includes('sản phẩm') || g.includes('hóa đơn') || g.includes('tài chính')) return FileText
+  return Layers
 }
 
 function isLinkMatched(to, loc) {
@@ -133,40 +177,11 @@ function inferTierFromRoute(pathname, search = '') {
   return 'tier1'
 }
 
-// Menu ngang 1 cấp của Topbar (chuẩn SkyCS) — chỉ trỏ tới route sẵn có
-const TOP_MENU = [
-  { to: '/', label: 'Tổng quan', end: true },
-  { to: '/customers', label: 'Khách hàng' },
-  { to: '/etickets', label: 'Phiếu hỗ trợ' },
-  { to: '/calls', label: 'Tổng đài' },
-  { to: '/campaigns', label: 'Chiến dịch' },
-  { to: '/kb', label: 'Kho tri thức' },
-  { to: '/reports', label: 'Báo cáo' },
-]
-const TOP_MORE = [
-  { to: '/meeting', label: 'Phòng họp Video & Chat' },
-  { to: '/portal', label: 'Cổng Khách hàng' },
-  { to: '/catalog/' + (CATALOG_REGISTRY[0]?.id || ''), label: 'Danh mục dùng chung', match: '/catalog/' },
-]
-
-// App Rail: hệ thống cùng SSO. Địa chỉ lấy từ biến môi trường VITE_APP_URL_<KEY>; chưa cấu hình thì nút bị khóa.
-const RAIL_APPS = [
-  { key: 'CSKH', label: 'CSKH · MiniCSKH', icon: 'headset', self: true },
-  { key: 'DMS', label: 'Bán xe · MiniDMS', icon: 'order' },
-  { key: 'SERVICE', label: 'Dịch vụ · MiniService', icon: 'wrench' },
-  { key: 'WMS', label: 'Kho · MiniWMS', icon: 'layers' },
-  { key: 'PARTS', label: 'Phụ tùng · MiniParts', icon: 'finance' },
-  { key: 'INVOICE', label: 'Hóa đơn · QinvoiceLite', icon: 'book' },
-  { key: 'CONTRACT', label: 'Hợp đồng · MiniContract', icon: 'shield' },
-  { key: 'FORM', label: 'Phê duyệt · MiniForm', icon: 'dashboard' },
-  { key: 'SSO', label: 'Tổ chức & SSO · MiniSSO', icon: 'users', sso: true },
-  { key: 'DROPSHIP', label: 'Dropship · DropshipOpsVN', icon: 'megaphone' },
-]
-
 // Chỉ các màn hình dạng bảng / báo cáo / chứng từ mới được hiển thị thanh Xuất Excel / PDF
 const EXPORT_ROUTE_PREFIXES = ['/etickets', '/customers', '/campaigns', '/calls', '/kb', '/reports', '/catalog/']
 
 function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
+  const { t } = useVinaI18n()
   const loc = useLocation()
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
@@ -177,7 +192,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [masterOpen, setMasterOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState({})
   const [cmdOpen, setCmdOpen] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportErr, setExportErr] = useState('')
   const [exportBusy, setExportBusy] = useState('')
@@ -190,7 +204,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     const tierKey = inferTierFromRoute(loc.pathname, loc.search)
     setActiveTierKey(tierKey)
     setMobileNavOpen(false)
-    setMoreOpen(false)
     setExportErr('')
   }, [loc.pathname, loc.search])
 
@@ -318,260 +331,244 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
   return (
     <div className={`cskh-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <aside className="cskh-rail" aria-label="Chuyển nhanh giữa các hệ thống VinaCore">
-        <div className="cskh-rail-apps">
-          {RAIL_APPS.map(a => {
-            const href = a.sso ? ssoAuthority : (import.meta.env?.[`VITE_APP_URL_${a.key}`] || '')
-            const icon = <Icon name={a.icon} size={19} />
-            if (a.self) return <span key={a.key} className="cskh-rail-btn active" title={a.label} aria-current="page">{icon}</span>
-            return href
-              ? <a key={a.key} className="cskh-rail-btn" href={href} title={a.label} aria-label={a.label}>{icon}</a>
-              : <span key={a.key} className="cskh-rail-btn disabled" title={`${a.label} (chưa cấu hình liên kết)`} aria-disabled="true">{icon}</span>
-          })}
-        </div>
-        <div className="cskh-rail-foot">
-          <button type="button" className="cskh-rail-btn" title="Thông báo" aria-label="Thông báo" onClick={() => nav('/etickets?sla=breached')}>
-            <Icon name="shield" size={19} />
-          </button>
-          <button type="button" className="cskh-rail-avatar" title={`[${tenantLabel}] ${displayName}`} aria-label="Tài khoản" onClick={() => setSessionModalOpen(true)}>
-            {String(displayName).trim().charAt(0).toUpperCase() || 'U'}
-          </button>
-        </div>
-      </aside>
-      <div className="cskh-frame">
-      <header className="cskh-topbar">
-        <button
-          type="button"
-          className="vc-hamburger-btn cskh-hamburger-btn"
-          aria-label="Mở menu điều hướng"
-          onClick={() => setMobileNavOpen(v => !v)}
-        >
-          ☰
-        </button>
-        <a
-          href="#/"
-          className="cskh-brand"
-          onClick={(e) => { e.preventDefault(); nav('/'); setMobileNavOpen(false) }}
-        >
-          <div className="cskh-brand-mark">
-            <Icon name="headset" size={18} />
-          </div>
-          <div>
-            <div className="cskh-brand-name">VinaCore CSKH</div>
-            <div className="cskh-brand-sub">Chăm sóc khách hàng</div>
-          </div>
-        </a>
-
-        <button
-          type="button"
-          className="cskh-collapse-top"
-          aria-label="Thu gọn hoặc mở rộng menu trái"
-          title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-          onClick={() => setSidebarCollapsed(c => !c)}
-        >
-          {sidebarCollapsed ? '☰' : '⇄'}
-        </button>
-        <nav className="cskh-topmenu" aria-label="Menu nghiệp vụ chính">
-          {TOP_MENU.map(m => (
-            <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => `cskh-topmenu-item ${isActive ? 'active' : ''}`}>
-              {m.label}
-            </NavLink>
-          ))}
-          <div className="cskh-topmore">
-            <button
-              type="button"
-              className={`cskh-topmenu-item ${TOP_MORE.some(m => loc.pathname.startsWith(m.match || m.to)) ? 'active' : ''}`}
-              aria-haspopup="true"
-              aria-expanded={moreOpen}
-              title="Danh mục / Quản trị"
-              onClick={() => setMoreOpen(o => !o)}
-            >
-              ···
-            </button>
-            {moreOpen && (
-              <div className="cskh-topmore-pop" role="menu">
-                {TOP_MORE.map(m => (
-                  <Link key={m.to} to={m.to} role="menuitem" onClick={() => setMoreOpen(false)}>{m.label}</Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </nav>
-
-        <div className="cskh-top-right">
-          <button
-            type="button"
-            className="cskh-top-btn"
-            onClick={() => setCmdOpen(true)}
-            title="Mở tìm nhanh phân hệ & báo cáo (Ctrl+K)"
-          >
-            <Icon name="search" size={13} />
-            <span>Tìm</span>
-            <span className="cskh-kbd">Ctrl+K</span>
-          </button>
-
-          {orgs.length > 0 && (
-            <select
-              className="cskh-top-select"
-              value={user?.orgApiKey || ''}
-              onChange={e => onSwitchOrg(e.target.value)}
-              title="Chuyển Đơn vị / Tổ chức"
-            >
-              {orgs.map(o => <option key={o.id} value={o.apiKey}>{o.name}</option>)}
-            </select>
-          )}
-
-          <button
-            type="button"
-            className="cskh-top-btn cskh-top-user"
-            onClick={() => setSessionModalOpen(true)}
-            title={`Phiên làm việc: [${tenantLabel}] ${displayName}`}
-          >
-            <Icon name="users" size={13} />
-            <span>[{tenantLabel}] {displayName}</span>
-          </button>
-          <VinaLanguageSwitcher />
-          <button type="button" className="cskh-top-btn" onClick={onLogout} title="Đăng xuất">
-            Đăng xuất
-          </button>
-        </div>
-      </header>
-
+      <VinaRowDetailHost />
       {mobileNavOpen ? (
-        <div className="vc-mobile-backdrop" onClick={() => setMobileNavOpen(false)} />
+        <div
+          className="vc-mobile-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
       ) : null}
 
-      <div className="cskh-body">
-        <aside className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Menu phân hệ đang chọn">
-          <div className="cskh-sidebar-head">
-            <span className="cskh-sidebar-title">Quy trình CSKH</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button
-                type="button"
-                className="cskh-collapse-btn"
-                onClick={() => setSidebarCollapsed(c => !c)}
-                title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-                aria-label="Thu gọn hoặc mở rộng menu trái"
-              >
-                {sidebarCollapsed ? '☰' : '⇄'}
-              </button>
-              <button
-                type="button"
-                className="vc-sidebar-close cskh-mobile-close"
-                aria-label="Đóng menu"
-                onClick={() => setMobileNavOpen(false)}
-              >
-                ✕
-              </button>
+      <aside
+        className={`cskh-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileNavOpen ? 'mobile-open' : ''}`}
+        aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}
+      >
+        <div className="cskh-sidebar-head">
+          <Link
+            to="/"
+            className="cskh-brand"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <div className="cskh-brand-mark">
+              <Headphones size={19} strokeWidth={1.85} aria-hidden="true" />
             </div>
-          </div>
+            <div style={{ minWidth: 0 }}>
+              <div className="cskh-brand-name">VinaCore CSKH</div>
+              <div className="cskh-brand-sub">Chăm sóc khách hàng 360°</div>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="vc-sidebar-close cskh-mobile-close"
+            aria-label={t('nav.close', 'Đóng menu')}
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <X {...IC} />
+          </button>
+        </div>
 
-          <div className="cskh-sidebar-search">
-            <input
-              placeholder="Lọc nhanh & Danh mục dùng chung..."
-              value={navQuery}
-              onChange={e => setNavQuery(e.target.value)}
-            />
-          </div>
+        <div className="cskh-sidebar-search">
+          <input
+            type="text"
+            placeholder={t('nav.filter', 'Lọc nhanh menu & danh mục...')}
+            aria-label={t('nav.filter', 'Lọc nhanh menu & danh mục...')}
+            value={navQuery}
+            onChange={e => setNavQuery(e.target.value)}
+          />
+        </div>
 
-          <nav className="cskh-subnav">
-            {PROCESS_TIERS.map(tier => {
-              const visible = filterItems(tier.items)
-              const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q))
-              const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
-              if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
-              const isTierActive = activeTierKey === tier.key
-              const isOpen = Boolean(q) || Boolean(openGroups[tier.key])
-              return (
-                <div key={tier.key} className={`cskh-tier-block ${isTierActive ? 'tier-active' : ''}`}>
-                  <button
-                    type="button"
-                    className={`cskh-tier-head cskh-group-btn tier-phase-${tier.phase}`}
-                    title={tier.title}
-                    aria-expanded={isOpen}
-                    onClick={() => toggleGroup(tier.key)}
-                  >
-                    <span className="cskh-group-left">
-                      <span className="cskh-tier-no">{tier.tierNo}</span>
-                      <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
-                    </span>
-                    <span className="cskh-chevron">{isOpen ? '▾' : '▸'}</span>
-                  </button>
-                  {isOpen && visible.map(it => {
-                    const active = isLinkMatched(it.to, loc)
-                    return (
-                      <NavLink
-                        key={it.to}
-                        to={it.to}
-                        end={it.end}
-                        title={it.label}
-                        className={() => `cskh-sublink ${active ? 'active' : ''}`}
-                      >
-                        <span className="cskh-sublink-inner">
-                          <Icon name={it.icon || 'layers'} size={15} />
-                          <span className="cskh-sublink-text">{it.label}</span>
-                        </span>
-                        {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
-                      </NavLink>
-                    )
-                  })}
-                  {isOpen && tier.key === 'tier4' && (
-                    <>
-                      <button
-                        type="button"
-                        className="cskh-master-toggle"
-                        onClick={() => setMasterOpen(o => !o)}
-                        aria-expanded={showMasterInsideTier4}
-                      >
+        <nav className="cskh-subnav">
+          {PROCESS_TIERS.map(tier => {
+            const visible = filterItems(tier.items)
+            const showMasterInsideTier4 = tier.key === 'tier4' && (masterOpen || Boolean(q))
+            const filteredMasterCount = masterGroups.reduce((acc, g) => acc + filterItems(g.items).length, 0)
+            if (visible.length === 0 && !(tier.key === 'tier4' && filteredMasterCount > 0)) return null
+            const isTierActive = activeTierKey === tier.key
+            const isOpen = Boolean(q) || Boolean(openGroups[tier.key])
+            const TierIcon = tier.icon || Layers
+            return (
+              <div key={tier.key} className={`cskh-tier-block ${isTierActive ? 'tier-active' : ''}`}>
+                <button
+                  type="button"
+                  className={`cskh-tier-head cskh-group-btn tier-phase-${tier.phase}`}
+                  title={tier.title}
+                  aria-expanded={isOpen}
+                  onClick={() => toggleGroup(tier.key)}
+                >
+                  <span className="cskh-group-left">
+                    <span className="cskh-tier-ico" aria-hidden="true"><TierIcon {...IC} /></span>
+                    <span className="cskh-tier-name">{tier.title.replace(/^Tầng \d+ · /, '')}</span>
+                  </span>
+                  <span className="cskh-chevron" aria-hidden="true">
+                    {isOpen ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                  </span>
+                </button>
+                {isOpen && visible.map(it => {
+                  const active = isLinkMatched(it.to, loc)
+                  const ItemIcon = it.icon || Layers
+                  return (
+                    <NavLink
+                      key={it.to}
+                      to={it.to}
+                      end={it.end}
+                      title={it.label}
+                      onClick={() => setMobileNavOpen(false)}
+                      className={() => `cskh-sublink ${active ? 'active' : ''}`}
+                    >
+                      <span className="cskh-sublink-inner">
+                        <span className="cskh-link-ico" aria-hidden="true"><ItemIcon {...IC} /></span>
+                        <span className="cskh-sublink-text">{it.label}</span>
+                      </span>
+                      {it.count !== undefined && <span className="cskh-sub-badge">{it.count}</span>}
+                    </NavLink>
+                  )
+                })}
+                {isOpen && tier.key === 'tier4' && (
+                  <>
+                    <button
+                      type="button"
+                      className="cskh-master-toggle"
+                      onClick={() => setMasterOpen(o => !o)}
+                      aria-expanded={showMasterInsideTier4}
+                    >
+                      <span className="cskh-group-left">
+                        <Layers size={16} strokeWidth={1.85} aria-hidden="true" />
                         <span>Danh mục dùng chung ({CATALOG_REGISTRY.length})</span>
-                        <span>{showMasterInsideTier4 ? '▴' : '▾'}</span>
-                      </button>
-                      {showMasterInsideTier4 && masterGroups.map(g => {
-                        const mVis = filterItems(g.items)
-                        if (mVis.length === 0) return null
-                        return (
-                          <div key={g.key}>
-                            <button
-                              type="button"
-                              className="cskh-subgroup-label cskh-group-btn"
-                              title={g.title}
-                              aria-expanded={Boolean(q) || Boolean(openGroups['master:' + g.key])}
-                              onClick={() => toggleGroup('master:' + g.key)}
-                            >
-                              <span className="cskh-tier-name">{g.title}</span>
-                              <span className="cskh-chevron">{(Boolean(q) || openGroups['master:' + g.key]) ? '▾' : '▸'}</span>
-                            </button>
-                            {(Boolean(q) || openGroups['master:' + g.key]) && mVis.map(it => (
+                      </span>
+                      <span className="cskh-chevron" aria-hidden="true">
+                        {showMasterInsideTier4 ? <ChevronDown size={16} strokeWidth={1.85} /> : <ChevronRight size={16} strokeWidth={1.85} />}
+                      </span>
+                    </button>
+                    {showMasterInsideTier4 && masterGroups.map(g => {
+                      const mVis = filterItems(g.items)
+                      if (mVis.length === 0) return null
+                      const mOpen = Boolean(q) || Boolean(openGroups['master:' + g.key])
+                      return (
+                        <div key={g.key}>
+                          <button
+                            type="button"
+                            className="cskh-subgroup-label cskh-group-btn"
+                            title={g.title}
+                            aria-expanded={mOpen}
+                            onClick={() => toggleGroup('master:' + g.key)}
+                          >
+                            <span className="cskh-tier-name">{g.title}</span>
+                            <span className="cskh-chevron" aria-hidden="true">
+                              {mOpen ? <ChevronDown size={15} strokeWidth={1.85} /> : <ChevronRight size={15} strokeWidth={1.85} />}
+                            </span>
+                          </button>
+                          {mOpen && mVis.map(it => {
+                            const ModIcon = it.icon || Layers
+                            return (
                               <NavLink
                                 key={it.to}
                                 to={it.to}
                                 title={it.label}
+                                onClick={() => setMobileNavOpen(false)}
                                 className={({ isActive }) => `cskh-sublink ${isActive ? 'active' : ''}`}
                               >
                                 <span className="cskh-sublink-inner">
-                                  <Icon name={it.icon || 'layers'} size={14} />
+                                  <span className="cskh-link-ico" aria-hidden="true"><ModIcon size={16} strokeWidth={1.85} /></span>
                                   <span className="cskh-sublink-text">{it.label}</span>
                                 </span>
                               </NavLink>
-                            ))}
-                          </div>
-                        )
-                      })}
-                    </>
-                  )}
-                </div>
-              )
-            })}
-          </nav>
+                            )
+                          })}
+                        </div>
+                      )
+                    })}
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </nav>
 
-          <div className="cskh-sidebar-foot">
-            <button type="button" onClick={() => { setSessionModalOpen(true); setMobileNavOpen(false) }}>
-              Tài khoản SSO
+        <div className="cskh-sidebar-foot">
+          <button type="button" onClick={() => { setSessionModalOpen(true); setMobileNavOpen(false) }}>
+            Tài khoản SSO
+          </button>
+          <Link to="/portal" onClick={() => setMobileNavOpen(false)}>Cổng Hỗ trợ</Link>
+          <button type="button" onClick={onLogout}>Đăng xuất</button>
+        </div>
+      </aside>
+
+      <div className="cskh-frame">
+        <header className="cskh-topbar">
+          <div className="cskh-topbar-left">
+            <button
+              type="button"
+              className="vc-hamburger-btn cskh-hamburger-btn"
+              aria-label={t('nav.open', 'Mở menu điều hướng')}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen(v => !v)}
+            >
+              <Menu {...IC} />
             </button>
-            <Link to="/portal">Cổng Hỗ trợ</Link>
-            <button type="button" onClick={onLogout}>Đăng xuất</button>
+            <button
+              type="button"
+              className="vc-sidebar-toggle-btn"
+              aria-label={sidebarCollapsed ? t('nav.expand', 'Mở rộng menu trái') : t('nav.collapse', 'Thu gọn menu trái')}
+              title={sidebarCollapsed ? t('nav.expand', 'Mở rộng menu trái') : t('nav.collapse', 'Thu gọn menu trái')}
+              onClick={() => setSidebarCollapsed(c => !c)}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen {...IC} /> : <PanelLeftClose {...IC} />}
+            </button>
+            <VinaAppSwitcherButton />
+            <div className="cskh-topbar-title">
+              {breadcrumb.section} · {exportConfig?.label || breadcrumb.title}
+            </div>
           </div>
-        </aside>
+
+          <div className="cskh-top-right">
+            <button
+              type="button"
+              className="vc-tb-btn cskh-top-search"
+              onClick={() => setCmdOpen(true)}
+              title="Mở tìm nhanh phân hệ & báo cáo (Ctrl+K)"
+            >
+              <Search size={16} strokeWidth={1.85} aria-hidden="true" />
+              <span>Tìm</span>
+              <span className="cskh-kbd">Ctrl+K</span>
+            </button>
+
+            {orgs.length > 0 && (
+              <select
+                className="cskh-top-select"
+                value={user?.orgApiKey || ''}
+                onChange={e => onSwitchOrg(e.target.value)}
+                title="Chuyển Đơn vị / Tổ chức"
+                aria-label="Chuyển Đơn vị / Tổ chức"
+              >
+                {orgs.map(o => <option key={o.id} value={o.apiKey}>{o.name}</option>)}
+              </select>
+            )}
+
+            <VinaNotifBell />
+            <VinaLanguageSwitcher />
+
+            <button
+              type="button"
+              className="vc-tb-btn cskh-top-user"
+              onClick={() => setSessionModalOpen(true)}
+              title={`Phiên làm việc: [${tenantLabel}] ${displayName}`}
+            >
+              <UserCircle2 size={16} strokeWidth={1.85} aria-hidden="true" />
+              <span>[{tenantLabel}] {displayName}</span>
+            </button>
+            <button
+              type="button"
+              className="vc-tb-btn cskh-top-logout"
+              onClick={onLogout}
+              title={t('common.logout', 'Đăng xuất')}
+              aria-label={t('common.logout', 'Đăng xuất')}
+            >
+              <LogOut size={16} strokeWidth={1.85} aria-hidden="true" />
+              <span className="btn-label">{t('common.logout', 'Đăng xuất')}</span>
+            </button>
+          </div>
+        </header>
 
         <div className="cskh-main">
           <div className="cskh-subbar">
@@ -610,13 +607,13 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                 </div>
               )}
               <button type="button" className="btn ghost sm" onClick={() => nav('/meeting')}>
-                <Icon name="phone" size={14} /> Phòng họp Video
+                <Video size={15} strokeWidth={1.85} aria-hidden="true" /> Phòng họp Video
               </button>
               <button type="button" className="btn ghost sm" onClick={() => nav('/customers')}>
-                + Khách hàng
+                <Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Khách hàng
               </button>
               <button type="button" className="btn sm" onClick={() => nav('/etickets')}>
-                + Phiếu hỗ trợ
+                <Plus size={15} strokeWidth={1.85} aria-hidden="true" /> Phiếu hỗ trợ
               </button>
             </div>
           </div>
@@ -625,7 +622,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <div style={{ padding: '8px 20px 0' }}>
               <div className="flash err" role="alert">
                 <span>{exportErr}</span>
-                <button type="button" className="btn xs gray" onClick={() => setExportErr('')}>×</button>
+                <button type="button" className="btn xs gray" aria-label="Đóng thông báo lỗi" onClick={() => setExportErr('')}>
+                  <X size={14} strokeWidth={1.85} aria-hidden="true" />
+                </button>
               </div>
             </div>
           )}
@@ -634,7 +633,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Outlet />
           </main>
         </div>
-      </div>
       </div>
 
       <CommandPalette

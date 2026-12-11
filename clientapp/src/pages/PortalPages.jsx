@@ -4,28 +4,43 @@
  */
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowRight, Headphones } from 'lucide-react'
 import { api, ET_PRIORITIES, ET_TYPES, fmtDateTime } from '../api'
-import { Icon } from '../components/EnterprisePrimitives'
 import { Flash, Modal, StatusBadge } from '../components/UiKit'
+import {
+  VinaAppSwitcherButton,
+  VinaLanguageSwitcher,
+  VinaNotifBell,
+  VinaRowDetailHost,
+} from '../vinacore-ui'
 
 function PortalShell({ title, subtitle, activePath, children }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-      <header className="cskh-topbar">
-        <Link to="/portal" className="cskh-brand">
-          <div className="cskh-brand-mark"><Icon name="headset" size={18} /></div>
-          <div>
-            <div className="cskh-brand-name">VinaCore CSKH · Cổng Hỗ trợ</div>
-            <div className="cskh-brand-sub">Tự phục vụ Khách hàng 24/7</div>
-          </div>
-        </Link>
+      <VinaRowDetailHost />
+      <header className="cskh-topbar cskh-portal-topbar">
+        <div className="cskh-topbar-left">
+          <VinaAppSwitcherButton />
+          <Link to="/portal" className="cskh-brand">
+            <div className="cskh-brand-mark"><Headphones size={18} strokeWidth={1.85} aria-hidden="true" /></div>
+            <div>
+              <div className="cskh-brand-name">VinaCore CSKH · Cổng Hỗ trợ</div>
+              <div className="cskh-brand-sub">Tự phục vụ Khách hàng 24/7</div>
+            </div>
+          </Link>
+        </div>
         <nav className="cskh-portal-tabs">
           <Link to="/portal" className={`cskh-portal-tab ${activePath === '/portal' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Kho Tri thức</Link>
           <Link to="/portal/new-ticket" className={`cskh-portal-tab ${activePath === '/portal/new-ticket' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Gửi Yêu cầu mới</Link>
           <Link to="/portal/track" className={`cskh-portal-tab ${activePath === '/portal/track' ? 'active' : ''}`} style={{ textDecoration: 'none' }}>Tra cứu Phiếu</Link>
         </nav>
         <div className="cskh-top-right">
-          <Link to="/" className="cskh-top-btn">Cổng Chuyên viên →</Link>
+          <VinaNotifBell />
+          <VinaLanguageSwitcher />
+          <Link to="/" className="vc-tb-btn cskh-portal-agent-link">
+            <span>Cổng Chuyên viên</span>
+            <ArrowRight size={15} strokeWidth={1.85} aria-hidden="true" />
+          </Link>
         </div>
       </header>
       <main style={{ flex: 1, maxWidth: 1120, width: '100%', margin: '0 auto', padding: '24px 20px 48px' }}>
