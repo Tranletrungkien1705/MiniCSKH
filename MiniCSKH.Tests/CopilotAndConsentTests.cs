@@ -183,6 +183,7 @@ public sealed class CopilotAndConsentTests
             psi.Environment["PORT"] = port.ToString();
             psi.Environment["CONNECTION_STRING"] = $"Data Source={dbPath}";
             psi.Environment["MINICSKH_ADMIN_PASSWORD"] = "123456";
+            psi.Environment["SSO_AUTHORITY"] = "https://minisso-pw2f.onrender.com";
             psi.Environment["REDIS_URL"] = "";
 
             var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start MiniCSKH API host");
