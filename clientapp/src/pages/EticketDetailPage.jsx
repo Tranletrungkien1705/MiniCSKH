@@ -14,6 +14,7 @@ import {
   Calculator,
   CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
   FileText,
   GitMerge,
@@ -116,7 +117,34 @@ function isPreviewableImage(att) {
   const name = String(att?.fileName || '').toLowerCase()
   if (path.startsWith('data:image/')) return true
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'image'].includes(type)) return true
-  return /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(name) || /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(path)
+  return /\.(png|jpe?g|gif|webp|svg)(\?|\s|$)/i.test(name) || /\.(png|jpe?g|gif|webp|svg)(\?|\s|$)/i.test(path)
+}
+
+function isPreviewableAudio(att) {
+  const path = String(att?.filePath || '')
+  const type = String(att?.fileType || '').toLowerCase()
+  const name = String(att?.fileName || '').toLowerCase()
+  if (['mp3', 'wav', 'ogg', 'm4a', 'audio'].includes(type)) return true
+  return /\.(mp3|wav|ogg|m4a)(\?|\s|$)/i.test(name) || /\.(mp3|wav|ogg|m4a)(\?|\s|$)/i.test(path)
+}
+
+function resolveAttachUrls(att) {
+  const raw = String(att?.filePath || '').trim()
+  const name = String(att?.fileName || '').trim()
+  if (!raw) return { viewUrl: '', downloadUrl: '' }
+  if (raw.startsWith('data:')) return { viewUrl: raw, downloadUrl: raw }
+  if (raw.startsWith('/api/v1/files/')) {
+    const sep = raw.includes('?') ? '&' : '?'
+    return { viewUrl: raw, downloadUrl: `${raw}${sep}download=1` }
+  }
+  if (/^https?:\/\//i.test(raw)) return { viewUrl: raw, downloadUrl: raw }
+  const q = new URLSearchParams()
+  q.set('path', raw)
+  if (name) q.set('name', name)
+  return {
+    viewUrl: `/api/v1/files/by-path?${q.toString()}`,
+    downloadUrl: `/api/v1/files/by-path?${q.toString()}&download=1`,
+  }
 }
 
 function getInitials(name = '') {
@@ -845,28 +873,41 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
     }
   }
 
-  const handleAttachFilePick = (e) => {
+  const handleAttachFilePick = async (e) => {
     const f = e.target.files?.[0]
     if (!f) return
     const ext = (f.name.split('.').pop() || 'FILE').toUpperCase()
-    if (f.type.startsWith('image/') && f.size <= 1500000) {
-      const reader = new FileReader()
-      reader.onload = () => {
+    try {
+      const fd = new FormData()
+      fd.append('file', f)
+      const res = await fetch('/api/v1/files/upload', { method: 'POST', body: fd, credentials: 'same-origin' })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.ok && data.url) {
         setAttachDraft({
-          fileName: f.name,
-          filePath: String(reader.result || ''),
+          fileName: data.fileName || f.name,
+          filePath: data.url,
           fileType: ext,
-          fileSize: f.size,
+          fileSize: data.sizeBytes || f.size,
         })
+        flash(true, `Đã tải tệp "${data.fileName || f.name}" lên máy chủ — nhấn Lưu tệp đính kèm.`)
+        return
       }
-      reader.readAsDataURL(f)
-    } else {
-      setAttachDraft({
-        fileName: f.name,
-        filePath: `/uploads/${f.name}`,
-        fileType: ext,
-        fileSize: f.size,
-      })
+      flash(false, data.error || 'Không tải được tệp lên máy chủ.')
+    } catch {
+      if (f.type.startsWith('image/') && f.size <= 1500000) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          setAttachDraft({
+            fileName: f.name,
+            filePath: String(reader.result || ''),
+            fileType: ext,
+            fileSize: f.size,
+          })
+        }
+        reader.readAsDataURL(f)
+      } else {
+        flash(false, 'Lỗi kết nối khi tải tệp lên máy chủ.')
+      }
     }
   }
 
@@ -1440,11 +1481,13 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                 <div className="et-attach-grid">
                   {(t.attachFiles || []).map((af) => {
                     const isImg = isPreviewableImage(af)
+                    const isAudio = isPreviewableAudio(af)
+                    const { viewUrl, downloadUrl } = resolveAttachUrls(af)
                     return (
                       <div key={af.id} className="et-attach-item">
                         {isImg ? (
                           <img
-                            src={af.filePath}
+                            src={viewUrl}
                             alt={af.fileName}
                             data-zoomable="1"
                             data-zoom-title={af.fileName}
@@ -1452,18 +1495,26 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                             className="et-attach-thumb"
                             onClick={() =>
                               openVinaMediaZoom({
-                                src: af.filePath,
+                                src: viewUrl,
                                 title: af.fileName,
                                 subtitle: `eTicket ${t.ticketID}`,
                                 kind: 'image',
                               })
                             }
                           />
+                        ) : isAudio ? (
+                          <div style={{ padding: '6px 4px', borderRadius: 8, background: '#ffffff', border: '1px solid var(--border)' }}>
+                            <audio controls src={viewUrl} style={{ width: '100%', height: 32 }} />
+                          </div>
                         ) : (
-                          <div
+                          <a
+                            href={viewUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Mở xem tệp ${af.fileName}`}
                             style={{
                               height: 54,
-                              borderRadius: 5,
+                              borderRadius: 8,
                               background: '#ffffff',
                               border: '1px solid var(--border)',
                               display: 'flex',
@@ -1473,11 +1524,12 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                               color: '#00703c',
                               fontWeight: 700,
                               fontSize: 12,
+                              textDecoration: 'none',
                             }}
                           >
                             <FileText size={16} />
-                            <span>{af.fileType || 'FILE'}</span>
-                          </div>
+                            <span>{af.fileType || 'FILE'} · Xem</span>
+                          </a>
                         )}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                           <span
@@ -1487,14 +1539,14 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                             {af.fileName}
                           </span>
                           <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
-                            {isImg && (
+                            {isImg ? (
                               <button
                                 type="button"
                                 className="sky-row-ico"
                                 title="Phóng to ảnh"
                                 onClick={() =>
                                   openVinaMediaZoom({
-                                    src: af.filePath,
+                                    src: viewUrl,
                                     title: af.fileName,
                                     subtitle: `eTicket ${t.ticketID}`,
                                     kind: 'image',
@@ -1503,6 +1555,26 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                               >
                                 <ZoomIn size={13} />
                               </button>
+                            ) : viewUrl ? (
+                              <a
+                                href={viewUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="sky-row-ico"
+                                title="Mở xem tệp ở tab mới"
+                              >
+                                <ExternalLink size={13} />
+                              </a>
+                            ) : null}
+                            {downloadUrl && (
+                              <a
+                                href={downloadUrl}
+                                download={af.fileName || true}
+                                className="sky-row-ico"
+                                title="Tải tệp xuống"
+                              >
+                                <Download size={13} />
+                              </a>
                             )}
                             <button
                               type="button"

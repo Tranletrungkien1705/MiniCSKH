@@ -60,16 +60,34 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
+const RBAC_IDS = new Set([
+  'departments', 'sys-users', 'sys-groups', 'sys-access', 'mst-agent',
+  'inos-user', 'inos-org-user', 'inos-org-invite', 'inos-license',
+  'sys-user-license', 'sys-object-in-modules', 'sys-solution',
+])
+
+const SYSTEM_INTEGRATION_GROUPS = new Set([
+  '11. Webhook, Sequence & Tích hợp',
+  '8. Màn hình động & Cấu hình cột',
+])
+
+// Các bảng ngoại lai đồng bộ từ ERP / Xưởng RO / Hóa đơn điện tử (đã có app riêng MiniService, QinvoiceLite, MiniPIM)
+// Không bày tràn lên menu CSKH hằng ngày; vẫn mở được qua Ctrl+K hoặc bộ lọc "Đồng bộ liên hệ thống" trong Hệ thống.
+const EXTERNAL_SYNC_GROUPS = new Set([
+  '7. Sản phẩm, Xe & Dịch vụ (RO)',
+  '10. Hóa đơn, Thuế & Thanh toán',
+])
+
 const NAV_GROUPS = [
   {
     key: 'customers',
     label: 'Khách hàng',
     icon: Users,
     matchPaths: ['/customers'],
-    catalogGroup: '3. Khách hàng & Liên hệ',
-    coreItems: [
-      { to: '/customers', label: 'Danh sách Khách hàng 360°', desc: 'Tra cứu hồ sơ, lịch sử tương tác, xe & hợp đồng', icon: Users, end: true },
-      { to: '/customers/new', label: 'Thêm mới Khách hàng', desc: 'Tạo hồ sơ khách hàng cá nhân / doanh nghiệp toàn trang', icon: Plus },
+    catalogGroups: ['3. Khách hàng & Liên hệ'],
+    baseItems: [
+      { to: '/customers', label: 'Danh sách Khách hàng 360°', end: true },
+      { to: '/customers/new', label: 'Thêm mới Khách hàng' },
     ],
   },
   {
@@ -77,11 +95,11 @@ const NAV_GROUPS = [
     label: 'eTicket',
     icon: Ticket,
     matchPaths: ['/etickets', '/portal'],
-    catalogGroup: '2. eTicket, SLA & Quy trình',
-    coreItems: [
-      { to: '/etickets', label: 'Quản lý & Xử lý eTicket', desc: 'Bảng phiếu yêu cầu, bộ lọc SLA & phân công xử lý', icon: Ticket, end: true },
-      { to: '/etickets/new', label: 'Tạo mới eTicket', desc: 'Tiếp nhận khiếu nại, bảo hành & gắn mức SLA tức thì', icon: Plus },
-      { to: '/portal', label: 'Cổng Khách hàng Tự phục vụ', desc: 'Trang tra cứu phiếu & gửi yêu cầu cho khách hàng', icon: ExternalLink },
+    catalogGroups: ['2. eTicket, SLA & Quy trình'],
+    baseItems: [
+      { to: '/etickets', label: 'Quản lý & Xử lý eTicket', end: true },
+      { to: '/etickets/new', label: 'Tạo mới eTicket' },
+      { to: '/portal', label: 'Cổng Khách hàng Tự phục vụ' },
     ],
   },
   {
@@ -89,9 +107,9 @@ const NAV_GROUPS = [
     label: 'Chiến dịch',
     icon: Megaphone,
     matchPaths: ['/campaigns'],
-    catalogGroup: '4. Chiến dịch, Khảo sát & OmniChannel',
-    coreItems: [
-      { to: '/campaigns', label: 'Chiến dịch & Khảo sát CSKH', desc: 'Chạy chiến dịch gọi ra, khảo sát hài lòng & OmniChannel', icon: Megaphone, end: true },
+    catalogGroups: ['4. Chiến dịch, Khảo sát & OmniChannel'],
+    baseItems: [
+      { to: '/campaigns', label: 'Chiến dịch & Khảo sát CSKH', end: true },
     ],
   },
   {
@@ -99,10 +117,10 @@ const NAV_GROUPS = [
     label: 'Tổng đài',
     icon: PhoneCall,
     matchPaths: ['/calls', '/meeting'],
-    catalogGroup: '5. Tổng đài, Cuộc gọi & Âm thanh',
-    coreItems: [
-      { to: '/calls', label: 'Tổng đài CTI & Hội thoại', desc: 'Lịch sử cuộc gọi, ghi âm, hàng đợi & tương tác đa kênh', icon: PhoneCall, end: true },
-      { to: '/meeting', label: 'Phòng họp Video & Chat', desc: 'Hỗ trợ khách hàng trực tuyến qua WebRTC Video/Audio', icon: Video },
+    catalogGroups: ['5. Tổng đài, Cuộc gọi & Âm thanh'],
+    baseItems: [
+      { to: '/calls', label: 'Tổng đài CTI & Hội thoại', end: true },
+      { to: '/meeting', label: 'Phòng họp Video & Chat' },
     ],
   },
   {
@@ -110,9 +128,9 @@ const NAV_GROUPS = [
     label: 'Kho tri thức',
     icon: BookOpen,
     matchPaths: ['/kb'],
-    catalogGroup: '6. Tri thức (KB) & Tin tức',
-    coreItems: [
-      { to: '/kb', label: 'Kho Tri thức & Hỏi đáp KB', desc: 'Tài liệu hướng dẫn, kịch bản tư vấn & tra cứu nhanh', icon: BookOpen, end: true },
+    catalogGroups: ['6. Tri thức (KB) & Tin tức'],
+    baseItems: [
+      { to: '/kb', label: 'Kho Tri thức & Hỏi đáp KB', end: true },
     ],
   },
   {
@@ -121,10 +139,34 @@ const NAV_GROUPS = [
     icon: BarChart3,
     matchPaths: ['/', '/reports'],
     isReportsGroup: true,
-    coreItems: [
-      { to: '/', label: 'Tổng quan CSKH (Dashboard)', desc: 'KPI tổng đài, tỷ lệ đạt SLA & cảnh báo thời gian thực', icon: LayoutDashboard, end: true },
-      { to: '/reports', label: 'Trung tâm Báo cáo KPI & SLA', desc: 'Toàn bộ 35 báo cáo điều hành, xuất Excel & PDF Unicode', icon: BarChart3, end: true },
+    baseItems: [
+      { to: '/', label: 'Tổng quan CSKH (Dashboard)', end: true },
+      { to: '/reports', label: 'Trung tâm Báo cáo KPI & SLA', end: true },
     ],
+  },
+  {
+    key: 'catalog',
+    label: 'Danh mục',
+    icon: Layers,
+    matchPaths: [],
+    catalogGroups: ['12. Danh mục Chung (Mst*)'],
+    baseItems: [],
+  },
+  {
+    key: 'rbac',
+    label: 'Phân quyền',
+    icon: ShieldCheck,
+    matchPaths: [],
+    isRbacGroup: true,
+    baseItems: [],
+  },
+  {
+    key: 'system',
+    label: 'Hệ thống',
+    icon: MoreHorizontal,
+    matchPaths: [],
+    isSystemGroup: true,
+    baseItems: [],
   },
 ]
 
@@ -141,19 +183,6 @@ const MASTER_GROUPS_ORDER = [
   '11. Webhook, Sequence & Tích hợp',
   '12. Danh mục Chung (Mst*)',
 ]
-
-const SHOWN_CATALOG_GROUPS = new Set(
-  NAV_GROUPS.map((g) => g.catalogGroup).filter(Boolean)
-)
-
-const OVERFLOW_GROUP_LABELS = {
-  '7. Sản phẩm, Xe & Dịch vụ (RO)': 'Sản phẩm, Xe & Dịch vụ (RO)',
-  '8. Màn hình động & Cấu hình cột': 'Màn hình động & Cấu hình cột',
-  '9. Hệ thống, Phân quyền & Inos': 'Hệ thống & Phân quyền',
-  '10. Hóa đơn, Thuế & Thanh toán': 'Hóa đơn, Thuế & Thanh toán',
-  '11. Webhook, Sequence & Tích hợp': 'Webhook & Tích hợp',
-  '12. Danh mục Chung (Mst*)': 'Danh mục dùng chung',
-}
 
 // Màn hình sử dụng SkyCS Full-Bleed Split Workspace (không bọc padding thừa)
 const WORKSPACE_ROUTES = ['/customers', '/etickets', '/calls', '/campaigns']
@@ -175,7 +204,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [openNavKey, setOpenNavKey] = useState(null)
   const [pinnedNavKey, setPinnedNavKey] = useState(null)
   const [groupFilter, setGroupFilter] = useState('')
+  const [showExternalSync, setShowExternalSync] = useState(false)
   const [activeOverflowGroup, setActiveOverflowGroup] = useState('')
+  const [visibleNavCount, setVisibleNavCount] = useState(NAV_GROUPS.length)
   const [mobileOpenGroups, setMobileOpenGroups] = useState({})
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [row2MoreOpen, setRow2MoreOpen] = useState(false)
@@ -185,11 +216,55 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [exportErr, setExportErr] = useState('')
   const [exportBusy, setExportBusy] = useState('')
 
+  const topbarRef = useRef(null)
+  const brandClusterRef = useRef(null)
+  const rightControlsRef = useRef(null)
   const navRef = useRef(null)
   const hoverCloseTimer = useRef(null)
   const userMenuRef = useRef(null)
   const row2MoreRef = useRef(null)
   const downOnSessionBackdrop = useRef(false)
+
+  // Priority+ Responsive Overflow: đo đúng bề rộng trống thực tế trên Topbar (kể cả sau khi nút Ứng dụng mount)
+  useEffect(() => {
+    const computeVisible = () => {
+      if (typeof window === 'undefined' || window.innerWidth <= 1024) {
+        setVisibleNavCount(NAV_GROUPS.length)
+        return
+      }
+      const totalW = topbarRef.current?.clientWidth || window.innerWidth
+      const leftW = brandClusterRef.current?.offsetWidth || 270
+      const rightW = rightControlsRef.current?.offsetWidth || 300
+      const available = Math.max(0, totalW - leftW - rightW - 72)
+      const itemWidths = [110, 90, 106, 98, 114, 92, 102, 112, 104]
+      const totalNeeded = itemWidths.reduce((a, b) => a + b, 0)
+      if (available >= totalNeeded) {
+        setVisibleNavCount(NAV_GROUPS.length)
+        return
+      }
+      let used = 48
+      let count = 0
+      for (const w of itemWidths) {
+        if (used + w <= available) {
+          used += w
+          count++
+        } else break
+      }
+      setVisibleNavCount(Math.max(3, count))
+    }
+    computeVisible()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(computeVisible) : null
+    if (ro) {
+      if (topbarRef.current) ro.observe(topbarRef.current)
+      if (brandClusterRef.current) ro.observe(brandClusterRef.current)
+      if (rightControlsRef.current) ro.observe(rightControlsRef.current)
+    }
+    window.addEventListener('resize', computeVisible)
+    return () => {
+      if (ro) ro.disconnect()
+      window.removeEventListener('resize', computeVisible)
+    }
+  }, [])
 
   const ssoAuthority = (ssoInfo?.ssoAuthority || '').replace(/\/$/, '')
 
@@ -349,21 +424,67 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const isWorkspaceRoute = WORKSPACE_ROUTES.some((r) => loc.pathname.startsWith(r))
   const isDetailRoute =
     /^\/etickets\/.+/.test(loc.pathname) || /^\/customers\/.+/.test(loc.pathname)
-  const activeCatalogMod = useMemo(() => {
-    if (!loc.pathname.startsWith('/catalog/')) return null
-    const id = loc.pathname.replace('/catalog/', '')
-    return CATALOG_REGISTRY.find((m) => m.id === id) || null
-  }, [loc.pathname])
+  // Xây dựng danh sách màn hình ĐỒNG NHẤT cho từng nhóm trong 9 nhóm nghiệp vụ (KHÔNG chia chính/phụ giả tạo)
+  const resolvedNavGroups = useMemo(() => {
+    const byCatalogGroup = new Map()
+    for (const g of masterGroups) byCatalogGroup.set(g.key, g.items)
+
+    const allCatalogFlat = CATALOG_REGISTRY.map((m) => ({
+      id: m.id,
+      group: m.group,
+      to: `/catalog/${m.id}`,
+      label: formatFriendlyCatalogTitle(m.title),
+      sub: m.code,
+    }))
+
+    return NAV_GROUPS.map((g) => {
+      let items = [...(g.baseItems || [])]
+      if (g.isReportsGroup) {
+        items = items.concat(
+          REPORTS_CATALOG.map((r) => ({
+            to: `/reports?id=${r.id}`,
+            label: r.title,
+            sub: r.code,
+          }))
+        )
+      } else if (g.isRbacGroup) {
+        items = items.concat(allCatalogFlat.filter((m) => RBAC_IDS.has(m.id)))
+      } else if (g.isSystemGroup) {
+        const sysCore = allCatalogFlat.filter(
+          (m) =>
+            SYSTEM_INTEGRATION_GROUPS.has(m.group) ||
+            (m.group === '9. Hệ thống, Phân quyền & Inos' && !RBAC_IDS.has(m.id))
+        )
+        const extSync = allCatalogFlat.filter((m) => EXTERNAL_SYNC_GROUPS.has(m.group))
+        items = items.concat(sysCore)
+        return { ...g, items, externalSyncItems: extSync }
+      } else if (g.catalogGroups) {
+        for (const cg of g.catalogGroups) {
+          items = items.concat(byCatalogGroup.get(cg) || [])
+        }
+      }
+      return { ...g, items, externalSyncItems: [] }
+    })
+  }, [masterGroups])
+
+  const visibleNavGroups = useMemo(
+    () => resolvedNavGroups.slice(0, visibleNavCount),
+    [resolvedNavGroups, visibleNavCount]
+  )
+  const overflowNavGroups = useMemo(
+    () => resolvedNavGroups.slice(visibleNavCount),
+    [resolvedNavGroups, visibleNavCount]
+  )
 
   const isGroupActive = (group) => {
     const p = loc.pathname || '/'
-    if (group.catalogGroup && activeCatalogMod?.group === group.catalogGroup) return true
-    return group.matchPaths.some((mp) => (mp === '/' ? p === '/' || p === '' : p.startsWith(mp)))
+    if (group.matchPaths?.some((mp) => (mp === '/' ? p === '/' || p === '' : p.startsWith(mp)))) return true
+    if (group.items?.some((it) => it.to === p || (it.to.includes('?id=') && loc.search.includes(it.to.split('?')[1])))) return true
+    if (group.externalSyncItems?.some((it) => it.to === p)) return true
+    return false
   }
 
-  const isMoreRouteActive = Boolean(
-    activeCatalogMod && !NAV_GROUPS.some((g) => g.catalogGroup === activeCatalogMod.group)
-  )
+  const isMoreRouteActive = overflowNavGroups.some((g) => isGroupActive(g))
 
   const toggleMobileGroup = (key) =>
     setMobileOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -392,21 +513,10 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const displayName = user?.userName || user?.name || user?.email || 'Chuyên viên'
   const initials = getInitials(displayName)
 
-  const overflowGroups = useMemo(
-    () =>
-      masterGroups
-        .filter((g) => !SHOWN_CATALOG_GROUPS.has(g.key))
-        .map((g) => ({
-          ...g,
-          displayTitle: OVERFLOW_GROUP_LABELS[g.key] || g.title,
-        })),
-    [masterGroups]
-  )
-
   const cq = catQuery.trim().toLowerCase()
   const filteredOverflowGroups = useMemo(() => {
-    if (!cq) return overflowGroups
-    return overflowGroups
+    if (!cq) return overflowNavGroups
+    return overflowNavGroups
       .map((g) => ({
         ...g,
         items: g.items.filter(
@@ -416,7 +526,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         ),
       }))
       .filter((g) => g.items.length > 0)
-  }, [overflowGroups, cq])
+  }, [overflowNavGroups, cq])
 
   const selectedOverflow = useMemo(() => {
     if (filteredOverflowGroups.length === 0) return null
@@ -430,56 +540,49 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     <div className="sky-shell">
       <VinaRowDetailHost />
 
-      {/* ── ROW 1: 52px Pure-White Horizontal Topbar (SkyCS Hover-Menu UX + Left App Switcher) ── */}
-      <header className="sky-topbar">
+      {/* ── ROW 1: 56px Frosted Fluid Horizontal Topbar (Priority+ 9 Business Groups + Left App Switcher) ── */}
+      <header className="sky-topbar" ref={topbarRef}>
         <div className="sky-topbar-left">
-          <button
-            type="button"
-            className="sky-hamburger-btn"
-            aria-label={t('nav.open', 'Mở menu điều hướng')}
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen((v) => !v)}
-          >
-            <Menu size={18} strokeWidth={2} />
-          </button>
+          <div className="sky-brand-cluster" ref={brandClusterRef}>
+            <button
+              type="button"
+              className="sky-hamburger-btn"
+              aria-label={t('nav.open', 'Mở menu điều hướng')}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((v) => !v)}
+            >
+              <Menu size={18} strokeWidth={2} />
+            </button>
 
-          <VinaAppSwitcherButton />
+            <VinaAppSwitcherButton />
 
-          <Link to="/" className="sky-brand" title="Về Tổng quan VinaCore CSKH">
-            <span className="sky-brand-mark" aria-hidden="true">
-              <Headphones size={16} strokeWidth={2.1} />
-            </span>
-            <span className="sky-brand-name">
-              VinaCore<span>CSKH</span>
-            </span>
-          </Link>
+            <Link to="/" className="sky-brand" title="Về Tổng quan VinaCore CSKH">
+              <span className="sky-brand-mark" aria-hidden="true">
+                <Headphones size={16} strokeWidth={2.1} />
+              </span>
+              <span className="sky-brand-name">
+                VinaCore<span>CSKH</span>
+              </span>
+            </Link>
+          </div>
 
           <nav className="sky-nav" ref={navRef} aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}>
-            {NAV_GROUPS.map((group) => {
+            {visibleNavGroups.map((group, gIdx) => {
               const isOpen = openNavKey === group.key
               const isActive = isGroupActive(group)
-              const matchedCatGroup = group.catalogGroup
-                ? masterGroups.find((g) => g.key === group.catalogGroup)
-                : null
               const gf = isOpen ? groupFilter.trim().toLowerCase() : ''
-              const allCatalogItems = matchedCatGroup ? matchedCatGroup.items : []
-              const subCatalogItems = gf
-                ? allCatalogItems.filter(
+              const basePool = group.isSystemGroup && showExternalSync
+                ? [...group.items, ...(group.externalSyncItems || [])]
+                : group.items
+              const visibleItems = gf
+                ? basePool.filter(
                     (it) =>
                       it.label.toLowerCase().includes(gf) ||
                       (it.sub || '').toLowerCase().includes(gf)
                   )
-                : allCatalogItems
-              const totalCatalogCount = allCatalogItems.length
-              const allReportItems = group.isReportsGroup ? REPORTS_CATALOG : []
-              const subReportItems = gf
-                ? allReportItems.filter(
-                    (r) =>
-                      r.title.toLowerCase().includes(gf) ||
-                      (r.code || '').toLowerCase().includes(gf)
-                  )
-                : allReportItems
-              const hasRightCol = totalCatalogCount > 0 || allReportItems.length > 0
+                : basePool
+              const alignRight = gIdx >= Math.max(4, visibleNavGroups.length - 3)
+              const isWideGrid = basePool.length >= 8
 
               return (
                 <div
@@ -501,182 +604,149 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
                   {isOpen && (
                     <div
-                      className={`sky-nav-dropdown${hasRightCol ? ' has-two-col' : ''}${group.key === 'reports' || group.key === 'kb' ? ' align-right' : ''}`}
+                      className={`sky-nav-dropdown sky-dd-unified${isWideGrid ? ' is-wide' : ''}${alignRight ? ' align-right' : ''}`}
                       role="menu"
                       aria-label={`Nhóm màn hình ${group.label}`}
                     >
-                      <div className="sky-dd-col sky-dd-primary">
-                        <div className="sky-dd-title">Nghiệp vụ chính · {group.label}</div>
-                        <div className="sky-dd-list">
-                          {group.coreItems.map((item) => {
-                            const ItemIcon = item.icon
-                            const itemActive = item.end
-                              ? loc.pathname === item.to || (item.to === '/' && loc.pathname === '')
-                              : loc.pathname === item.to || loc.pathname.startsWith(item.to + '/')
-                            return (
-                              <Link
-                                key={item.to}
-                                to={item.to}
-                                role="menuitem"
-                                className={`sky-dd-card${itemActive ? ' active' : ''}`}
-                                onClick={closeAllNavMenus}
-                              >
-                                <span className="sky-dd-icon" aria-hidden="true">
-                                  <ItemIcon size={16} strokeWidth={2} />
-                                </span>
-                                <span className="sky-dd-text">
-                                  <span className="sky-dd-label">{item.label}</span>
-                                  {item.desc && <span className="sky-dd-desc">{item.desc}</span>}
-                                </span>
-                              </Link>
-                            )
-                          })}
-                        </div>
+                      <div className="sky-dd-top-bar">
+                        <span className="sky-dd-title">
+                          {group.label} ({visibleItems.length} màn hình)
+                        </span>
+                        {group.isSystemGroup && (group.externalSyncItems?.length || 0) > 0 && (
+                          <label className="sky-dd-ext-toggle">
+                            <input
+                              type="checkbox"
+                              checked={showExternalSync}
+                              onChange={(e) => setShowExternalSync(e.target.checked)}
+                            />
+                            <span>Hiện bảng đồng bộ ERP/RO/Hóa đơn ({group.externalSyncItems.length})</span>
+                          </label>
+                        )}
                       </div>
 
-                      {hasRightCol && (
-                        <div className="sky-dd-col sky-dd-secondary">
-                          <div className="sky-dd-head-row">
-                            <div className="sky-dd-title">
-                              {group.isReportsGroup
-                                ? `Tất cả báo cáo (${allReportItems.length})`
-                                : `Tất cả màn hình trong nhóm (${totalCatalogCount})`}
-                            </div>
-                          </div>
-                          {(totalCatalogCount > 8 || allReportItems.length > 8) && (
-                            <div className="sky-dd-search">
-                              <input
-                                type="text"
-                                value={groupFilter}
-                                onChange={(e) => setGroupFilter(e.target.value)}
-                                placeholder={`Lọc nhanh trong ${group.label.toLowerCase()}...`}
-                                aria-label={`Lọc nhanh màn hình nhóm ${group.label}`}
-                              />
-                            </div>
-                          )}
-                          <div className="sky-dd-sublist">
-                            {group.isReportsGroup
-                              ? subReportItems.map((r) => (
-                                  <Link
-                                    key={r.id}
-                                    to={`/reports?id=${r.id}`}
-                                    role="menuitem"
-                                    className={`sky-dd-subitem${loc.search.includes(`id=${r.id}`) ? ' active' : ''}`}
-                                    onClick={closeAllNavMenus}
-                                  >
-                                    <BarChart3 size={13} strokeWidth={1.9} />
-                                    <span>{r.title}</span>
-                                  </Link>
-                                ))
-                              : subCatalogItems.map((it) => (
-                                  <Link
-                                    key={it.to}
-                                    to={it.to}
-                                    role="menuitem"
-                                    className={`sky-dd-subitem${loc.pathname === it.to ? ' active' : ''}`}
-                                    onClick={closeAllNavMenus}
-                                  >
-                                    <Layers size={13} strokeWidth={1.9} />
-                                    <span>{it.label}</span>
-                                  </Link>
-                                ))}
-                            {((group.isReportsGroup && subReportItems.length === 0) ||
-                              (!group.isReportsGroup && subCatalogItems.length === 0)) && (
-                              <div className="muted center" style={{ padding: 12 }}>
-                                Không có màn hình khớp từ khóa.
-                              </div>
-                            )}
-                          </div>
+                      {basePool.length > 8 && (
+                        <div className="sky-dd-search">
+                          <input
+                            type="text"
+                            value={groupFilter}
+                            onChange={(e) => setGroupFilter(e.target.value)}
+                            placeholder={`Tìm nhanh màn hình trong nhóm ${group.label.toLowerCase()}...`}
+                            aria-label={`Lọc nhanh màn hình nhóm ${group.label}`}
+                          />
                         </div>
                       )}
+
+                      <div className={`sky-dd-unified-grid${isWideGrid ? ' cols-2' : ''}`}>
+                        {visibleItems.map((it) => {
+                          const itemActive = it.end
+                            ? loc.pathname === it.to || (it.to === '/' && loc.pathname === '')
+                            : it.to.includes('?id=')
+                              ? loc.search.includes(it.to.split('?')[1])
+                              : loc.pathname === it.to
+                          return (
+                            <Link
+                              key={it.to}
+                              to={it.to}
+                              role="menuitem"
+                              className={`sky-dd-flat-item${itemActive ? ' active' : ''}`}
+                              onClick={closeAllNavMenus}
+                            >
+                              <span className="sky-dd-flat-dot" aria-hidden="true" />
+                              <span className="sky-dd-flat-label">{it.label}</span>
+                            </Link>
+                          )
+                        })}
+                        {visibleItems.length === 0 && (
+                          <div className="muted center" style={{ gridColumn: '1 / -1', padding: 14 }}>
+                            Không có màn hình khớp từ khóa.
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
               )
             })}
 
-            <div
-              className={`sky-nav-group sky-nav-more-wrap${openNavKey === 'more' ? ' is-open' : ''}`}
-              onMouseEnter={() => handleGroupEnter('more')}
-              onMouseLeave={() => handleGroupLeave('more')}
-            >
-              <button
-                type="button"
-                className={`sky-nav-more-btn${isMoreRouteActive || openNavKey === 'more' ? ' active' : ''}`}
-                aria-label="Các nhóm màn hình mở rộng khác"
-                aria-haspopup="menu"
-                aria-expanded={openNavKey === 'more'}
-                title={`Các nhóm màn hình chưa hiển thị trên thanh chính (${overflowGroups.length} nhóm)`}
-                onClick={() => handleGroupClick('more')}
+            {overflowNavGroups.length > 0 && (
+              <div
+                className={`sky-nav-group sky-nav-more-wrap${openNavKey === 'more' ? ' is-open' : ''}`}
+                onMouseEnter={() => handleGroupEnter('more')}
+                onMouseLeave={() => handleGroupLeave('more')}
               >
-                <MoreHorizontal size={18} strokeWidth={2} />
-              </button>
+                <button
+                  type="button"
+                  className={`sky-nav-more-btn${isMoreRouteActive || openNavKey === 'more' ? ' active' : ''}`}
+                  aria-label="Các nhóm màn hình chưa hiển thị trên thanh ngang"
+                  aria-haspopup="menu"
+                  aria-expanded={openNavKey === 'more'}
+                  title={`Xem thêm ${overflowNavGroups.length} nhóm màn hình`}
+                  onClick={() => handleGroupClick('more')}
+                >
+                  <MoreHorizontal size={18} strokeWidth={2} />
+                </button>
 
-              {openNavKey === 'more' && (
-                <div className="sky-nav-dropdown sky-nav-dropdown-overflow" role="dialog" aria-label="Nhóm màn hình mở rộng">
-                  <div className="sky-dd-col sky-overflow-groups">
-                    <div className="sky-dd-title">Nhóm màn hình mở rộng ({overflowGroups.length})</div>
-                    <div className="sky-dd-search">
-                      <input
-                        type="text"
-                        value={catQuery}
-                        onChange={(e) => setCatQuery(e.target.value)}
-                        placeholder="Lọc nhanh các nhóm mở rộng..."
-                        aria-label="Lọc nhanh nhóm mở rộng"
-                      />
+                {openNavKey === 'more' && (
+                  <div className="sky-nav-dropdown sky-nav-dropdown-overflow" role="dialog" aria-label="Nhóm màn hình mở rộng">
+                    <div className="sky-dd-col sky-overflow-groups">
+                      <div className="sky-dd-title">Nhóm màn hình thêm ({overflowNavGroups.length})</div>
+                      <div className="sky-dd-search">
+                        <input
+                          type="text"
+                          value={catQuery}
+                          onChange={(e) => setCatQuery(e.target.value)}
+                          placeholder="Tìm nhanh..."
+                          aria-label="Lọc nhanh nhóm mở rộng"
+                        />
+                      </div>
+                      <div className="sky-overflow-group-list">
+                        {filteredOverflowGroups.map((g) => {
+                          const isSel = selectedOverflow?.key === g.key
+                          return (
+                            <button
+                              key={g.key}
+                              type="button"
+                              className={`sky-overflow-group-btn${isSel ? ' active' : ''}`}
+                              onMouseEnter={() => setActiveOverflowGroup(g.key)}
+                              onClick={() => setActiveOverflowGroup(g.key)}
+                            >
+                              <span className="sky-overflow-group-name">{g.label}</span>
+                              <span className="sky-overflow-group-count">{g.items.length}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
-                    <div className="sky-overflow-group-list">
-                      {filteredOverflowGroups.map((g) => {
-                        const isSel = selectedOverflow?.key === g.key
-                        return (
-                          <button
-                            key={g.key}
-                            type="button"
-                            className={`sky-overflow-group-btn${isSel ? ' active' : ''}`}
-                            onMouseEnter={() => setActiveOverflowGroup(g.key)}
-                            onClick={() => setActiveOverflowGroup(g.key)}
+
+                    <div className="sky-dd-col sky-dd-secondary sky-overflow-screens">
+                      <div className="sky-dd-title">
+                        {selectedOverflow
+                          ? `${selectedOverflow.label} (${selectedOverflow.items.length} màn hình)`
+                          : 'Danh sách màn hình'}
+                      </div>
+                      <div className="sky-dd-sublist sky-overflow-sublist">
+                        {selectedOverflow?.items.map((it) => (
+                          <Link
+                            key={it.to}
+                            to={it.to}
+                            role="menuitem"
+                            className={`sky-dd-flat-item${loc.pathname === it.to ? ' active' : ''}`}
+                            onClick={closeAllNavMenus}
                           >
-                            <span className="sky-overflow-group-name">{g.displayTitle}</span>
-                            <span className="sky-overflow-group-count">{g.items.length}</span>
-                          </button>
-                        )
-                      })}
-                      {filteredOverflowGroups.length === 0 && (
-                        <div className="muted center" style={{ padding: 14 }}>
-                          Không tìm thấy nhóm phù hợp.
-                        </div>
-                      )}
+                            <span className="sky-dd-flat-dot" aria-hidden="true" />
+                            <span className="sky-dd-flat-label">{it.label}</span>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
                   </div>
-
-                  <div className="sky-dd-col sky-dd-secondary sky-overflow-screens">
-                    <div className="sky-dd-title">
-                      {selectedOverflow
-                        ? `${selectedOverflow.displayTitle} (${selectedOverflow.items.length} màn hình)`
-                        : 'Danh sách màn hình'}
-                    </div>
-                    <div className="sky-dd-sublist sky-overflow-sublist">
-                      {selectedOverflow?.items.map((it) => (
-                        <Link
-                          key={it.to}
-                          to={it.to}
-                          role="menuitem"
-                          className={`sky-dd-subitem${loc.pathname === it.to ? ' active' : ''}`}
-                          onClick={closeAllNavMenus}
-                        >
-                          <Layers size={13} strokeWidth={1.9} />
-                          <span>{it.label}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </nav>
         </div>
 
-        <div className="sky-topbar-right">
+        <div className="sky-topbar-right" ref={rightControlsRef}>
           <button
             type="button"
             className="vc-tb-btn vc-tb-icon"
@@ -956,7 +1026,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               </button>
             </div>
             <nav className="sky-mobile-drawer-nav">
-              {NAV_GROUPS.map((group) => {
+              {resolvedNavGroups.map((group) => {
                 const IconComp = group.icon
                 const isExpanded = Boolean(mobileOpenGroups[group.key])
                 const activeGroup = isGroupActive(group)
@@ -970,13 +1040,13 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                     >
                       <span className="sky-mobile-group-left">
                         <IconComp size={16} strokeWidth={1.9} />
-                        <span>{group.label}</span>
+                        <span>{group.label} ({group.items.length})</span>
                       </span>
                       {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                     </button>
                     {isExpanded && (
                       <div className="sky-mobile-group-items">
-                        {group.coreItems.map((item) => (
+                        {group.items.map((item) => (
                           <NavLink
                             key={item.to}
                             to={item.to}

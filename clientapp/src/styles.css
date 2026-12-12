@@ -205,9 +205,16 @@ body {
 .sky-topbar-left {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   min-width: 0;
+  flex: 1 1 auto;
   height: 100%;
+}
+.sky-brand-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 .sky-brand {
   display: inline-flex;
@@ -926,7 +933,7 @@ body {
   color: #00703c;
 }
 
-/* Main Content Area */
+/* Main Content Area — FULL-WIDTH 100% (không còn bó khung 1560px dư khoảng trống 2 bên) */
 .sky-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -934,10 +941,10 @@ body {
   flex-direction: column;
 }
 .content-body {
-  padding: 10px 20px 68px;
-  max-width: 1560px;
+  padding: 6px 18px 56px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 .content-body.is-workspace {
   padding: 6px 18px 18px;
@@ -945,6 +952,297 @@ body {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
+}
+
+/* Unified Flat Hover Dropdown Grid (ZERO fake Main vs Secondary split!) */
+.sky-dd-unified {
+  min-width: 280px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px;
+}
+.sky-dd-unified.is-wide {
+  width: min(640px, calc(100vw - 28px));
+}
+.sky-dd-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.sky-dd-ext-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  margin: 0;
+}
+.sky-dd-ext-toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #00703c;
+}
+.sky-dd-unified-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px 10px;
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.sky-dd-unified-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sky-dd-flat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+  transition: all .14s var(--ease-fluid);
+}
+.sky-dd-flat-item:hover {
+  background: #f0fdf7;
+  color: #00703c;
+}
+.sky-dd-flat-item.active {
+  background: #ecfdf5;
+  color: #00703c;
+  font-weight: 600;
+}
+.sky-dd-flat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex-shrink: 0;
+  transition: background .14s;
+}
+.sky-dd-flat-item:hover .sky-dd-flat-dot,
+.sky-dd-flat-item.active .sky-dd-flat-dot {
+  background: #00703c;
+}
+.sky-dd-flat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Catalog Full-Width KPI Strip & Real File Preview / Upload */
+.sky-catalog-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.sky-cat-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.sky-cat-kpi {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sky-cat-kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.sky-cat-kpi-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+.sky-cat-kpi-val.ok { color: #00703c; }
+.sky-catalog-card {
+  width: 100%;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+.sky-inline-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #00703c;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 240px;
+  transition: all .15s var(--ease-fluid);
+}
+.sky-inline-file-chip:hover {
+  background: #00703c;
+  color: #ffffff;
+}
+.sky-inline-file-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-file-preview-box {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f8faf9;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.sky-file-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+.sky-file-preview-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.sky-file-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #00703c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sky-file-preview-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-file-preview-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-file-preview-stage {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sky-file-img-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: zoom-in;
+  max-width: 100%;
+  display: block;
+}
+.sky-file-img {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  display: block;
+}
+.sky-file-pdf-frame {
+  width: 100%;
+  height: 440px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+}
+.sky-file-fallback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  color: #475569;
+  font-size: 13px;
+}
+.sky-upload-box {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sky-upload-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1.5px dashed #059669;
+  border-radius: 12px;
+  background: #f0fdf7;
+  color: #00703c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .16s var(--ease-fluid);
+}
+.sky-upload-trigger:hover {
+  background: #dcfce7;
+}
+
+/* eTicket Overdue SLA Visibility */
+.sky-status-stack {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sky-status-pill.overdue {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+.sky-row-overdue td {
+  background: #fff7f7;
+}
+.sky-row-overdue:hover td {
+  background: #fee2e2 !important;
+}
+.sky-deadline-overdue {
+  color: #dc2626 !important;
+  font-weight: 700 !important;
+}
+@media (max-width: 768px) {
+  .sky-cat-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ── SkyCS Fluid Split Workspace (Soft Floating Filter Surface + Curved Main Table Canvas) ─ */

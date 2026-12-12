@@ -366,6 +366,201 @@ public static partial class Seeder
         await SafeSeedStepAsync(db, nameof(SeedWave11Async), () => SeedWave11Async(db));
         await SafeSeedStepAsync(db, nameof(SeedWave12Async), () => SeedWave12Async(db));
         await SafeSeedStepAsync(db, nameof(SeedPhase1BWorkflowsAsync), () => SeedPhase1BWorkflowsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedStoredMediaFilesAsync), () => SeedStoredMediaFilesAsync(db));
+    }
+
+    private static async Task SeedStoredMediaFilesAsync(AppDbContext db)
+    {
+        var nowStr = DateTime.Now.ToString(SkyCsService.DangThoiGian);
+
+        static byte[] BuildPreviewSvg(string title, string subtitle, string badge, string line1, string line2)
+        {
+            var svg = $@"<svg xmlns=""http://www.w3.org/2000/svg"" width=""960"" height=""540"" viewBox=""0 0 960 540"">
+  <defs>
+    <linearGradient id=""bg"" x1=""0"" y1=""0"" x2=""1"" y2=""1"">
+      <stop offset=""0%"" stop-color=""#f0fdf7""/>
+      <stop offset=""100%"" stop-color=""#e2e8f0""/>
+    </linearGradient>
+  </defs>
+  <rect width=""960"" height=""540"" rx=""20"" fill=""url(#bg)""/>
+  <rect x=""36"" y=""36"" width=""888"" height=""468"" rx=""16"" fill=""#ffffff"" stroke=""#cbd5e1"" stroke-width=""2""/>
+  <rect x=""36"" y=""36"" width=""888"" height=""72"" rx=""16"" fill=""#00703c""/>
+  <text x=""68"" y=""80"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""24"" font-weight=""700"" fill=""#ffffff"">VinaCore CSKH 360° — {System.Security.SecurityElement.Escape(title)}</text>
+  <rect x=""740"" y=""54"" width=""156"" height=""34"" rx=""17"" fill=""#ecfdf5""/>
+  <text x=""818"" y=""77"" text-anchor=""middle"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""14"" font-weight=""700"" fill=""#00703c"">{System.Security.SecurityElement.Escape(badge)}</text>
+  <text x=""68"" y=""158"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""19"" font-weight=""700"" fill=""#0f172a"">{System.Security.SecurityElement.Escape(subtitle)}</text>
+  <rect x=""68"" y=""186"" width=""824"" height=""110"" rx=""12"" fill=""#f8fafc"" stroke=""#e2e8f0""/>
+  <text x=""92"" y=""228"" font-family=""Consolas, monospace"" font-size=""16"" fill=""#334155"">{System.Security.SecurityElement.Escape(line1)}</text>
+  <text x=""92"" y=""264"" font-family=""Consolas, monospace"" font-size=""16"" fill=""#00703c"">{System.Security.SecurityElement.Escape(line2)}</text>
+  <rect x=""68"" y=""324"" width=""396"" height=""142"" rx=""12"" fill=""#ecfdf5"" stroke=""#a7f3d0""/>
+  <text x=""92"" y=""362"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""15"" font-weight=""700"" fill=""#065f46"">Xác thực toàn vẹn tệp đính kèm</text>
+  <text x=""92"" y=""396"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""14"" fill=""#047857"">• Lưu trữ nhị phân thật trong DB VinaCore</text>
+  <text x=""92"" y=""424"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""14"" fill=""#047857"">• Hỗ trợ xem trực tiếp, phóng to &amp; tải xuống</text>
+  <rect x=""496"" y=""324"" width=""396"" height=""142"" rx=""12"" fill=""#f8fafc"" stroke=""#e2e8f0""/>
+  <text x=""520"" y=""362"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""15"" font-weight=""700"" fill=""#0f172a"">Trạng thái xử lý CSKH</text>
+  <text x=""520"" y=""396"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""14"" fill=""#475569"">Tổ chức: VinaCore CSKH Enterprise</text>
+  <text x=""520"" y=""424"" font-family=""Segoe UI, Arial, sans-serif"" font-size=""14"" fill=""#475569"">Kênh: Đa kênh eTicket / Khảo sát CSAT</text>
+</svg>";
+            return System.Text.Encoding.UTF8.GetBytes(svg);
+        }
+
+        static byte[] BuildSamplePdf(string heading, string[] bodyLines)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("%PDF-1.4");
+            var objs = new List<string>();
+            objs.Add("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj");
+            objs.Add("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj");
+            objs.Add("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj");
+            objs.Add("4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj");
+            static string Esc(string s) => s.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+            var stream = new System.Text.StringBuilder();
+            stream.AppendLine("BT");
+            stream.AppendLine("/F1 18 Tf 50 780 Td (" + Esc(heading) + ") Tj");
+            stream.AppendLine("/F1 11 Tf 0 -32 Td");
+            foreach (var l in bodyLines)
+            {
+                stream.AppendLine("(" + Esc(l) + ") Tj 0 -20 Td");
+            }
+            stream.AppendLine("ET");
+            var streamStr = stream.ToString();
+            objs.Add($"5 0 obj << /Length {System.Text.Encoding.ASCII.GetByteCount(streamStr)} >> stream\n{streamStr}endstream endobj");
+
+            var offsets = new List<int>();
+            foreach (var o in objs)
+            {
+                offsets.Add(System.Text.Encoding.ASCII.GetByteCount(sb.ToString()));
+                sb.AppendLine(o);
+            }
+            var xrefPos = System.Text.Encoding.ASCII.GetByteCount(sb.ToString());
+            sb.AppendLine($"xref\n0 {objs.Count + 1}\n0000000000 65535 f ");
+            foreach (var off in offsets) sb.AppendLine($"{off:D10} 00000 n ");
+            sb.AppendLine($"trailer << /Size {objs.Count + 1} /Root 1 0 R >>\nstartxref\n{xrefPos}\n%%EOF");
+            return System.Text.Encoding.ASCII.GetBytes(sb.ToString());
+        }
+
+        async Task<StoredMediaFile> EnsureMediaAsync(string legacyPath, string fileName, string contentType, byte[] bytes)
+        {
+            var existing = await db.StoredMediaFiles.FirstOrDefaultAsync(x => x.LegacyPath == legacyPath || x.FileName == fileName);
+            if (existing != null) return existing;
+            var md5 = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(bytes)).ToLowerInvariant();
+            var m = new StoredMediaFile
+            {
+                FileKey = Guid.NewGuid().ToString("N"),
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = bytes.LongLength,
+                Md5Hash = md5,
+                LegacyPath = legacyPath,
+                ContentBytes = bytes,
+                UploadedBy = "system",
+                UploadedAtUtc = DateTime.UtcNow
+            };
+            db.StoredMediaFiles.Add(m);
+            await db.SaveChangesAsync();
+            return m;
+        }
+
+        var imgErr = await EnsureMediaAsync(
+            "/uploads/eticket/anh-loi-pdf-0004521.png",
+            "anh-loi-pdf-0004521.png",
+            "image/svg+xml",
+            BuildPreviewSvg(
+                "Ảnh chụp hiện trường eTicket #ET20260001",
+                "Tệp đính kèm: anh-loi-pdf-0004521.png · Mã phiếu ET20260001",
+                "ATTICKET",
+                "Mo ta: Khach hang phan anh loi hien thi font chu khi xuat file PDF hoa don #0004521",
+                "Ket qua: Da luu tep nhi phan that & dinh kem thanh cong vao ho so xu ly CSKH"));
+
+        var pdfGuide = await EnsureMediaAsync(
+            "/uploads/survey/huong-dan-khao-sat.pdf",
+            "huong-dan-khao-sat.pdf",
+            "application/pdf",
+            BuildSamplePdf(
+                "VinaCore CSKH 360 - Huong dan Khao sat Chat luong Dich vu",
+                [
+                    "Ma phieu khao sat: SV_TK_001",
+                    "Muc tieu: Danh gia muc do hai long CSAT & chi so NPS sau khi dong eTicket.",
+                    "Quy trinh 3 buoc:",
+                    "  1. Tu dong gui link khao sat qua Zalo ZNS / Email sau 5 phut dong phieu.",
+                    "  2. Ghi nhan diem CSAT (1-5 sao) va phan hoi chi tiet tu khach hang.",
+                    "  3. Tu dong tao phieu Recovery Ticket neu khach danh gia <= 2 sao.",
+                    "Tai lieu chinh thuc duoc luu tru truc tiep trong he thong VinaCore CSKH."
+                ]));
+
+        var imgSurvey = await EnsureMediaAsync(
+            "/uploads/survey/bien-ban-nghiem-thu-cskh.svg",
+            "bien-ban-nghiem-thu-cskh.svg",
+            "image/svg+xml",
+            BuildPreviewSvg(
+                "Biên bản Khảo sát Hài lòng Khách hàng (CSAT 5/5)",
+                "Tệp đính kèm: bien-ban-nghiem-thu-cskh.svg · Chiến dịch CSAT Q4/2026",
+                "SURVEY",
+                "Khach hang: Cong ty CP Cong nghe Tam Viet · Diem CSAT: 5/5 · NPS: 10/10",
+                "Ghi chu: Tong dai vien Nguyen Thu Ha ho tro nhanh chong, dung han SLA"));
+
+        // Cập nhật đường dẫn cũ sang endpoint thật /api/v1/files/{id} và bổ sung mẫu đa dạng
+        var legacyBiz = await db.BizAttachFiles.Where(x => x.FilePath.StartsWith("/uploads/")).ToListAsync();
+        foreach (var b in legacyBiz)
+        {
+            if (b.FileName.Contains("anh-loi-pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                b.FilePath = $"/api/v1/files/{imgErr.Id}";
+                b.FileMD5Hash = imgErr.Md5Hash;
+            }
+            else if (b.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                b.FilePath = $"/api/v1/files/{pdfGuide.Id}";
+                b.FileMD5Hash = pdfGuide.Md5Hash;
+            }
+        }
+        if (await db.BizAttachFiles.CountAsync() < 3)
+        {
+            if (!await db.BizAttachFiles.AnyAsync(x => x.FileName == pdfGuide.FileName))
+            {
+                db.BizAttachFiles.Add(new BizAttachFile
+                {
+                    FileName = pdfGuide.FileName,
+                    FileMD5Hash = pdfGuide.Md5Hash,
+                    FilePath = $"/api/v1/files/{pdfGuide.Id}",
+                    UploadDTime = nowStr,
+                    BizAttachType = "SURVEY",
+                    BizAttachCode = "SV_TK_001",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+            }
+            if (!await db.BizAttachFiles.AnyAsync(x => x.FileName == imgSurvey.FileName))
+            {
+                db.BizAttachFiles.Add(new BizAttachFile
+                {
+                    FileName = imgSurvey.FileName,
+                    FileMD5Hash = imgSurvey.Md5Hash,
+                    FilePath = $"/api/v1/files/{imgSurvey.Id}",
+                    UploadDTime = nowStr,
+                    BizAttachType = "SURVEY",
+                    BizAttachCode = "SV_TK_002",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+            }
+        }
+
+        var legacySurveyAtt = await db.CpnSurveyTicketETAttachFiles.Where(x => x.FilePath.StartsWith("/uploads/")).ToListAsync();
+        foreach (var sa in legacySurveyAtt)
+        {
+            sa.FilePath = $"/api/v1/files/{pdfGuide.Id}";
+            sa.FileMD5Hash = pdfGuide.Md5Hash;
+            sa.FileSize = pdfGuide.SizeBytes;
+        }
+        var legacyFileSv = await db.FileSvFiles.Where(x => x.FileUrl != null && x.FileUrl.StartsWith("/files/")).ToListAsync();
+        foreach (var fs in legacyFileSv)
+        {
+            fs.FileUrl = $"/api/v1/files/{imgErr.Id}";
+            fs.FileMD5Hash = imgErr.Md5Hash;
+            fs.FileSize = imgErr.SizeBytes;
+        }
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedPhase1BWorkflowsAsync(AppDbContext db)
@@ -3614,6 +3809,7 @@ public static partial class Seeder
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstTicketResolutionCodes\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ResolutionCode\" varchar(60) NOT NULL DEFAULT '', \"ResolutionName\" text NOT NULL DEFAULT '', \"RootCauseCategory\" text NOT NULL DEFAULT 'USER_GUIDE', \"RequireAttachment\" boolean NOT NULL DEFAULT false, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
             "CREATE TABLE IF NOT EXISTS minicskh.\"MstSlaHolidays\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"HolidayDate\" varchar(20) NOT NULL DEFAULT '', \"HolidayName\" text NOT NULL DEFAULT '', \"IsRecurringYearly\" boolean NOT NULL DEFAULT false, \"FlagActive\" varchar(5) NOT NULL DEFAULT '1')",
             "CREATE TABLE IF NOT EXISTS minicskh.\"CpnSurveyTokens\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"Token\" varchar(64) NOT NULL DEFAULT '', \"TicketID\" varchar(60) NOT NULL DEFAULT '', \"CustomerCodeSys\" text, \"CustomerName\" text, \"CustomerPhone\" text, \"CustomerEmail\" text, \"AgentCode\" text, \"AgentName\" text, \"CsatScore\" integer NOT NULL DEFAULT 0, \"NpsScore\" integer NOT NULL DEFAULT -1, \"Comment\" text, \"RecoveryTicketID\" text, \"Status\" text NOT NULL DEFAULT 'PENDING', \"CreatedAtUtc\" text NOT NULL DEFAULT '', \"RespondedAtUtc\" text)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"StoredMediaFiles\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"FileKey\" varchar(160) NOT NULL DEFAULT '', \"FileName\" varchar(260) NOT NULL DEFAULT '', \"ContentType\" varchar(120) NOT NULL DEFAULT 'application/octet-stream', \"SizeBytes\" bigint NOT NULL DEFAULT 0, \"Md5Hash\" varchar(64) NOT NULL DEFAULT '', \"LegacyPath\" varchar(500), \"ContentBytes\" bytea NOT NULL DEFAULT '\\x'::bytea, \"UploadedBy\" varchar(120) NOT NULL DEFAULT 'system', \"UploadedAtUtc\" timestamp with time zone NOT NULL DEFAULT now())",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");

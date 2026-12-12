@@ -141,6 +141,7 @@ public class AppDbContext : DbContext
     public DbSet<CpnSurveyTicketETAttachFile> CpnSurveyTicketETAttachFiles => Set<CpnSurveyTicketETAttachFile>();
     public DbSet<BizAttachFile> BizAttachFiles => Set<BizAttachFile>();
     public DbSet<FileSvFile> FileSvFiles => Set<FileSvFile>();
+    public DbSet<StoredMediaFile> StoredMediaFiles => Set<StoredMediaFile>();
     public DbSet<MapUserInNotifyType> MapUserInNotifyTypes => Set<MapUserInNotifyType>();
     public DbSet<MapBizColCustomerCol> MapBizColCustomerCols => Set<MapBizColCustomerCol>();
     public DbSet<MapNetworkSysOutSide> MapNetworkSysOutSides => Set<MapNetworkSysOutSide>();
@@ -1311,6 +1312,17 @@ public class AppDbContext : DbContext
             e.Property(x => x.FileFullName).HasMaxLength(250);
             e.Property(x => x.FileType).HasMaxLength(80);
             e.HasIndex(x => new { x.OrgId, x.FileId });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<StoredMediaFile>(e =>
+        {
+            e.Property(x => x.FileKey).HasMaxLength(160);
+            e.Property(x => x.FileName).HasMaxLength(260);
+            e.Property(x => x.ContentType).HasMaxLength(120);
+            e.Property(x => x.Md5Hash).HasMaxLength(64);
+            e.Property(x => x.LegacyPath).HasMaxLength(500);
+            e.HasIndex(x => new { x.OrgId, x.FileKey });
+            e.HasIndex(x => new { x.OrgId, x.LegacyPath });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<MapUserInNotifyType>(e =>

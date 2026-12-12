@@ -47,22 +47,54 @@ const ET_DEFAULT_COLS = {
   ticketPriority: true,
   ticketStatus: true,
   ticketDeadline: true,
-  departmentCode: false,
+  departmentCode: true,
 }
 
-function SkyTicketStatusPill({ status }) {
+const ET_STATUS_OPTIONS_VI = [
+  { value: 'OVERDUE', label: 'Quá hạn SLA' },
+  { value: 'NEW', label: 'Mới tạo' },
+  { value: 'OPEN', label: 'Tiếp nhận' },
+  { value: 'ASSIGNED', label: 'Đã phân công' },
+  { value: 'PROCESSING', label: 'Đang xử lý' },
+  { value: 'ONHOLD', label: 'Chờ xử lý' },
+  { value: 'ONHOLD_CUSTOMER', label: 'Chờ khách hàng' },
+  { value: 'PENDING', label: 'Đang chờ' },
+  { value: 'ESCALATED', label: 'Leo thang' },
+  { value: 'REOPENED', label: 'Mở lại' },
+  { value: 'SOLVED', label: 'Đã giải quyết' },
+  { value: 'CLOSED', label: 'Đã đóng' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
+]
+
+const ET_PRIORITY_OPTIONS_VI = [
+  { value: 'LOW', label: 'Thấp' },
+  { value: 'NORMAL', label: 'Bình thường' },
+  { value: 'HIGH', label: 'Cao' },
+  { value: 'URGENT', label: 'Khẩn cấp' },
+]
+
+function isRowOverdue(row) {
+  return Boolean(row?.flagOutOfDate) || String(row?.slaWarningLevel || '').toUpperCase() === 'BREACH_100'
+}
+
+function SkyTicketStatusPill({ status, overdue = false }) {
   const s = String(status || '').toUpperCase()
   let cls = 'open'
   let label = 'Tiếp nhận'
   if (s === 'NEW') { cls = 'open'; label = 'Mới tạo' }
-  else if (s === 'OPEN' || s === 'ASSIGNED') { cls = 'open'; label = 'Tiếp nhận' }
+  else if (s === 'OPEN' || s === 'ASSIGNED') { cls = 'open'; label = s === 'ASSIGNED' ? 'Đã phân công' : 'Tiếp nhận' }
   else if (s === 'PROCESSING') { cls = 'processing'; label = 'Đang xử lý' }
   else if (s.startsWith('ONHOLD') || s === 'PENDING') { cls = 'onhold'; label = 'Chờ xử lý' }
   else if (s === 'ESCALATED' || s === 'REOPENED') { cls = 'escalated'; label = s === 'ESCALATED' ? 'Leo thang' : 'Mở lại' }
   else if (s === 'SOLVED') { cls = 'solved'; label = 'Đã giải quyết' }
   else if (s === 'CLOSED' || s.startsWith('CANCEL')) { cls = 'closed'; label = s === 'CLOSED' ? 'Đã đóng' : 'Đã hủy' }
   else if (status) { label = String(status) }
-  return <span className={`sky-status-pill ${cls}`}>{label}</span>
+  return (
+    <span className="sky-status-stack">
+      <span className={`sky-status-pill ${cls}`}>{label}</span>
+      {overdue && <span className="sky-status-pill overdue">Quá hạn SLA</span>}
+    </span>
+  )
 }
 
 function isUnprocessedStatus(status) {
@@ -337,7 +369,12 @@ function EticketV20Panel({
       }}
       onSearch={() => {
         setPage(1)
-        setApplied({ ...draft })
+        if (draft.TicketStatus === 'OVERDUE') {
+          setStatusTab('SLA')
+          setApplied({ ...draft, TicketStatus: '' })
+        } else {
+          setApplied({ ...draft })
+        }
       }}
       onReset={() => {
         const empty = {
@@ -390,10 +427,10 @@ function EticketV20Panel({
               value={draft.TicketStatus}
               onChange={(e) => setDraft({ ...draft, TicketStatus: e.target.value })}
             >
-              <option value="">Chọn</option>
-              {ET_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              <option value="">Tất cả trạng thái</option>
+              {ET_STATUS_OPTIONS_VI.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
                 </option>
               ))}
             </select>
@@ -402,14 +439,14 @@ function EticketV20Panel({
             <input
               value={draft.TicketName}
               onChange={(e) => setDraft({ ...draft, TicketName: e.target.value })}
-              placeholder="Nhập"
+              placeholder="Nhập tên phiếu"
             />
           </SkyField>
           <SkyField label="Mã Ticket">
             <input
               value={draft.TicketID}
               onChange={(e) => setDraft({ ...draft, TicketID: e.target.value })}
-              placeholder="Nhập"
+              placeholder="Nhập mã phiếu"
             />
           </SkyField>
           <SkyField label="Mức ưu tiên">
@@ -417,10 +454,10 @@ function EticketV20Panel({
               value={draft.TicketPriority}
               onChange={(e) => setDraft({ ...draft, TicketPriority: e.target.value })}
             >
-              <option value="">Chọn</option>
-              {ET_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              <option value="">Tất cả mức ưu tiên</option>
+              {ET_PRIORITY_OPTIONS_VI.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
                 </option>
               ))}
             </select>
@@ -475,9 +512,11 @@ function EticketV20Panel({
           )}
           {pagedRows.map((r, idx) => {
             const stt = (page - 1) * pageSize + idx + 1
+            const overdue = isRowOverdue(r)
             return (
               <tr
                 key={r.ticketID}
+                className={overdue ? 'sky-row-overdue' : undefined}
                 {...clickableRowProps(
                   () => openTicketPage(r.ticketID),
                   `Mở không gian 3-Pane phiếu ${r.ticketID}`
@@ -531,11 +570,6 @@ function EticketV20Panel({
                 {visibleCols.ticketName !== false && (
                   <td className="sky-cell-truncate" title={r.ticketName || ''}>
                     <span>{r.ticketName}</span>
-                    {r.flagOutOfDate && (
-                      <span className="badge danger" style={{ marginLeft: 8 }}>
-                        Quá hạn
-                      </span>
-                    )}
                   </td>
                 )}
                 {visibleCols.customerName !== false && (
@@ -553,11 +587,13 @@ function EticketV20Panel({
                 )}
                 {visibleCols.ticketStatus !== false && (
                   <td>
-                    <SkyTicketStatusPill status={r.ticketStatus} />
+                    <SkyTicketStatusPill status={r.ticketStatus} overdue={overdue} />
                   </td>
                 )}
                 {visibleCols.ticketDeadline !== false && (
-                  <td className="mono">{r.ticketDeadline ? String(r.ticketDeadline).slice(0, 16) : '—'}</td>
+                  <td className={`mono${overdue ? ' sky-deadline-overdue' : ''}`}>
+                    {r.ticketDeadline ? String(r.ticketDeadline).slice(0, 16) : '—'}
+                  </td>
                 )}
                 {visibleCols.departmentCode !== false && <td>{r.departmentCode || '—'}</td>}
               </tr>
