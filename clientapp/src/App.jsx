@@ -45,8 +45,12 @@ import {
   VinaNotifBell,
   VinaPageExportProvider,
   VinaRowDetailHost,
+  VinaScreenAccessOverlay,
+  VinaScreenRbacButton,
+  canUserAccessScreen,
   useVinaI18n,
   useVinaPageExportContext,
+  useVinaScreenRbac,
 } from './vinacore-ui'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
@@ -200,6 +204,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const loc = useLocation()
   const nav = useNavigate()
   const { exportConfig } = useVinaPageExportContext()
+  const { perms: rbacPerms } = useVinaScreenRbac()
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [openNavKey, setOpenNavKey] = useState(null)
@@ -435,7 +440,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const isDetailRoute =
     /^\/etickets\/.+/.test(loc.pathname) || /^\/customers\/.+/.test(loc.pathname)
   // Xây dựng danh sách màn hình ĐỒNG NHẤT cho từng nhóm trong 9 nhóm nghiệp vụ (KHÔNG chia chính/phụ giả tạo)
-  const resolvedNavGroups = useMemo(() => {
+  const allResolvedNavGroups = useMemo(() => {
     const byCatalogGroup = new Map()
     for (const g of masterGroups) byCatalogGroup.set(g.key, g.items)
 
@@ -467,15 +472,28 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         )
         const extSync = allCatalogFlat.filter((m) => EXTERNAL_SYNC_GROUPS.has(m.group))
         items = items.concat(sysCore)
-        return { ...g, items, externalSyncItems: extSync }
+        return { ...g, id: g.key, items, externalSyncItems: extSync }
       } else if (g.catalogGroups) {
         for (const cg of g.catalogGroups) {
           items = items.concat(byCatalogGroup.get(cg) || [])
         }
       }
-      return { ...g, items, externalSyncItems: [] }
+      return { ...g, id: g.key, items, externalSyncItems: [] }
     })
   }, [masterGroups])
+
+  const resolvedNavGroups = useMemo(() => {
+    if (!rbacPerms || !rbacPerms.authenticated || rbacPerms.isAdmin || rbacPerms.allowAll) {
+      return allResolvedNavGroups
+    }
+    return allResolvedNavGroups
+      .map((g) => ({
+        ...g,
+        items: (g.items || []).filter((it) => canUserAccessScreen(rbacPerms, g, it)),
+        externalSyncItems: (g.externalSyncItems || []).filter((it) => canUserAccessScreen(rbacPerms, g, it)),
+      }))
+      .filter((g) => g.items.length > 0 || g.externalSyncItems.length > 0)
+  }, [allResolvedNavGroups, rbacPerms])
 
   const visibleNavGroups = useMemo(
     () => resolvedNavGroups.slice(0, visibleNavCount),
@@ -768,6 +786,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           </button>
 
           <VinaCrossAppIntegrationsButton brandName="MiniCSKH" />
+          <VinaScreenRbacButton perms={rbacPerms} brandName="MiniCSKH" allGroups={allResolvedNavGroups} />
           <VinaNotifBell />
           <VinaLanguageSwitcher />
 
@@ -859,6 +878,13 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           </div>
         </div>
       </header>
+
+      <VinaScreenAccessOverlay
+        perms={rbacPerms}
+        allGroups={allResolvedNavGroups}
+        activePath={loc.pathname}
+        onGoHome={() => nav('/')}
+      />
 
       {/* ── ROW 2: 48px Pure-White Page Title & Single Primary CTA Bar (ẩn trên màn hình chi tiết toàn trang có Breadcrumb riêng) ── */}
       {!isDetailRoute && (
