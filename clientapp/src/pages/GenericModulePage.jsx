@@ -66,7 +66,11 @@ function extractRowFileInfo(row) {
   } else if (viewUrl.startsWith('/uploads/') || viewUrl.startsWith('/files/')) {
     viewUrl = `/api/v1/files/by-path?path=${encodeURIComponent(viewUrl)}&name=${encodeURIComponent(displayName)}`
   }
-  const downloadUrl = viewUrl.includes('?') ? `${viewUrl}&download=1` : `${viewUrl}?download=1`
+  const isCloudflareR2 = viewUrl.includes('/edge/media/')
+  const dlQuery = `download=1&name=${encodeURIComponent(displayName)}`
+  const downloadUrl = viewUrl.startsWith('data:')
+    ? viewUrl
+    : (viewUrl.includes('?') ? `${viewUrl}&${dlQuery}` : `${viewUrl}?${dlQuery}`)
 
   const probe = `${displayName} ${rawPath} ${fileType}`.toLowerCase()
   let kind = 'file'
@@ -75,7 +79,7 @@ function extractRowFileInfo(row) {
   else if (/\.(mp3|wav|ogg|m4a)(\?|\s|$)/i.test(probe) || probe.includes('audio/')) kind = 'audio'
   else if (/\.(mp4|webm)(\?|\s|$)/i.test(probe) || probe.includes('video/')) kind = 'video'
 
-  return { rawPath, displayName, fileType, md5, viewUrl, downloadUrl, kind }
+  return { rawPath, displayName, fileType, md5, viewUrl, downloadUrl, kind, isCloudflareR2 }
 }
 
 function FilePreviewPanel({ fileInfo }) {
@@ -112,7 +116,14 @@ function FilePreviewPanel({ fileInfo }) {
             {fileInfo.kind === 'image' ? <ImageIcon size={16} /> : fileInfo.kind === 'pdf' ? <FileText size={16} /> : <Paperclip size={16} />}
           </span>
           <div style={{ minWidth: 0 }}>
-            <div className="sky-file-preview-name">{fileInfo.displayName}</div>
+            <div className="sky-file-preview-name" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span>{fileInfo.displayName}</span>
+              {fileInfo.isCloudflareR2 && (
+                <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
+                  Cloudflare R2 CDN
+                </span>
+              )}
+            </div>
             <div className="sky-file-preview-sub mono">
               {fileInfo.rawPath || fileInfo.viewUrl}
               {fileInfo.md5 ? ` · MD5: ${fileInfo.md5.slice(0, 12)}…` : ''}
@@ -614,7 +625,7 @@ function GenericEditModal({ mod, friendlyTitle, mode, initialRow, editKey, onClo
           <div className="sky-upload-box">
             <label className="sky-upload-trigger">
               <Upload size={16} />
-              <span>{uploading ? 'Đang tải tệp lên máy chủ...' : 'Chọn tệp từ máy tính để tải lên (Ảnh, PDF, Âm thanh · tối đa 15 MB)'}</span>
+              <span>{uploading ? 'Đang tải tệp lên Cloudflare R2 Free...' : 'Chọn tệp từ máy tính để lưu lên Cloudflare R2 Free (Ảnh, PDF, Office, Âm thanh · tối đa 15 MB)'}</span>
               <input type="file" onChange={handleFileUpload} disabled={uploading} style={{ display: 'none' }} />
             </label>
             {uploadedPreview && <FilePreviewPanel fileInfo={uploadedPreview} />}

@@ -26,6 +26,18 @@ public class StoredMediaFile
     [MaxLength(500)]
     public string? LegacyPath { get; set; }
 
+    /// <summary>Nhà cung cấp lưu trữ: "cloudflare-r2" (mặc định — 0 KB DB) hoặc "db" (dự phòng offline).</summary>
+    [MaxLength(32)]
+    public string StorageProvider { get; set; } = "db";
+
+    /// <summary>Đường dẫn CDN trực tiếp trên Cloudflare R2 (https://vinacore-edge-gateway.kientlt59.workers.dev/edge/media/...).</summary>
+    [MaxLength(600)]
+    public string? ExternalUrl { get; set; }
+
+    /// <summary>Khóa đối tượng (object key) trong bucket R2 vinacore-media để xóa dọn rác khi cần.</summary>
+    [MaxLength(260)]
+    public string? R2Key { get; set; }
+
     public byte[] ContentBytes { get; set; } = Array.Empty<byte>();
 
     [MaxLength(120)]

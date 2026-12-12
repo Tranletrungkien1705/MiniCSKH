@@ -133,9 +133,10 @@ function resolveAttachUrls(att) {
   const name = String(att?.fileName || '').trim()
   if (!raw) return { viewUrl: '', downloadUrl: '' }
   if (raw.startsWith('data:')) return { viewUrl: raw, downloadUrl: raw }
-  if (raw.startsWith('/api/v1/files/')) {
+  if (raw.startsWith('/api/v1/files/') || raw.includes('/edge/media/')) {
     const sep = raw.includes('?') ? '&' : '?'
-    return { viewUrl: raw, downloadUrl: `${raw}${sep}download=1` }
+    const namePart = name ? `&name=${encodeURIComponent(name)}` : ''
+    return { viewUrl: raw, downloadUrl: `${raw}${sep}download=1${namePart}` }
   }
   if (/^https?:\/\//i.test(raw)) return { viewUrl: raw, downloadUrl: raw }
   const q = new URLSearchParams()
@@ -889,7 +890,8 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
           fileType: ext,
           fileSize: data.sizeBytes || f.size,
         })
-        flash(true, `Đã tải tệp "${data.fileName || f.name}" lên máy chủ — nhấn Lưu tệp đính kèm.`)
+        const where = data.storage === 'cloudflare-r2' ? 'Cloudflare R2 CDN' : 'máy chủ'
+        flash(true, `Đã lưu tệp "${data.fileName || f.name}" lên ${where} — nhấn Lưu tệp đính kèm.`)
         return
       }
       flash(false, data.error || 'Không tải được tệp lên máy chủ.')
