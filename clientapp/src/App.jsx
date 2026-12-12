@@ -1,8 +1,8 @@
 /**
  * App.jsx — Khung ứng dụng VinaCore CSKH theo chuẩn thương mại SkyCS:
- * - Row 1 (52px, trắng thuần): Thương hiệu VinaCore CSKH + Thanh điều hướng ngang phẳng (gạch chân #00703c) + Menu mở rộng (Video, Danh mục 210 phân hệ) + Topbar controls gọn + 1 User Pill Dropdown duy nhất.
+ * - Row 1 (52px, trắng thuần): [⊞ Ứng dụng góc trái] + Thương hiệu VinaCore CSKH + Thanh menu ngang phân nhóm (hover mở danh sách màn hình trong nhóm, click nhóm KHÔNG chuyển màn đang mở) + Menu mở rộng 210 phân hệ + Topbar controls gọn + 1 User Pill Dropdown.
  * - Row 2 (48px, trắng thuần): Tiêu đề trang sạch + Xuất Excel/PDF + DUY NHẤT 1 nút chính #00703c (+ Thêm mới) + Menu [...].
- * - Mobile (390x844): Nút Hamburger mở Drawer trượt ngang mượt, 0 tràn ngang.
+ * - Mobile (390x844): Nút Hamburger mở Drawer accordion theo nhóm (click nhóm mở/đóng không nhảy trang), 0 tràn ngang.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
@@ -59,14 +59,72 @@ import ReportsHubPage from './pages/ReportsHubPage'
 import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
-const PRIMARY_NAV = [
-  { to: '/customers', label: 'Khách hàng', icon: Users },
-  { to: '/campaigns', label: 'Chiến dịch', icon: Megaphone },
-  { to: '/etickets', label: 'eTicket', icon: Ticket },
-  { to: '/calls', label: 'Tổng đài', icon: PhoneCall },
-  { to: '/kb', label: 'Kho tri thức', icon: BookOpen },
-  { to: '/reports', label: 'Báo cáo', icon: BarChart3 },
-  { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+const NAV_GROUPS = [
+  {
+    key: 'customers',
+    label: 'Khách hàng',
+    icon: Users,
+    matchPaths: ['/customers'],
+    catalogGroup: '3. Khách hàng & Liên hệ',
+    coreItems: [
+      { to: '/customers', label: 'Danh sách Khách hàng 360°', desc: 'Tra cứu hồ sơ, lịch sử tương tác, xe & hợp đồng', icon: Users, end: true },
+      { to: '/customers/new', label: 'Thêm mới Khách hàng', desc: 'Tạo hồ sơ khách hàng cá nhân / doanh nghiệp toàn trang', icon: Plus },
+    ],
+  },
+  {
+    key: 'etickets',
+    label: 'eTicket',
+    icon: Ticket,
+    matchPaths: ['/etickets', '/portal'],
+    catalogGroup: '2. eTicket, SLA & Quy trình',
+    coreItems: [
+      { to: '/etickets', label: 'Quản lý & Xử lý eTicket', desc: 'Bảng phiếu yêu cầu, bộ lọc SLA & phân công xử lý', icon: Ticket, end: true },
+      { to: '/etickets/new', label: 'Tạo mới eTicket', desc: 'Tiếp nhận khiếu nại, bảo hành & gắn mức SLA tức thì', icon: Plus },
+      { to: '/portal', label: 'Cổng Khách hàng Tự phục vụ', desc: 'Trang tra cứu phiếu & gửi yêu cầu cho khách hàng', icon: ExternalLink },
+    ],
+  },
+  {
+    key: 'campaigns',
+    label: 'Chiến dịch',
+    icon: Megaphone,
+    matchPaths: ['/campaigns'],
+    catalogGroup: '4. Chiến dịch, Khảo sát & OmniChannel',
+    coreItems: [
+      { to: '/campaigns', label: 'Chiến dịch & Khảo sát CSKH', desc: 'Chạy chiến dịch gọi ra, khảo sát hài lòng & OmniChannel', icon: Megaphone, end: true },
+    ],
+  },
+  {
+    key: 'calls',
+    label: 'Tổng đài',
+    icon: PhoneCall,
+    matchPaths: ['/calls', '/meeting'],
+    catalogGroup: '5. Tổng đài, Cuộc gọi & Âm thanh',
+    coreItems: [
+      { to: '/calls', label: 'Tổng đài CTI & Hội thoại', desc: 'Lịch sử cuộc gọi, ghi âm, hàng đợi & tương tác đa kênh', icon: PhoneCall, end: true },
+      { to: '/meeting', label: 'Phòng họp Video & Chat', desc: 'Hỗ trợ khách hàng trực tuyến qua WebRTC Video/Audio', icon: Video },
+    ],
+  },
+  {
+    key: 'kb',
+    label: 'Kho tri thức',
+    icon: BookOpen,
+    matchPaths: ['/kb'],
+    catalogGroup: '6. Tri thức (KB) & Tin tức',
+    coreItems: [
+      { to: '/kb', label: 'Kho Tri thức & Hỏi đáp KB', desc: 'Tài liệu hướng dẫn, kịch bản tư vấn & tra cứu nhanh', icon: BookOpen, end: true },
+    ],
+  },
+  {
+    key: 'reports',
+    label: 'Báo cáo',
+    icon: BarChart3,
+    matchPaths: ['/', '/reports'],
+    isReportsGroup: true,
+    coreItems: [
+      { to: '/', label: 'Tổng quan CSKH (Dashboard)', desc: 'KPI tổng đài, tỷ lệ đạt SLA & cảnh báo thời gian thực', icon: LayoutDashboard, end: true },
+      { to: '/reports', label: 'Trung tâm Báo cáo KPI & SLA', desc: 'Toàn bộ 35 báo cáo điều hành, xuất Excel & PDF Unicode', icon: BarChart3, end: true },
+    ],
+  },
 ]
 
 const MASTER_GROUPS_ORDER = [
@@ -93,6 +151,44 @@ function getInitials(name = '') {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
+function formatFriendlyCatalogTitle(raw = '') {
+  let s = String(raw || '').trim()
+  if (!s) return ''
+  // Gỡ hậu tố mã kỹ thuật trong ngoặc như (Mst_Customer...), (ET_Ticket...)
+  s = s.replace(/\s*\((?:Mst|ET|Cpn|Rpt|Sys|Prd|OS|MD|WH|CCQ|Ser|Sv|KB)[A-Za-z0-9_.*-\s]*\)\s*/g, ' ').trim()
+  const dict = [
+    [/\bAttach Survey File Biz Files\b/gi, 'Tệp đính kèm Khảo sát'],
+    [/\bAttach Survey File Custom Fields\b/gi, 'Trường tùy biến Khảo sát'],
+    [/\bCustomer Default Tiket\b/gi, 'Cấu hình Phiếu mặc định theo KH'],
+    [/\bCustomer Dynamic Field\b/gi, 'Trường mở rộng Hồ sơ KH'],
+    [/\bCustomer Hist\b/gi, 'Lịch sử biến động Khách hàng'],
+    [/\bCustomer In Area\b/gi, 'Phân bổ Khách hàng theo Khu vực'],
+    [/\bCustomer In Customer V20\b/gi, 'Quan hệ Liên kết Khách hàng'],
+    [/\bCustomer In Group\b/gi, 'Phân nhóm Khách hàng'],
+    [/\bCustomer Phone\b/gi, 'Danh bạ Số điện thoại KH'],
+    [/\bCustomer Email\b/gi, 'Danh bạ Email Khách hàng'],
+    [/\bCustomer Gov ?ID\b/gi, 'Giấy tờ định danh CCCD/MST'],
+    [/\bTicket Priority\b/gi, 'Mức ưu tiên eTicket'],
+    [/\bTicket Status\b/gi, 'Trạng thái xử lý eTicket'],
+    [/\bTicket Type\b/gi, 'Phân loại eTicket'],
+    [/\bTicket Source\b/gi, 'Nguồn tiếp nhận eTicket'],
+    [/\bTicket Custom Type\b/gi, 'Loại phiếu tùy biến'],
+    [/\bTicket Deadline\b/gi, 'Hạn xử lý & SLA eTicket'],
+    [/\bTicket Rated\b/gi, 'Đánh giá chất lượng eTicket'],
+    [/\bTicket Remind Work\b/gi, 'Nhắc việc xử lý eTicket'],
+    [/\bCampaign Type\b/gi, 'Loại Chiến dịch CSKH'],
+    [/\bCampaign Status\b/gi, 'Trạng thái Chiến dịch'],
+    [/\bSurvey Question\b/gi, 'Bộ câu hỏi Khảo sát'],
+    [/\bCall Queue\b/gi, 'Hàng đợi Tổng đài'],
+    [/\bCall Record\b/gi, 'Bản ghi âm Cuộc gọi'],
+    [/\bSound Improve\b/gi, 'Cải thiện chất lượng Âm thanh'],
+    [/\bKB Post\b/gi, 'Bài viết Kho tri thức'],
+    [/\bKB Category\b/gi, 'Chuyên mục Kho tri thức'],
+  ]
+  for (const [rx, rep] of dict) s = s.replace(rx, rep)
+  return s.replace(/\s{2,}/g, ' ').trim()
+}
+
 function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const { t } = useVinaI18n()
   const loc = useLocation()
@@ -100,7 +196,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const { exportConfig } = useVinaPageExportContext()
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const [openNavKey, setOpenNavKey] = useState(null)
+  const [pinnedNavKey, setPinnedNavKey] = useState(null)
+  const [mobileOpenGroups, setMobileOpenGroups] = useState({})
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [row2MoreOpen, setRow2MoreOpen] = useState(false)
   const [catQuery, setCatQuery] = useState('')
@@ -110,24 +208,64 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [exportErr, setExportErr] = useState('')
   const [exportBusy, setExportBusy] = useState('')
 
-  const moreRef = useRef(null)
+  const navRef = useRef(null)
+  const hoverCloseTimer = useRef(null)
   const userMenuRef = useRef(null)
   const row2MoreRef = useRef(null)
   const downOnSessionBackdrop = useRef(false)
 
   const ssoAuthority = (ssoInfo?.ssoAuthority || '').replace(/\/$/, '')
 
+  const clearHoverTimer = () => {
+    if (hoverCloseTimer.current) {
+      window.clearTimeout(hoverCloseTimer.current)
+      hoverCloseTimer.current = null
+    }
+  }
+
+  const closeAllNavMenus = () => {
+    clearHoverTimer()
+    setOpenNavKey(null)
+    setPinnedNavKey(null)
+  }
+
+  const handleGroupEnter = (key) => {
+    clearHoverTimer()
+    setOpenNavKey(key)
+  }
+
+  const handleGroupLeave = (key) => {
+    clearHoverTimer()
+    if (pinnedNavKey === key) return
+    hoverCloseTimer.current = window.setTimeout(() => {
+      setOpenNavKey((cur) => (cur === key && pinnedNavKey !== key ? null : cur))
+    }, 170)
+  }
+
+  const handleGroupClick = (key) => {
+    clearHoverTimer()
+    // Click vào nhóm màn hình KHÔNG chuyển màn đang mở — chỉ mở/ghim hoặc đóng danh sách màn hình trong nhóm
+    if (pinnedNavKey === key) {
+      setPinnedNavKey(null)
+      setOpenNavKey(null)
+    } else {
+      setPinnedNavKey(key)
+      setOpenNavKey(key)
+    }
+  }
+
   useEffect(() => {
     setMobileNavOpen(false)
-    setMoreMenuOpen(false)
+    closeAllNavMenus()
     setUserMenuOpen(false)
     setRow2MoreOpen(false)
     setExportErr('')
+    return () => clearHoverTimer()
   }, [loc.pathname, loc.search])
 
   useEffect(() => {
     const onDown = (e) => {
-      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreMenuOpen(false)
+      if (navRef.current && !navRef.current.contains(e.target)) closeAllNavMenus()
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false)
       if (row2MoreRef.current && !row2MoreRef.current.contains(e.target)) setRow2MoreOpen(false)
     }
@@ -144,7 +282,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         if (cmdOpen) setCmdOpen(false)
         else if (sessionModalOpen) setSessionModalOpen(false)
         else {
-          setMoreMenuOpen(false)
+          closeAllNavMenus()
           setUserMenuOpen(false)
           setRow2MoreOpen(false)
           setMobileNavOpen(false)
@@ -168,7 +306,11 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         groups.push({
           key: gName,
           title: gName,
-          items: mods.map((m) => ({ to: `/catalog/${m.id}`, label: m.title, sub: m.code })),
+          items: mods.map((m) => ({
+            to: `/catalog/${m.id}`,
+            label: formatFriendlyCatalogTitle(m.title),
+            sub: m.code,
+          })),
         })
       }
     }
@@ -228,7 +370,24 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const isWorkspaceRoute = WORKSPACE_ROUTES.some((r) => loc.pathname.startsWith(r))
   const isDetailRoute =
     /^\/etickets\/.+/.test(loc.pathname) || /^\/customers\/.+/.test(loc.pathname)
-  const isMoreRouteActive = loc.pathname.startsWith('/meeting') || loc.pathname.startsWith('/catalog/')
+  const activeCatalogMod = useMemo(() => {
+    if (!loc.pathname.startsWith('/catalog/')) return null
+    const id = loc.pathname.replace('/catalog/', '')
+    return CATALOG_REGISTRY.find((m) => m.id === id) || null
+  }, [loc.pathname])
+
+  const isGroupActive = (group) => {
+    const p = loc.pathname || '/'
+    if (group.catalogGroup && activeCatalogMod?.group === group.catalogGroup) return true
+    return group.matchPaths.some((mp) => (mp === '/' ? p === '/' || p === '' : p.startsWith(mp)))
+  }
+
+  const isMoreRouteActive = Boolean(
+    activeCatalogMod && !NAV_GROUPS.some((g) => g.catalogGroup === activeCatalogMod.group)
+  )
+
+  const toggleMobileGroup = (key) =>
+    setMobileOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }))
 
   const excelFn = exportConfig?.onExportExcel || exportConfig?.onExcel
   const pdfFn = exportConfig?.onExportPdf || exportConfig?.onPdf
@@ -276,7 +435,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     <div className="sky-shell">
       <VinaRowDetailHost />
 
-      {/* ── ROW 1: 52px Pure-White Horizontal Topbar ── */}
+      {/* ── ROW 1: 52px Pure-White Horizontal Topbar (SkyCS Hover-Menu UX + Left App Switcher) ── */}
       <header className="sky-topbar">
         <div className="sky-topbar-left">
           <button
@@ -289,7 +448,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Menu size={18} strokeWidth={2} />
           </button>
 
-          <Link to="/" className="sky-brand">
+          <VinaAppSwitcherButton />
+
+          <Link to="/" className="sky-brand" title="Về Tổng quan VinaCore CSKH">
             <span className="sky-brand-mark" aria-hidden="true">
               <Headphones size={16} strokeWidth={2.1} />
             </span>
@@ -298,57 +459,150 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             </span>
           </Link>
 
-          <nav className="sky-nav" aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}>
-            {PRIMARY_NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => `sky-nav-tab ${isActive ? 'active' : ''}`}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          <nav className="sky-nav" ref={navRef} aria-label={t('nav.aria', 'Điều hướng VinaCore CSKH')}>
+            {NAV_GROUPS.map((group) => {
+              const isOpen = openNavKey === group.key
+              const isActive = isGroupActive(group)
+              const matchedCatGroup = group.catalogGroup
+                ? masterGroups.find((g) => g.key === group.catalogGroup)
+                : null
+              const subCatalogItems = matchedCatGroup ? matchedCatGroup.items.slice(0, 7) : []
+              const totalCatalogCount = matchedCatGroup ? matchedCatGroup.items.length : 0
+              const subReportItems = group.isReportsGroup ? REPORTS_CATALOG.slice(0, 7) : []
+              const hasRightCol = subCatalogItems.length > 0 || subReportItems.length > 0
 
-            <div className="sky-nav-more-wrap" ref={moreRef}>
+              return (
+                <div
+                  key={group.key}
+                  className={`sky-nav-group${isOpen ? ' is-open' : ''}`}
+                  onMouseEnter={() => handleGroupEnter(group.key)}
+                  onMouseLeave={() => handleGroupLeave(group.key)}
+                >
+                  <button
+                    type="button"
+                    className={`sky-nav-tab${isActive ? ' active' : ''}${isOpen ? ' is-open' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    onClick={() => handleGroupClick(group.key)}
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown size={13} strokeWidth={2.1} className="sky-nav-caret" aria-hidden="true" />
+                  </button>
+
+                  {isOpen && (
+                    <div
+                      className={`sky-nav-dropdown${hasRightCol ? ' has-two-col' : ''}${group.key === 'reports' || group.key === 'kb' ? ' align-right' : ''}`}
+                      role="menu"
+                      aria-label={`Nhóm màn hình ${group.label}`}
+                    >
+                      <div className="sky-dd-col sky-dd-primary">
+                        <div className="sky-dd-title">Nghiệp vụ chính · {group.label}</div>
+                        <div className="sky-dd-list">
+                          {group.coreItems.map((item) => {
+                            const ItemIcon = item.icon
+                            const itemActive = item.end
+                              ? loc.pathname === item.to || (item.to === '/' && loc.pathname === '')
+                              : loc.pathname === item.to || loc.pathname.startsWith(item.to + '/')
+                            return (
+                              <Link
+                                key={item.to}
+                                to={item.to}
+                                role="menuitem"
+                                className={`sky-dd-card${itemActive ? ' active' : ''}`}
+                                onClick={closeAllNavMenus}
+                              >
+                                <span className="sky-dd-icon" aria-hidden="true">
+                                  <ItemIcon size={16} strokeWidth={2} />
+                                </span>
+                                <span className="sky-dd-text">
+                                  <span className="sky-dd-label">{item.label}</span>
+                                  {item.desc && <span className="sky-dd-desc">{item.desc}</span>}
+                                </span>
+                              </Link>
+                            )
+                          })}
+                        </div>
+                      </div>
+
+                      {hasRightCol && (
+                        <div className="sky-dd-col sky-dd-secondary">
+                          <div className="sky-dd-title">
+                            {group.isReportsGroup
+                              ? `Báo cáo chuyên sâu (${REPORTS_CATALOG.length})`
+                              : `Phân hệ & Danh mục (${totalCatalogCount})`}
+                          </div>
+                          <div className="sky-dd-sublist">
+                            {group.isReportsGroup
+                              ? subReportItems.map((r) => (
+                                  <Link
+                                    key={r.id}
+                                    to={`/reports?id=${r.id}`}
+                                    role="menuitem"
+                                    className={`sky-dd-subitem${loc.search.includes(`id=${r.id}`) ? ' active' : ''}`}
+                                    onClick={closeAllNavMenus}
+                                  >
+                                    <BarChart3 size={13} strokeWidth={1.9} />
+                                    <span>{r.title}</span>
+                                  </Link>
+                                ))
+                              : subCatalogItems.map((it) => (
+                                  <Link
+                                    key={it.to}
+                                    to={it.to}
+                                    role="menuitem"
+                                    className={`sky-dd-subitem${loc.pathname === it.to ? ' active' : ''}`}
+                                    onClick={closeAllNavMenus}
+                                  >
+                                    <Layers size={13} strokeWidth={1.9} />
+                                    <span>{it.label}</span>
+                                  </Link>
+                                ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="sky-dd-more-link"
+                            onClick={() => {
+                              if (group.isReportsGroup) {
+                                closeAllNavMenus()
+                                nav('/reports')
+                              } else {
+                                setOpenCatGroups((prev) => ({ ...prev, [group.catalogGroup]: true }))
+                                setPinnedNavKey('more')
+                                setOpenNavKey('more')
+                              }
+                            }}
+                          >
+                            {group.isReportsGroup
+                              ? `Xem tất cả ${REPORTS_CATALOG.length} báo cáo →`
+                              : `Xem tất cả ${totalCatalogCount} phân hệ trong nhóm →`}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            <div
+              className={`sky-nav-group sky-nav-more-wrap${openNavKey === 'more' ? ' is-open' : ''}`}
+              onMouseEnter={() => handleGroupEnter('more')}
+              onMouseLeave={() => handleGroupLeave('more')}
+            >
               <button
                 type="button"
-                className={`sky-nav-more-btn ${isMoreRouteActive || moreMenuOpen ? 'active' : ''}`}
-                aria-label="Phân hệ mở rộng & Danh mục dùng chung"
-                aria-expanded={moreMenuOpen}
-                title="Phòng họp Video & Danh mục 210 phân hệ"
-                onClick={() => setMoreMenuOpen((v) => !v)}
+                className={`sky-nav-more-btn${isMoreRouteActive || openNavKey === 'more' ? ' active' : ''}`}
+                aria-label="Danh mục 210 phân hệ & Quản trị mở rộng"
+                aria-haspopup="menu"
+                aria-expanded={openNavKey === 'more'}
+                title="Danh mục 210 phân hệ & Quản trị mở rộng"
+                onClick={() => handleGroupClick('more')}
               >
                 <MoreHorizontal size={18} strokeWidth={2} />
               </button>
 
-              {moreMenuOpen && (
-                <div className="sky-menu-pop left wide" role="dialog" aria-label="Phân hệ mở rộng">
-                  <button
-                    type="button"
-                    className="sky-menu-item"
-                    onClick={() => {
-                      setMoreMenuOpen(false)
-                      nav('/meeting')
-                    }}
-                  >
-                    <span className="sky-menu-item-left">
-                      <Video size={15} strokeWidth={1.9} />
-                      <span>Phòng họp Video &amp; Chat</span>
-                    </span>
-                  </button>
-                  <Link
-                    to="/portal"
-                    className="sky-menu-item"
-                    onClick={() => setMoreMenuOpen(false)}
-                  >
-                    <span className="sky-menu-item-left">
-                      <ExternalLink size={15} strokeWidth={1.9} />
-                      <span>Cổng Khách hàng Tự phục vụ</span>
-                    </span>
-                  </Link>
-
-                  <div className="sky-menu-divider" />
+              {openNavKey === 'more' && (
+                <div className="sky-nav-dropdown sky-nav-dropdown-more" role="dialog" aria-label="Danh mục phân hệ mở rộng">
                   <div className="sky-menu-section">
                     Danh mục dùng chung ({CATALOG_REGISTRY.length} phân hệ)
                   </div>
@@ -375,7 +629,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                           >
                             <span className="sky-menu-item-left">
                               <Layers size={14} strokeWidth={1.9} />
-                              <span>{g.title}</span>
+                              <span>{g.title} ({g.items.length})</span>
                             </span>
                             {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                           </button>
@@ -384,9 +638,9 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                               <Link
                                 key={it.to}
                                 to={it.to}
-                                className="sky-menu-item"
+                                className={`sky-menu-item${loc.pathname === it.to ? ' active' : ''}`}
                                 style={{ paddingLeft: 28, fontSize: 12.5 }}
-                                onClick={() => setMoreMenuOpen(false)}
+                                onClick={closeAllNavMenus}
                               >
                                 <span className="sky-menu-item-left">
                                   <span>{it.label}</span>
@@ -409,8 +663,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         </div>
 
         <div className="sky-topbar-right">
-          <VinaAppSwitcherButton />
-
           <button
             type="button"
             className="vc-tb-btn vc-tb-icon"
@@ -690,33 +942,46 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               </button>
             </div>
             <nav className="sky-mobile-drawer-nav">
-              {PRIMARY_NAV.map((item) => {
-                const IconComp = item.icon
+              {NAV_GROUPS.map((group) => {
+                const IconComp = group.icon
+                const isExpanded = Boolean(mobileOpenGroups[group.key])
+                const activeGroup = isGroupActive(group)
                 return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) => `sky-mobile-link ${isActive ? 'active' : ''}`}
-                    onClick={() => setMobileNavOpen(false)}
-                  >
-                    <IconComp size={16} strokeWidth={1.9} />
-                    <span>{item.label}</span>
-                  </NavLink>
+                  <div key={group.key} className="sky-mobile-group">
+                    <button
+                      type="button"
+                      className={`sky-mobile-group-btn${activeGroup ? ' active' : ''}`}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleMobileGroup(group.key)}
+                    >
+                      <span className="sky-mobile-group-left">
+                        <IconComp size={16} strokeWidth={1.9} />
+                        <span>{group.label}</span>
+                      </span>
+                      {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                    </button>
+                    {isExpanded && (
+                      <div className="sky-mobile-group-items">
+                        {group.coreItems.map((item) => (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            end={item.end}
+                            className={({ isActive }) => `sky-mobile-sublink ${isActive ? 'active' : ''}`}
+                            onClick={() => setMobileNavOpen(false)}
+                          >
+                            <span>{item.label}</span>
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )
               })}
-              <NavLink
-                to="/meeting"
-                className={({ isActive }) => `sky-mobile-link ${isActive ? 'active' : ''}`}
-                onClick={() => setMobileNavOpen(false)}
-              >
-                <Video size={16} strokeWidth={1.9} />
-                <span>Phòng họp Video &amp; Chat</span>
-              </NavLink>
               <button
                 type="button"
                 className="sky-mobile-link"
-                style={{ border: 'none', background: 'transparent', width: '100%', cursor: 'pointer', fontFamily: 'inherit' }}
+                style={{ border: 'none', background: 'transparent', width: '100%', cursor: 'pointer', fontFamily: 'inherit', marginTop: 4 }}
                 onClick={() => {
                   setMobileNavOpen(false)
                   setCmdOpen(true)

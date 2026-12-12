@@ -235,18 +235,25 @@ body {
   margin-left: 3px;
 }
 
-/* Flat Horizontal Text Navigation Tabs — ZERO boxed pills! */
+/* Flat Horizontal Group Navigation Tabs — Hover-Open Mega-Dropdown, Click DOES NOT leave current screen */
 .sky-nav {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 2px;
   height: 100%;
   min-width: 0;
+}
+.sky-nav-group {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: 100%;
 }
 .sky-nav-tab {
   display: inline-flex;
   align-items: center;
-  padding: 0 12px;
+  gap: 5px;
+  padding: 0 11px;
   height: 100%;
   text-decoration: none;
   color: #374151;
@@ -255,7 +262,7 @@ body {
   white-space: nowrap;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
-  transition: color .14s, border-color .14s;
+  transition: color .14s, border-color .14s, background .14s;
   background: transparent;
   border-top: none;
   border-left: none;
@@ -263,13 +270,254 @@ body {
   cursor: pointer;
   font-family: inherit;
 }
-.sky-nav-tab:hover {
+.sky-nav-tab:hover,
+.sky-nav-tab.is-open {
   color: #00703c;
+  background: #f0fdf4;
 }
 .sky-nav-tab.active {
   color: #00703c;
   font-weight: 600;
   border-bottom-color: #00703c;
+}
+.sky-nav-caret {
+  color: #9ca3af;
+  transition: transform .16s ease, color .14s ease;
+  flex-shrink: 0;
+}
+.sky-nav-tab:hover .sky-nav-caret,
+.sky-nav-tab.active .sky-nav-caret,
+.sky-nav-tab.is-open .sky-nav-caret {
+  color: #00703c;
+}
+.sky-nav-tab.is-open .sky-nav-caret {
+  transform: rotate(180deg);
+}
+
+/* SkyCS Hover-Bridge Mega-Dropdown Panel */
+.sky-nav-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 310px;
+  max-width: min(640px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 20px 44px -8px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+  padding: 10px;
+  z-index: 1250;
+  margin-top: 2px;
+  animation: skyDdFadeIn .13s ease-out;
+}
+/* Invisible hover bridge so diagonal mouse motion from tab -> panel never closes menu */
+.sky-nav-dropdown::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+.sky-nav-dropdown.has-two-col {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.05fr) minmax(240px, 0.95fr);
+  gap: 12px;
+  width: min(580px, calc(100vw - 32px));
+}
+.sky-nav-dropdown.align-right {
+  left: auto;
+  right: 0;
+}
+.sky-nav-dropdown-more {
+  left: auto;
+  right: 0;
+  width: min(360px, calc(100vw - 24px));
+  max-height: 470px;
+  display: flex;
+  flex-direction: column;
+}
+@keyframes skyDdFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sky-dd-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sky-dd-secondary {
+  border-left: 1px solid #f1f5f9;
+  padding-left: 12px;
+}
+.sky-dd-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  padding: 4px 8px 6px;
+}
+.sky-dd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sky-dd-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: #111827;
+  transition: background .12s, color .12s;
+}
+.sky-dd-card:hover {
+  background: #f0fdf4;
+}
+.sky-dd-card.active {
+  background: #ecfdf5;
+  box-shadow: inset 0 0 0 1px #a7f3d0;
+}
+.sky-dd-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #00703c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.sky-dd-card:hover .sky-dd-icon,
+.sky-dd-card.active .sky-dd-icon {
+  background: #00703c;
+  color: #ffffff;
+}
+.sky-dd-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sky-dd-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+}
+.sky-dd-card:hover .sky-dd-label,
+.sky-dd-card.active .sky-dd-label {
+  color: #00703c;
+}
+.sky-dd-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+.sky-dd-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+.sky-dd-subitem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+  text-decoration: none;
+  transition: background .12s, color .12s;
+}
+.sky-dd-subitem:hover,
+.sky-dd-subitem.active {
+  background: #f0fdf4;
+  color: #00703c;
+}
+.sky-dd-subitem span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sky-dd-more-link {
+  margin-top: auto;
+  padding: 8px 8px 4px;
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #00703c;
+  cursor: pointer;
+}
+.sky-dd-more-link:hover {
+  text-decoration: underline;
+}
+.sky-menu-item.active {
+  background: #ecfdf5;
+  color: #00703c;
+  font-weight: 600;
+}
+
+/* Mobile Accordion Groups inside Drawer */
+.sky-mobile-group {
+  display: flex;
+  flex-direction: column;
+}
+.sky-mobile-group-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f2937;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sky-mobile-group-btn.active {
+  background: #ecfdf5;
+  color: #00703c;
+}
+.sky-mobile-group-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sky-mobile-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px 26px;
+}
+.sky-mobile-sublink {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  text-decoration: none;
+}
+.sky-mobile-sublink.active {
+  background: #f0fdf4;
+  color: #00703c;
+  font-weight: 600;
 }
 .sky-nav-more-wrap {
   position: relative;
@@ -1653,11 +1901,10 @@ tbody tr.clickable:hover { background: #f4faf7; }
   .content-body { padding: 0 !important; max-width: none !important; }
 }
 
-/* ── Responsive Breakpoints (1140px, 960px, 768px / 390x844 Mobile) ──────── */
-@media (max-width: 1180px) {
+/* ── Responsive Breakpoints (1220px, 1024px, 960px, 768px / 390x844 Mobile) ──────── */
+@media (max-width: 1240px) {
   .sky-nav-tab { padding: 0 8px; font-size: 13px; }
-  .sky-topbar-left { gap: 12px; }
-  .vc-tb-apps .vc-tb-btn-label { display: none; }
+  .sky-topbar-left { gap: 10px; }
 }
 
 @media (max-width: 1024px) {
@@ -1665,6 +1912,7 @@ tbody tr.clickable:hover { background: #f4faf7; }
   .sky-nav { display: none; }
   .sky-user-name { display: none; }
   .sky-user-pill { padding: 0 5px 0 4px; }
+  .vc-tb-apps .vc-tb-btn-label { display: none; }
 }
 
 @media (max-width: 960px) {
