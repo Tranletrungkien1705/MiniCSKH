@@ -33,6 +33,7 @@ public static partial class Seeder
     public static async Task SeedAsync(AppDbContext db, bool includeRichEnterpriseDemo = false)
     {
         await db.Database.EnsureCreatedAsync();
+        await VinaCore.Data.VinaEfSchemaHealer.EnsureSchemaAsync(db);
         await MigrateSqliteAuto.EnsureSchemaAsync(db); // vá bẫy #28: tạo bảng/cột còn thiếu trên DB SQLite cũ
         await MigratePostgresAsync(db);   // DB cloud cũ: thêm Orgs + cột OrgId nếu thiếu
 
