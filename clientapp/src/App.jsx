@@ -40,6 +40,7 @@ import { CommandPalette } from './components/EnterprisePrimitives'
 import {
   VinaAppSwitcherButton,
   VinaCopilotDrawer,
+  VinaCrossAppIntegrationsButton,
   VinaLanguageSwitcher,
   VinaNotifBell,
   VinaPageExportProvider,
@@ -766,6 +767,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Search size={16} strokeWidth={1.9} />
           </button>
 
+          <VinaCrossAppIntegrationsButton brandName="MiniCSKH" />
           <VinaNotifBell />
           <VinaLanguageSwitcher />
 
