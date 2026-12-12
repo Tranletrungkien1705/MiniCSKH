@@ -48,7 +48,9 @@ import {
 } from './vinacore-ui'
 import DashboardPage from './pages/DashboardPage'
 import EticketsPage from './pages/EticketsPage'
+import EticketDetailPage from './pages/EticketDetailPage'
 import CustomersPage from './pages/CustomersPage'
+import CustomerDetailPage from './pages/CustomerDetailPage'
 import CampaignsSurveysPage from './pages/CampaignsSurveysPage'
 import CallsConversationsPage from './pages/CallsConversationsPage'
 import MeetingRoomPage from './pages/MeetingRoomPage'
@@ -224,6 +226,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   }, [loc.pathname, loc.search, exportConfig?.title])
 
   const isWorkspaceRoute = WORKSPACE_ROUTES.some((r) => loc.pathname.startsWith(r))
+  const isDetailRoute =
+    /^\/etickets\/.+/.test(loc.pathname) || /^\/customers\/.+/.test(loc.pathname)
   const isMoreRouteActive = loc.pathname.startsWith('/meeting') || loc.pathname.startsWith('/catalog/')
 
   const excelFn = exportConfig?.onExportExcel || exportConfig?.onExcel
@@ -509,7 +513,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         </div>
       </header>
 
-      {/* ── ROW 2: 48px Pure-White Page Title & Single Primary CTA Bar ── */}
+      {/* ── ROW 2: 48px Pure-White Page Title & Single Primary CTA Bar (ẩn trên màn hình chi tiết toàn trang có Breadcrumb riêng) ── */}
+      {!isDetailRoute && (
       <div className="sky-subbar">
         <h1 className="sky-page-title">{pageTitle}</h1>
 
@@ -634,6 +639,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
           </div>
         </div>
       </div>
+      )}
 
       {exportErr && (
         <div style={{ padding: '8px 18px 0', background: '#ffffff' }}>
@@ -1021,7 +1027,11 @@ export default function App() {
         <Route element={<Shell user={user} orgs={orgs} ssoInfo={ssoInfo} onSwitchOrg={handleSwitchOrg} onLogout={handleLogout} />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/etickets" element={<EticketsPage currentUser={user} />} />
+          <Route path="/etickets/new" element={<EticketDetailPage currentUser={user} mode="create" />} />
+          <Route path="/etickets/:ticketId" element={<EticketDetailPage currentUser={user} mode="detail" />} />
           <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/customers/new" element={<CustomerDetailPage mode="create" />} />
+          <Route path="/customers/:code" element={<CustomerDetailPage mode="detail" />} />
           <Route path="/campaigns" element={<CampaignsSurveysPage />} />
           <Route path="/calls" element={<CallsConversationsPage />} />
           <Route path="/meeting" element={<MeetingRoomPage currentUser={user} />} />

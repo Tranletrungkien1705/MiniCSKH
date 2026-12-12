@@ -72,14 +72,14 @@ public sealed class CopilotAndConsentTests
     {
         await using var host = await CskhApiHost.StartAsync();
 
-        // 1. Unauthenticated caller -> Guest -> 403 Forbidden
+        // 1. Unauthenticated caller -> Guest -> 401 Unauthorized (blockedByRbac=true)
         using (var anonHttp = new HttpClient { BaseAddress = host.BaseAddress })
         {
             var unauthResp = await anonHttp.PostAsJsonAsync("/api/v1/copilot/chat", new
             {
                 message = "Danh sách eTicket rủi ro SLA sắp trễ hạn"
             });
-            Assert.Equal(HttpStatusCode.Forbidden, unauthResp.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthResp.StatusCode);
             var unauthJson = await unauthResp.Content.ReadFromJsonAsync<JsonElement>();
             Assert.True(unauthJson.GetProperty("blockedByRbac").GetBoolean());
         }

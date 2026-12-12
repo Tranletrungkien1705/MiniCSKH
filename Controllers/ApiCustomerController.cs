@@ -59,7 +59,8 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             etTickets = view.EtTickets.Select(t => new
             {
                 t.TicketID, t.TicketName, t.TicketStatus, t.TicketPriority, t.TicketType,
-                t.AgentCode, t.AgentName, t.CreateDTimeUTC, t.TicketDeadline
+                t.AgentCode, t.AgentName, t.DepartmentCode, t.ReceptionChannel,
+                t.CreateDTimeUTC, t.TicketDeadline, t.TicketEvaluate, t.FlagOutOfDate
             }),
             tickets = view.Tickets.Select(t => new
             {
@@ -69,12 +70,34 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             calls = view.Calls.Select(c => new
             {
                 c.Id, direction = c.Direction.ToString(), outcome = c.Outcome.ToString(),
-                c.PhoneNumber, c.DurationSeconds, c.Note, c.StartedAt
+                c.PhoneNumber, c.DurationSeconds, c.Note, c.StartedAt,
+                agent = c.Agent?.Name
             }),
             conversations = view.Conversations.Select(cv => new
             {
-                cv.Id, cv.Title, cv.StatusId, cv.PriorityId, cv.ChannelId, cv.LastMessageSumary
-            })
+                cv.Id, cv.Title, cv.StatusId, cv.PriorityId, cv.ChannelId, cv.LastMessageSumary,
+                cv.Deadline, cv.ResolveDTime, cv.UnreadCount, cv.Tags
+            }),
+            phones = view.Phones ?? [],
+            emails = view.Emails ?? [],
+            govIds = view.GovIds ?? [],
+            contacts = view.Contacts ?? [],
+            cars = view.Cars ?? [],
+            orders = view.ServiceOrders ?? [],
+            productIds = view.ProductIds ?? [],
+            invoices = view.Invoices ?? [],
+            paymentOrders = view.PaymentOrders ?? [],
+            surveys = view.Surveys ?? [],
+            csatResponses = view.CsatResponses ?? [],
+            relations = new
+            {
+                groups = view.Groups ?? [],
+                areas = view.Areas ?? [],
+                partnerTypes = view.PartnerTypes ?? [],
+                orgLinks = view.OrgLinks ?? [],
+                history = view.History ?? []
+            },
+            sales = view.Sales ?? []
         });
     }
 

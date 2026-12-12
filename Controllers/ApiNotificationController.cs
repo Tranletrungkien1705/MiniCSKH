@@ -44,6 +44,26 @@ public class ApiNotificationController(INotificationService svc) : ControllerBas
         });
     }
 
+    [HttpGet("feed")]
+    public async Task<IActionResult> Feed([FromQuery] int pageSize = 15)
+    {
+        var res = await svc.SearchAsync(null, null, null, null, null, 1, Math.Clamp(pageSize, 1, 50));
+        return Ok(new
+        {
+            items = res.Items.Select(n => new
+            {
+                id = n.NotifyID,
+                title = n.Title,
+                desc = n.Content,
+                href = "#/etickets",
+                isRead = n.IsRead,
+                sendDate = n.SendDate
+            }),
+            res.Total,
+            res.UnreadCount
+        });
+    }
+
     [HttpGet("{notifyId}")]
     public async Task<IActionResult> GetById(string notifyId)
     {

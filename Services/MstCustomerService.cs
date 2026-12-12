@@ -19,13 +19,30 @@ public record MstCustomerUpdateReq(
     string? Address = null,
     int? Status = null);
 
-/// <summary>Góc nhìn hợp nhất Khách hàng 360° gồm hồ sơ gốc, eTicket, phiếu hỗ trợ, cuộc gọi và hội thoại.</summary>
+/// <summary>Góc nhìn hợp nhất Khách hàng 360° gồm hồ sơ gốc, eTicket, phiếu hỗ trợ, cuộc gọi, hội thoại, xe, đơn dịch vụ, hóa đơn, khảo sát và quan hệ.</summary>
 public record MstCustomer360View(
     MstCustomer Customer,
     List<EtTicket> EtTickets,
     List<Ticket> Tickets,
     List<CallLog> Calls,
-    List<Conversation> Conversations);
+    List<Conversation> Conversations,
+    List<MstCustomerPhone>? Phones = null,
+    List<MstCustomerEmail>? Emails = null,
+    List<MstCustomerGovId>? GovIds = null,
+    List<MstCustomerContact>? Contacts = null,
+    List<CarCar>? Cars = null,
+    List<SerRo>? ServiceOrders = null,
+    List<PrdProductId>? ProductIds = null,
+    List<OsInvoiceInvoiceTempDtl>? Invoices = null,
+    List<PmtPaymentOrder>? PaymentOrders = null,
+    List<EtTicketCpnSurvey>? Surveys = null,
+    List<SurveyResponse>? CsatResponses = null,
+    List<MstCustomerInCustomerGroup>? Groups = null,
+    List<MstCustomerInArea>? Areas = null,
+    List<MstCustomerInPartnerType>? PartnerTypes = null,
+    List<CustomerInCustomerV20>? OrgLinks = null,
+    List<MstCustomerHist>? History = null,
+    List<CustomerSales>? Sales = null);
 
 /// <summary>
 /// Hợp đồng dịch vụ nghiệp vụ Khách hàng 360° (<c>Mst_Customer</c>).
@@ -172,7 +189,105 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             ? []
             : await db.Conversations.Where(cv => csIds.Contains(cv.CustomerId)).OrderByDescending(cv => cv.Id).Take(50).ToListAsync();
 
-        return new MstCustomer360View(c, etTickets, tickets, calls, convs);
+        // Tập mã khách hàng tương đương (MstCustomer.CustomerCode + MstCustomerV20 liên kết qua mã / SĐT / email)
+        var v20Codes = await db.MstCustomerV20s
+            .Where(v => v.CustomerCode == c.CustomerCode
+                        || v.CustomerCodeSys == c.CustomerCode
+                        || (!string.IsNullOrWhiteSpace(phone) && (v.CustomerPhoneNo == phone || v.CustomerMobilePhone == phone))
+                        || (!string.IsNullOrWhiteSpace(email) && v.CustomerEmail == email))
+            .Select(v => v.CustomerCodeSys)
+            .ToListAsync();
+        var codeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { c.CustomerCode };
+        foreach (var vc in v20Codes)
+            if (!string.IsNullOrWhiteSpace(vc)) codeKeys.Add(vc);
+        foreach (var et in etTickets)
+            if (!string.IsNullOrWhiteSpace(et.CustomerCodeSys)) codeKeys.Add(et.CustomerCodeSys);
+        var keyList = codeKeys.ToList();
+
+        // 1. Liên hệ mở rộng (CustomerContactExt)
+        var phones = await db.MstCustomerPhones
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).ToListAsync();
+        var emails = await db.MstCustomerEmails
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).ToListAsync();
+        var govIds = await db.MstCustomerGovIds
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        var contacts = await db.MstCustomerContacts
+            .Where(x => keyList.Contains(x.CustomerCodeSys) || keyList.Contains(x.CustomerCodeSysContact))
+            .OrderByDescending(x => x.Id).Take(50).ToListAsync();
+        var sales = await db.CustomerSaleses
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Month).Take(24).ToListAsync();
+
+        // 2. Xe (CarCustomerV20) & Đơn dịch vụ (SerRo + ProductServiceOrder)
+        var serviceOrders = await db.SerRos
+            .Where(x => x.CustomerCodeSys != null && keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(50).ToListAsync();
+        var roPlates = serviceOrders
+            .Select(x => x.PlateNoSys)
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct()
+            .ToList();
+        var cars = roPlates.Count > 0
+            ? await db.CarCars.Where(car => roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo)).OrderByDescending(car => car.Id).Take(30).ToListAsync()
+            : await db.CarCars.OrderByDescending(car => car.Id).Take(10).ToListAsync();
+        var custName = c.CustomerName.Trim();
+        var productIds = await db.PrdProductIds
+            .Where(p => (p.Buyer != null && (p.Buyer == custName || p.Buyer == c.CustomerCode))
+                        || (p.RefNo1 != null && keyList.Contains(p.RefNo1)))
+            .OrderByDescending(p => p.Id).Take(50).ToListAsync();
+
+        // 3. Hóa đơn & Thanh toán (InvoiceTempPaymentExt) + Khảo sát (CpnSurveyTicket / EtTicketCpnSurvey / CSAT)
+        var paymentOrders = await db.PmtPaymentOrders
+            .Where(p => (p.CustomerCodeSysUser != null && keyList.Contains(p.CustomerCodeSysUser))
+                        || (p.CustomerCodeUser != null && keyList.Contains(p.CustomerCodeUser))
+                        || (p.ct_CustomerCode != null && keyList.Contains(p.ct_CustomerCode))
+                        || (p.CustomerNameUser != null && p.CustomerNameUser == custName)
+                        || (p.ct_CustomerName != null && p.ct_CustomerName == custName))
+            .OrderByDescending(p => p.Id).Take(50).ToListAsync();
+        var orderCodes = paymentOrders
+            .Select(p => p.OrderNoSys)
+            .Where(o => !string.IsNullOrWhiteSpace(o))
+            .Distinct()
+            .ToList();
+        var invoices = orderCodes.Count > 0
+            ? await db.OsInvoiceInvoiceTempDtls.Where(i => orderCodes.Contains(i.InvoiceCode)).OrderByDescending(i => i.Id).Take(50).ToListAsync()
+            : await db.OsInvoiceInvoiceTempDtls.OrderByDescending(i => i.Id).Take(10).ToListAsync();
+
+        var etTicketIds = etTickets.Select(t => t.TicketID).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
+        var surveys = etTicketIds.Count == 0
+            ? []
+            : await db.EtTicketCpnSurveys.Where(s => etTicketIds.Contains(s.TicketID)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
+        var legacyIds = tickets.Select(t => t.Id).ToList();
+        var csatResponses = legacyIds.Count == 0
+            ? []
+            : await db.Surveys.Where(s => legacyIds.Contains(s.TicketId)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
+
+        // 4. Quan hệ khách hàng (CustomerRelation + CustomerInCustomerV20)
+        var groups = await db.MstCustomerInCustomerGroups
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        var areas = await db.MstCustomerInAreas
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        var partnerTypes = await db.MstCustomerInPartnerTypes
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        var orgLinks = await db.CustomerInCustomerV20s
+            .Where(x => keyList.Contains(x.CustomerCodeSysOrg) || keyList.Contains(x.CustomerCodeSysPerson))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+        var history = await db.MstCustomerHists
+            .Where(x => keyList.Contains(x.CustomerCodeSys))
+            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+
+        return new MstCustomer360View(
+            c, etTickets, tickets, calls, convs,
+            phones, emails, govIds, contacts,
+            cars, serviceOrders, productIds,
+            invoices, paymentOrders, surveys, csatResponses,
+            groups, areas, partnerTypes, orgLinks, history, sales);
     }
 
     /// <inheritdoc />

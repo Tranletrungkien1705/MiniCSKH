@@ -233,6 +233,18 @@ export const api = {
   customerContacts: (f) => apiFetch('/customer-contact' + qs(f)).then(extractList),
   customerContactAdd: (b) => apiFetch('/customer-contact', { method: 'POST', body: b }),
   customerContactDel: (id) => apiFetch(`/customer-contact/${id}`, { method: 'DELETE' }),
+  customerGovIds: (f) => apiFetch('/mst-customer-gov-id' + qs(f)).then(extractList),
+  customerGovIdAdd: (b) => apiFetch('/mst-customer-gov-id', { method: 'POST', body: b }),
+  customerGovIdDel: (id) => apiFetch(`/mst-customer-gov-id/${id}`, { method: 'DELETE' }),
+  customerInGroupAdd: (b) => apiFetch('/customer-in-group', { method: 'POST', body: b }),
+  customerInGroupDel: (id) => apiFetch(`/customer-in-group/${id}`, { method: 'DELETE' }),
+  customerInAreaAdd: (b) => apiFetch('/customer-in-area', { method: 'POST', body: b }),
+  customerInAreaDel: (id) => apiFetch(`/customer-in-area/${id}`, { method: 'DELETE' }),
+  customerInPartnerTypeAdd: (b) => apiFetch('/customer-in-partner-type', { method: 'POST', body: b }),
+  customerInPartnerTypeDel: (id) => apiFetch(`/customer-in-partner-type/${id}`, { method: 'DELETE' }),
+  customerOrgLinkAdd: (b) => apiFetch('/customer-in-customer-v20', { method: 'POST', body: b }),
+  customerOrgLinkDel: (id) => apiFetch(`/customer-in-customer-v20/${id}`, { method: 'DELETE' }),
+  carCreate: (b) => apiFetch('/car-car', { method: 'POST', body: b }),
 
   // Campaigns & Surveys & Zalo & Email
   cpnCampaigns: (f) => apiFetch('/cpn-campaigns' + qs(f)).then(extractList),

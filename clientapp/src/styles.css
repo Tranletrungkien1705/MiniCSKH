@@ -1724,3 +1724,558 @@ tbody tr.clickable:hover { background: #f4faf7; }
   .btn, button.btn { min-height: 34px !important; }
   .sky-filter-body input, .sky-filter-body select { font-size: 16px; height: 38px; }
 }
+
+/* ============================================================================
+   WAVE 3 TIER-A FULL-PAGE WORKSPACES (SkyCS 3-Pane eTicket + Customer 360°)
+   ============================================================================ */
+
+/* Shared Full-Page Detail Breadcrumb & Action Header */
+.fp-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.fp-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-breadcrumb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.fp-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: #ffffff;
+  color: #374151;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .12s, color .12s, background .12s;
+}
+.fp-back-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.fp-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.fp-crumbs a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.fp-crumbs a:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.fp-crumbs .fp-crumb-cur {
+  color: #111827;
+  font-weight: 700;
+}
+.fp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-title-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+}
+.fp-title-h1 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+.fp-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.fp-sla-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
+  white-space: nowrap;
+}
+.fp-sla-chip.warn {
+  background: #fefce8;
+  border-color: #fde047;
+  color: #a16207;
+}
+.fp-sla-chip.danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+.fp-sla-chip.paused {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+.fp-transitions-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid #f3f4f6;
+}
+.fp-transitions-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 4px;
+}
+
+/* ── eTicket 3-Pane Agent Workspace ─────────────────────────────────────── */
+.et-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 52px);
+  background: #f8fafc;
+  width: 100%;
+  max-width: 100%;
+}
+.et-3pane {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr) 316px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: #ffffff;
+}
+.et-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 68px;
+  background: #ffffff;
+}
+.et-pane-left {
+  border-right: 1px solid var(--border);
+  background: #fcfdfd;
+  gap: 12px;
+}
+.et-pane-center {
+  background: #f8fafc;
+  gap: 12px;
+}
+.et-pane-right {
+  border-left: 1px solid var(--border);
+  background: #ffffff;
+  gap: 12px;
+}
+.et-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-xs);
+}
+.et-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111827;
+}
+.et-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.et-field-stack label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #4b5563;
+  margin-bottom: 2px;
+}
+.et-field-stack input,
+.et-field-stack select,
+.et-field-stack textarea {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
+/* Compact Vertical SLA Stepper inside Left Pane (0 clipping at 296px!) */
+.et-vstepper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.et-vstep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.et-vstep-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: #e5e7eb;
+  color: #6b7280;
+}
+.et-vstep.done .et-vstep-dot {
+  background: var(--ok);
+  color: #ffffff;
+}
+.et-vstep.done .et-vstep-label {
+  color: #374151;
+  font-weight: 500;
+}
+.et-vstep.active .et-vstep-dot {
+  background: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.16);
+}
+.et-vstep.active .et-vstep-label {
+  color: #00703c;
+  font-weight: 700;
+}
+
+/* Message Thread & Rich Composer */
+.et-thread-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.et-thread-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.et-msg-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 13px;
+  box-shadow: var(--shadow-xs);
+}
+.et-msg-card.is-note {
+  background: #fefce8;
+  border-color: #fde047;
+}
+.et-msg-card.is-outgoing {
+  background: #f4faf7;
+  border-color: #bbf7d0;
+}
+.et-msg-card.is-pinned {
+  border-left: 3px solid var(--brand);
+}
+.et-msg-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.et-msg-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #111827;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.et-composer {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.et-composer-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border);
+}
+.et-composer-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.et-composer-body textarea {
+  border: 1px solid var(--border);
+  resize: vertical;
+  min-height: 82px;
+}
+.et-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.et-canned-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.et-canned-chip {
+  border: 1px solid var(--border);
+  background: #f9fafb;
+  color: #374151;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.et-canned-chip:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* Attachment Strip with Click-to-Zoom Thumbnails */
+.et-attach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.et-attach-item {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.et-attach-thumb {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  cursor: zoom-in;
+}
+
+/* Inline Transition Panel (Replaces nested popups!) */
+.et-inline-panel {
+  background: #f4faf7;
+  border: 1px solid var(--brand-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 6px;
+}
+
+/* Customer Summary Card in Right Pane */
+.et-cust-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.et-cust-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #00703c;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.et-recent-ticket {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  background: #ffffff;
+  transition: border-color .12s, background .12s;
+}
+.et-recent-ticket:hover {
+  border-color: var(--brand);
+  background: #f4faf7;
+}
+.et-recent-ticket.is-current {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* ── Customer 360° Full-Page Workspace ──────────────────────────────────── */
+.c360-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 52px);
+  background: #f8fafc;
+  width: 100%;
+  max-width: 100%;
+}
+.c360-body {
+  padding: 16px 20px 68px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+.c360-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.c360-tabs::-webkit-scrollbar { display: none; }
+.c360-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .12s, border-color .12s;
+}
+.c360-tab:hover { color: var(--brand); }
+.c360-tab.active {
+  color: var(--brand);
+  font-weight: 700;
+  border-bottom-color: var(--brand);
+}
+.c360-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f3f4f6;
+  color: #4b5563;
+}
+.c360-tab.active .c360-tab-count {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.c360-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Full-Page Form Container (Create eTicket / Create Customer) */
+.fp-form-wrap {
+  padding: 18px 20px 68px;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (max-width: 1180px) {
+  .et-3pane {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .et-pane-right {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 860px) {
+  .et-3pane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .et-pane-left {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .et-pane {
+    padding: 12px 10px 24px;
+  }
+  .c360-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .c360-body, .fp-form-wrap {
+    padding: 12px 10px 68px;
+  }
+  .fp-header {
+    padding: 10px 10px;
+  }
+}
