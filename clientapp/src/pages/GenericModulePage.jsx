@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, exportRowsToCsv, fmtNum } from '../api'
 import { CATALOG_REGISTRY } from '../data/catalogRegistry'
+import { formatFriendlyCatalogTitle } from '../utils/friendlyTitles'
 import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
@@ -119,31 +120,33 @@ export default function GenericModulePage() {
 
   const exportColumns = cols.map(c => ({ header: colLabel(c), key: c, width: 20 }))
 
+  const friendlyTitle = formatFriendlyCatalogTitle(mod?.title)
+
   useVinaPageExport({
-    label: mod.title,
+    label: friendlyTitle,
     onExcel: () => api.exportTableXlsx({
-      title: mod.title,
+      title: friendlyTitle,
       sheetName: mod.code,
       fileName: `${mod.id}.xlsx`,
       columns: exportColumns,
       rows
     }),
     onPdf: () => api.exportTablePdf({
-      title: mod.title,
-      subtitle: `Phân hệ ${mod.code} · ${rows.length} dòng hiển thị`,
+      title: friendlyTitle,
+      subtitle: `${friendlyTitle} · ${rows.length} dòng hiển thị`,
       fileName: `${mod.id}.pdf`,
       columns: exportColumns.slice(0, 10),
       rows,
       orientation: 'landscape'
     })
-  }, [mod.id, mod.title, mod.code, exportColumns, rows])
+  }, [mod.id, friendlyTitle, mod.code, exportColumns, rows])
 
   return (
     <div className="card">
       <div className="card-header">
         <div>
-          <h2 className="card-title">{mod.title} <span className="pill">{mod.code}</span></h2>
-          <div className="muted">Phân hệ: <span className="mono">{mod.code}</span> · Nhóm: {mod.group} · {cols.length} cột nghiệp vụ</div>
+          <h2 className="card-title">{friendlyTitle}</h2>
+          <div className="muted">Nhóm: {mod.group} · {cols.length} cột nghiệp vụ · {total} bản ghi</div>
         </div>
         <div className="row">
           <button type="button" className="btn ghost sm" disabled={rows.length === 0} onClick={() => exportRowsToCsv(`${mod.id}.csv`, rows)}>Xuất CSV</button>

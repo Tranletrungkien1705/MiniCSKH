@@ -35,6 +35,7 @@ import {
 import { auth } from './api'
 import { CATALOG_REGISTRY } from './data/catalogRegistry'
 import { REPORTS_CATALOG } from './data/reportsCatalog'
+import { formatFriendlyCatalogTitle } from './utils/friendlyTitles'
 import { CommandPalette } from './components/EnterprisePrimitives'
 import {
   VinaAppSwitcherButton,
@@ -141,6 +142,19 @@ const MASTER_GROUPS_ORDER = [
   '12. Danh mục Chung (Mst*)',
 ]
 
+const SHOWN_CATALOG_GROUPS = new Set(
+  NAV_GROUPS.map((g) => g.catalogGroup).filter(Boolean)
+)
+
+const OVERFLOW_GROUP_LABELS = {
+  '7. Sản phẩm, Xe & Dịch vụ (RO)': 'Sản phẩm, Xe & Dịch vụ (RO)',
+  '8. Màn hình động & Cấu hình cột': 'Màn hình động & Cấu hình cột',
+  '9. Hệ thống, Phân quyền & Inos': 'Hệ thống & Phân quyền',
+  '10. Hóa đơn, Thuế & Thanh toán': 'Hóa đơn, Thuế & Thanh toán',
+  '11. Webhook, Sequence & Tích hợp': 'Webhook & Tích hợp',
+  '12. Danh mục Chung (Mst*)': 'Danh mục dùng chung',
+}
+
 // Màn hình sử dụng SkyCS Full-Bleed Split Workspace (không bọc padding thừa)
 const WORKSPACE_ROUTES = ['/customers', '/etickets', '/calls', '/campaigns']
 
@@ -149,44 +163,6 @@ function getInitials(name = '') {
   if (parts.length === 0) return 'CS'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
-function formatFriendlyCatalogTitle(raw = '') {
-  let s = String(raw || '').trim()
-  if (!s) return ''
-  // Gỡ hậu tố mã kỹ thuật trong ngoặc như (Mst_Customer...), (ET_Ticket...)
-  s = s.replace(/\s*\((?:Mst|ET|Cpn|Rpt|Sys|Prd|OS|MD|WH|CCQ|Ser|Sv|KB)[A-Za-z0-9_.*-\s]*\)\s*/g, ' ').trim()
-  const dict = [
-    [/\bAttach Survey File Biz Files\b/gi, 'Tệp đính kèm Khảo sát'],
-    [/\bAttach Survey File Custom Fields\b/gi, 'Trường tùy biến Khảo sát'],
-    [/\bCustomer Default Tiket\b/gi, 'Cấu hình Phiếu mặc định theo KH'],
-    [/\bCustomer Dynamic Field\b/gi, 'Trường mở rộng Hồ sơ KH'],
-    [/\bCustomer Hist\b/gi, 'Lịch sử biến động Khách hàng'],
-    [/\bCustomer In Area\b/gi, 'Phân bổ Khách hàng theo Khu vực'],
-    [/\bCustomer In Customer V20\b/gi, 'Quan hệ Liên kết Khách hàng'],
-    [/\bCustomer In Group\b/gi, 'Phân nhóm Khách hàng'],
-    [/\bCustomer Phone\b/gi, 'Danh bạ Số điện thoại KH'],
-    [/\bCustomer Email\b/gi, 'Danh bạ Email Khách hàng'],
-    [/\bCustomer Gov ?ID\b/gi, 'Giấy tờ định danh CCCD/MST'],
-    [/\bTicket Priority\b/gi, 'Mức ưu tiên eTicket'],
-    [/\bTicket Status\b/gi, 'Trạng thái xử lý eTicket'],
-    [/\bTicket Type\b/gi, 'Phân loại eTicket'],
-    [/\bTicket Source\b/gi, 'Nguồn tiếp nhận eTicket'],
-    [/\bTicket Custom Type\b/gi, 'Loại phiếu tùy biến'],
-    [/\bTicket Deadline\b/gi, 'Hạn xử lý & SLA eTicket'],
-    [/\bTicket Rated\b/gi, 'Đánh giá chất lượng eTicket'],
-    [/\bTicket Remind Work\b/gi, 'Nhắc việc xử lý eTicket'],
-    [/\bCampaign Type\b/gi, 'Loại Chiến dịch CSKH'],
-    [/\bCampaign Status\b/gi, 'Trạng thái Chiến dịch'],
-    [/\bSurvey Question\b/gi, 'Bộ câu hỏi Khảo sát'],
-    [/\bCall Queue\b/gi, 'Hàng đợi Tổng đài'],
-    [/\bCall Record\b/gi, 'Bản ghi âm Cuộc gọi'],
-    [/\bSound Improve\b/gi, 'Cải thiện chất lượng Âm thanh'],
-    [/\bKB Post\b/gi, 'Bài viết Kho tri thức'],
-    [/\bKB Category\b/gi, 'Chuyên mục Kho tri thức'],
-  ]
-  for (const [rx, rep] of dict) s = s.replace(rx, rep)
-  return s.replace(/\s{2,}/g, ' ').trim()
 }
 
 function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
@@ -198,11 +174,12 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [openNavKey, setOpenNavKey] = useState(null)
   const [pinnedNavKey, setPinnedNavKey] = useState(null)
+  const [groupFilter, setGroupFilter] = useState('')
+  const [activeOverflowGroup, setActiveOverflowGroup] = useState('')
   const [mobileOpenGroups, setMobileOpenGroups] = useState({})
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [row2MoreOpen, setRow2MoreOpen] = useState(false)
   const [catQuery, setCatQuery] = useState('')
-  const [openCatGroups, setOpenCatGroups] = useState({})
   const [cmdOpen, setCmdOpen] = useState(false)
   const [sessionModalOpen, setSessionModalOpen] = useState(false)
   const [exportErr, setExportErr] = useState('')
@@ -227,10 +204,12 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     clearHoverTimer()
     setOpenNavKey(null)
     setPinnedNavKey(null)
+    setGroupFilter('')
   }
 
   const handleGroupEnter = (key) => {
     clearHoverTimer()
+    if (openNavKey !== key) setGroupFilter('')
     setOpenNavKey(key)
   }
 
@@ -362,7 +341,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     if (p.startsWith('/catalog/')) {
       const id = p.replace('/catalog/', '')
       const mod = CATALOG_REGISTRY.find((m) => m.id === id)
-      if (mod) return mod.title
+      if (mod) return formatFriendlyCatalogTitle(mod.title)
     }
     return exportConfig?.title || 'VinaCore CSKH'
   }, [loc.pathname, loc.search, exportConfig?.title])
@@ -413,10 +392,21 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const displayName = user?.userName || user?.name || user?.email || 'Chuyên viên'
   const initials = getInitials(displayName)
 
+  const overflowGroups = useMemo(
+    () =>
+      masterGroups
+        .filter((g) => !SHOWN_CATALOG_GROUPS.has(g.key))
+        .map((g) => ({
+          ...g,
+          displayTitle: OVERFLOW_GROUP_LABELS[g.key] || g.title,
+        })),
+    [masterGroups]
+  )
+
   const cq = catQuery.trim().toLowerCase()
-  const filteredMasterGroups = useMemo(() => {
-    if (!cq) return masterGroups
-    return masterGroups
+  const filteredOverflowGroups = useMemo(() => {
+    if (!cq) return overflowGroups
+    return overflowGroups
       .map((g) => ({
         ...g,
         items: g.items.filter(
@@ -426,10 +416,15 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
         ),
       }))
       .filter((g) => g.items.length > 0)
-  }, [masterGroups, cq])
+  }, [overflowGroups, cq])
 
-  const toggleCatGroup = (key) =>
-    setOpenCatGroups((prev) => ({ ...prev, [key]: !prev[key] }))
+  const selectedOverflow = useMemo(() => {
+    if (filteredOverflowGroups.length === 0) return null
+    return (
+      filteredOverflowGroups.find((g) => g.key === activeOverflowGroup) ||
+      filteredOverflowGroups[0]
+    )
+  }, [filteredOverflowGroups, activeOverflowGroup])
 
   return (
     <div className="sky-shell">
@@ -466,10 +461,25 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               const matchedCatGroup = group.catalogGroup
                 ? masterGroups.find((g) => g.key === group.catalogGroup)
                 : null
-              const subCatalogItems = matchedCatGroup ? matchedCatGroup.items.slice(0, 7) : []
-              const totalCatalogCount = matchedCatGroup ? matchedCatGroup.items.length : 0
-              const subReportItems = group.isReportsGroup ? REPORTS_CATALOG.slice(0, 7) : []
-              const hasRightCol = subCatalogItems.length > 0 || subReportItems.length > 0
+              const gf = isOpen ? groupFilter.trim().toLowerCase() : ''
+              const allCatalogItems = matchedCatGroup ? matchedCatGroup.items : []
+              const subCatalogItems = gf
+                ? allCatalogItems.filter(
+                    (it) =>
+                      it.label.toLowerCase().includes(gf) ||
+                      (it.sub || '').toLowerCase().includes(gf)
+                  )
+                : allCatalogItems
+              const totalCatalogCount = allCatalogItems.length
+              const allReportItems = group.isReportsGroup ? REPORTS_CATALOG : []
+              const subReportItems = gf
+                ? allReportItems.filter(
+                    (r) =>
+                      r.title.toLowerCase().includes(gf) ||
+                      (r.code || '').toLowerCase().includes(gf)
+                  )
+                : allReportItems
+              const hasRightCol = totalCatalogCount > 0 || allReportItems.length > 0
 
               return (
                 <div
@@ -526,11 +536,24 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
                       {hasRightCol && (
                         <div className="sky-dd-col sky-dd-secondary">
-                          <div className="sky-dd-title">
-                            {group.isReportsGroup
-                              ? `Báo cáo chuyên sâu (${REPORTS_CATALOG.length})`
-                              : `Phân hệ & Danh mục (${totalCatalogCount})`}
+                          <div className="sky-dd-head-row">
+                            <div className="sky-dd-title">
+                              {group.isReportsGroup
+                                ? `Tất cả báo cáo (${allReportItems.length})`
+                                : `Tất cả màn hình trong nhóm (${totalCatalogCount})`}
+                            </div>
                           </div>
+                          {(totalCatalogCount > 8 || allReportItems.length > 8) && (
+                            <div className="sky-dd-search">
+                              <input
+                                type="text"
+                                value={groupFilter}
+                                onChange={(e) => setGroupFilter(e.target.value)}
+                                placeholder={`Lọc nhanh trong ${group.label.toLowerCase()}...`}
+                                aria-label={`Lọc nhanh màn hình nhóm ${group.label}`}
+                              />
+                            </div>
+                          )}
                           <div className="sky-dd-sublist">
                             {group.isReportsGroup
                               ? subReportItems.map((r) => (
@@ -557,25 +580,13 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
                                     <span>{it.label}</span>
                                   </Link>
                                 ))}
+                            {((group.isReportsGroup && subReportItems.length === 0) ||
+                              (!group.isReportsGroup && subCatalogItems.length === 0)) && (
+                              <div className="muted center" style={{ padding: 12 }}>
+                                Không có màn hình khớp từ khóa.
+                              </div>
+                            )}
                           </div>
-                          <button
-                            type="button"
-                            className="sky-dd-more-link"
-                            onClick={() => {
-                              if (group.isReportsGroup) {
-                                closeAllNavMenus()
-                                nav('/reports')
-                              } else {
-                                setOpenCatGroups((prev) => ({ ...prev, [group.catalogGroup]: true }))
-                                setPinnedNavKey('more')
-                                setOpenNavKey('more')
-                              }
-                            }}
-                          >
-                            {group.isReportsGroup
-                              ? `Xem tất cả ${REPORTS_CATALOG.length} báo cáo →`
-                              : `Xem tất cả ${totalCatalogCount} phân hệ trong nhóm →`}
-                          </button>
                         </div>
                       )}
                     </div>
@@ -592,69 +603,72 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
               <button
                 type="button"
                 className={`sky-nav-more-btn${isMoreRouteActive || openNavKey === 'more' ? ' active' : ''}`}
-                aria-label="Danh mục 210 phân hệ & Quản trị mở rộng"
+                aria-label="Các nhóm màn hình mở rộng khác"
                 aria-haspopup="menu"
                 aria-expanded={openNavKey === 'more'}
-                title="Danh mục 210 phân hệ & Quản trị mở rộng"
+                title={`Các nhóm màn hình chưa hiển thị trên thanh chính (${overflowGroups.length} nhóm)`}
                 onClick={() => handleGroupClick('more')}
               >
                 <MoreHorizontal size={18} strokeWidth={2} />
               </button>
 
               {openNavKey === 'more' && (
-                <div className="sky-nav-dropdown sky-nav-dropdown-more" role="dialog" aria-label="Danh mục phân hệ mở rộng">
-                  <div className="sky-menu-section">
-                    Danh mục dùng chung ({CATALOG_REGISTRY.length} phân hệ)
-                  </div>
-                  <div className="sky-catalog-search">
-                    <input
-                      type="text"
-                      value={catQuery}
-                      onChange={(e) => setCatQuery(e.target.value)}
-                      placeholder="Tìm nhanh trong 210 phân hệ..."
-                      aria-label="Tìm nhanh phân hệ danh mục"
-                    />
-                  </div>
-                  <div className="sky-catalog-scroll">
-                    {filteredMasterGroups.map((g) => {
-                      const isOpen = Boolean(cq) || Boolean(openCatGroups[g.key])
-                      return (
-                        <div key={g.key}>
+                <div className="sky-nav-dropdown sky-nav-dropdown-overflow" role="dialog" aria-label="Nhóm màn hình mở rộng">
+                  <div className="sky-dd-col sky-overflow-groups">
+                    <div className="sky-dd-title">Nhóm màn hình mở rộng ({overflowGroups.length})</div>
+                    <div className="sky-dd-search">
+                      <input
+                        type="text"
+                        value={catQuery}
+                        onChange={(e) => setCatQuery(e.target.value)}
+                        placeholder="Lọc nhanh các nhóm mở rộng..."
+                        aria-label="Lọc nhanh nhóm mở rộng"
+                      />
+                    </div>
+                    <div className="sky-overflow-group-list">
+                      {filteredOverflowGroups.map((g) => {
+                        const isSel = selectedOverflow?.key === g.key
+                        return (
                           <button
+                            key={g.key}
                             type="button"
-                            className="sky-menu-item"
-                            style={{ fontWeight: 600, fontSize: 12.5 }}
-                            onClick={() => toggleCatGroup(g.key)}
-                            aria-expanded={isOpen}
+                            className={`sky-overflow-group-btn${isSel ? ' active' : ''}`}
+                            onMouseEnter={() => setActiveOverflowGroup(g.key)}
+                            onClick={() => setActiveOverflowGroup(g.key)}
                           >
-                            <span className="sky-menu-item-left">
-                              <Layers size={14} strokeWidth={1.9} />
-                              <span>{g.title} ({g.items.length})</span>
-                            </span>
-                            {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <span className="sky-overflow-group-name">{g.displayTitle}</span>
+                            <span className="sky-overflow-group-count">{g.items.length}</span>
                           </button>
-                          {isOpen &&
-                            g.items.map((it) => (
-                              <Link
-                                key={it.to}
-                                to={it.to}
-                                className={`sky-menu-item${loc.pathname === it.to ? ' active' : ''}`}
-                                style={{ paddingLeft: 28, fontSize: 12.5 }}
-                                onClick={closeAllNavMenus}
-                              >
-                                <span className="sky-menu-item-left">
-                                  <span>{it.label}</span>
-                                </span>
-                              </Link>
-                            ))}
+                        )
+                      })}
+                      {filteredOverflowGroups.length === 0 && (
+                        <div className="muted center" style={{ padding: 14 }}>
+                          Không tìm thấy nhóm phù hợp.
                         </div>
-                      )
-                    })}
-                    {filteredMasterGroups.length === 0 && (
-                      <div className="muted center" style={{ padding: 14 }}>
-                        Không tìm thấy phân hệ phù hợp.
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="sky-dd-col sky-dd-secondary sky-overflow-screens">
+                    <div className="sky-dd-title">
+                      {selectedOverflow
+                        ? `${selectedOverflow.displayTitle} (${selectedOverflow.items.length} màn hình)`
+                        : 'Danh sách màn hình'}
+                    </div>
+                    <div className="sky-dd-sublist sky-overflow-sublist">
+                      {selectedOverflow?.items.map((it) => (
+                        <Link
+                          key={it.to}
+                          to={it.to}
+                          role="menuitem"
+                          className={`sky-dd-subitem${loc.pathname === it.to ? ' active' : ''}`}
+                          onClick={closeAllNavMenus}
+                        >
+                          <Layers size={13} strokeWidth={1.9} />
+                          <span>{it.label}</span>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}

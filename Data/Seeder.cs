@@ -135,7 +135,7 @@ public static partial class Seeder
         await SeedSkyCsAsync(db);
 
         if (includeRichEnterpriseDemo)
-            await SeedRichEnterpriseDemoAsync(db);
+            await SafeSeedStepAsync(db, nameof(SeedRichEnterpriseDemoAsync), () => SeedRichEnterpriseDemoAsync(db));
     }
 
     /// <summary>
@@ -144,6 +144,19 @@ public static partial class Seeder
     /// ConvPriority.cs:12-16, ConvSource.cs:12-15, ConvChannel.cs:12-20) — xem ConvConst.
     /// Idempotent: mỗi khối chỉ chạy khi bảng còn rỗng.
     /// </summary>
+    private static async Task SafeSeedStepAsync(AppDbContext db, string stepName, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            db.ChangeTracker.Clear();
+            Console.Error.WriteLine($"[MiniCSKH Seeder] Bỏ qua bước lỗi '{stepName}': {ex.Message}");
+        }
+    }
+
     private static async Task SeedSkyCsAsync(AppDbContext db)
     {
         if (!await db.ConvLookups.AnyAsync())
@@ -335,48 +348,24 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
-        // Dữ liệu mồi eTicket V20 (port 1:1 ETTicketController.cs — ET_Ticket)
-        await SeedEtTicketsAsync(db);
-
-        // Dữ liệu mồi cấu hình hệ thống CSKH (port 1:1 SystemSettingController.cs — SystemSetting)
-        await SeedSystemSettingsAsync(db);
-
-        // Dữ liệu mồi Wave 3 (Mst_Customer / CpnCampaign / KB_Post)
-        await SeedMstCustomersAsync(db);
-        await SeedCpnCampaignsAsync(db);
-        await SeedKbPostsAsync(db);
-
-        // Dữ liệu mồi Wave 4 (Mst_Tag / Mst_Department / Notification)
-        await SeedMstDepartmentsAsync(db);
-        await SeedMstTagsAsync(db);
-        await SeedNotificationsAsync(db);
-
-        // Dữ liệu mồi Wave 5 (Cpn_SurveyTicket / Cpn_ZaloCampaign / Sys_User / Sys_Group / Mst_Establish*)
-        await SeedWave5Async(db);
-
-        // Dữ liệu mồi Wave 6 (Mst_SLA / Mst_TicketType / Mst_TicketCatalog / Mst_ReceptionChannel / Mst_CampaignType / Sys_Access)
-        await SeedWave6Async(db);
-
-        // Dữ liệu mồi Wave 7 (8 cụm mở rộng 24 bảng)
-        await SeedWave7Async(db);
-
-        // Dữ liệu mồi Wave 8 (8 cụm mở rộng 26 bảng + 3 enum)
-        await SeedWave8Async(db);
-
-        // Dữ liệu mồi Wave 9 (8 cụm mở rộng 32 bảng)
-        await SeedWave9Async(db);
-
-        // Dữ liệu mồi Wave 10 (8 cụm mở rộng 56 bảng)
-        await SeedWave10Async(db);
-
-        // Dữ liệu mồi Wave 11 (8 cụm mở rộng 57 bảng)
-        await SeedWave11Async(db);
-
-        // Dữ liệu mồi Wave 12 (8 cụm chốt 100% 2023.8A.SkyCS — 43 bảng)
-        await SeedWave12Async(db);
-
-        // Phase 1B: Mã giải pháp, Lịch nghỉ lễ VN & Survey Tokens
-        await SeedPhase1BWorkflowsAsync(db);
+        // Dữ liệu mồi từng phân hệ được cô lập lỗi (1 bước lỗi không bao giờ chặn các bảng còn lại trên Neon Postgres)
+        await SafeSeedStepAsync(db, nameof(SeedEtTicketsAsync), () => SeedEtTicketsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedSystemSettingsAsync), () => SeedSystemSettingsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedMstCustomersAsync), () => SeedMstCustomersAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedCpnCampaignsAsync), () => SeedCpnCampaignsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedKbPostsAsync), () => SeedKbPostsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedMstDepartmentsAsync), () => SeedMstDepartmentsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedMstTagsAsync), () => SeedMstTagsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedNotificationsAsync), () => SeedNotificationsAsync(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave5Async), () => SeedWave5Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave6Async), () => SeedWave6Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave7Async), () => SeedWave7Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave8Async), () => SeedWave8Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave9Async), () => SeedWave9Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave10Async), () => SeedWave10Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave11Async), () => SeedWave11Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedWave12Async), () => SeedWave12Async(db));
+        await SafeSeedStepAsync(db, nameof(SeedPhase1BWorkflowsAsync), () => SeedPhase1BWorkflowsAsync(db));
     }
 
     private static async Task SeedPhase1BWorkflowsAsync(AppDbContext db)
@@ -1696,8 +1685,8 @@ public static partial class Seeder
         if (!await db.CarCars.AnyAsync())
         {
             db.CarCars.AddRange(
-                new CarCar { PlateNoSys = "CAR_29A_001", SrcOrgID = "ORG_DEFAULT", PlateNo = "29A-123.45", VIN = "RLHFE123456789001", ColorCode = "WHITE", ColorName = "Trắng ngọc trai", BrandCode = "HYUNDAI", ProductGrpCode = "ACCENT", ProductGrpName = "Hyundai Accent 1.4 AT", EngineNo = "G4LC001", WarrantyDate = "2028-12-31", FlagActive = "1", FlagPlateNo = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
-                new CarCar { PlateNoSys = "CAR_51F_002", SrcOrgID = "ORG_DEFAULT", PlateNo = "51F-678.90", VIN = "RLHFE123456789002", ColorCode = "BLACK", ColorName = "Đen ánh kim", BrandCode = "HYUNDAI", ProductGrpCode = "SANTA_FE", ProductGrpName = "Hyundai SantaFe Premium", EngineNo = "G4KM002", WarrantyDate = "2029-06-30", FlagActive = "1", FlagPlateNo = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+                new CarCar { PlateNoSys = "CAR_29A_001", SrcOrgID = "ORG_DEFAULT", PlateNo = "29A-123.45", VIN = "RLHFE123456789001", ColorCode = "WHITE", ColorName = "Trắng ngọc trai", BrandCode = "VINACORE", ProductGrpCode = "SEDAN_AT", ProductGrpName = "VinaCore Sedan 1.4 AT", EngineNo = "G4LC001", WarrantyDate = "2028-12-31", FlagActive = "1", FlagPlateNo = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
+                new CarCar { PlateNoSys = "CAR_51F_002", SrcOrgID = "ORG_DEFAULT", PlateNo = "51F-678.90", VIN = "RLHFE123456789002", ColorCode = "BLACK", ColorName = "Đen ánh kim", BrandCode = "VINACORE", ProductGrpCode = "SUV_PREM", ProductGrpName = "VinaCore SUV Premium", EngineNo = "G4KM002", WarrantyDate = "2029-06-30", FlagActive = "1", FlagPlateNo = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
             await db.SaveChangesAsync();
         }
         if (!await db.MstCustomerV20s.AnyAsync())
@@ -1869,21 +1858,81 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
-        // Cụm 8: Mst_BulletinType / Mst_CateShareType / Mst_AudioAnalysisTypeSearch / Mst_ParamPrivate
+        // Cụm 8: Tách điều kiện kiểm tra ĐỘC LẬP cho từng bảng (tránh bảng này đã có dữ liệu làm bỏ qua bảng khác trên Postgres live)
         if (!await db.MstBulletinTypes.AnyAsync())
         {
             db.MstBulletinTypes.AddRange(
                 new MstBulletinType { BulletinType = "SYSTEM_NEWS", BulletinTypeName = "Thông báo hệ thống", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" },
                 new MstBulletinType { BulletinType = "POLICY", BulletinTypeName = "Chính sách CSKH", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstCateShareTypes.AnyAsync())
+        {
             db.MstCateShareTypes.AddRange(
                 new MstCateShareType { CateShareType = "PUBLIC", CateShareTypeName = "Công khai toàn mạng", OrderIdx = 1, FlagActive = "1" },
                 new MstCateShareType { CateShareType = "INTERNAL", CateShareTypeName = "Nội bộ tổ chức", OrderIdx = 2, FlagActive = "1" });
-            db.MstAudioAnalysisTypeSearches.Add(new MstAudioAnalysisTypeSearch
+            await db.SaveChangesAsync();
+        }
+        if (await db.MstAudioAnalysisTypeSearches.CountAsync() < 5)
+        {
+            var existingTypes = await db.MstAudioAnalysisTypeSearches.Select(x => x.AudioAnalysisType).ToListAsync();
+            var seedAudioRows = new[]
             {
-                AudioAnalysisType = AudioAnalysisTypeConst.SpeechToText, ListAudioAnalysisType = "SPEECHTOTEXT,AUDIOTOSOUNDVALUE",
-                NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", KeyWord = "hóa đơn", FlagActive = "1",
-                Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
-            });
+                new MstAudioAnalysisTypeSearch
+                {
+                    AudioAnalysisType = AudioAnalysisTypeConst.SpeechToText,
+                    ListAudioAnalysisType = "SPEECHTOTEXT,AUDIOTOSOUNDVALUE",
+                    NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", MST = "0101234567",
+                    KeyWord = "hóa đơn, bảo hành, hoàn tiền", FlagActive = "1",
+                    FromDate = "2026-01-01", ToDate = "2026-12-31",
+                    Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+                new MstAudioAnalysisTypeSearch
+                {
+                    AudioAnalysisType = "SENTIMENT_AI",
+                    ListAudioAnalysisType = "SENTIMENT_AI,TONE_STRESS",
+                    NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", MST = "0101234567",
+                    KeyWord = "bức xúc, khiếu nại, trễ hẹn SLA", FlagActive = "1",
+                    FromDate = "2026-01-01", ToDate = "2026-12-31",
+                    Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+                new MstAudioAnalysisTypeSearch
+                {
+                    AudioAnalysisType = "KEYWORD_ALERT",
+                    ListAudioAnalysisType = "KEYWORD_ALERT,RISK_ESCALATION",
+                    NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", MST = "0101234567",
+                    KeyWord = "hủy hợp đồng, trả hàng, quản lý", FlagActive = "1",
+                    FromDate = "2026-01-01", ToDate = "2026-12-31",
+                    Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+                new MstAudioAnalysisTypeSearch
+                {
+                    AudioAnalysisType = "SILENCE_HOLD",
+                    ListAudioAnalysisType = "SILENCE_HOLD,TALK_RATIO",
+                    NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", MST = "0101234567",
+                    KeyWord = "giữ máy > 20s, im lặng kéo dài", FlagActive = "1",
+                    FromDate = "2026-01-01", ToDate = "2026-12-31",
+                    Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+                new MstAudioAnalysisTypeSearch
+                {
+                    AudioAnalysisType = "SCRIPT_QA",
+                    ListAudioAnalysisType = "SCRIPT_QA,GREETING_CLOSING",
+                    NetworkID = "NW_DEFAULT", SrcOrgID = "ORG_DEFAULT", MST = "0101234567",
+                    KeyWord = "câu chào chuẩn, xác nhận thông tin, cảm ơn", FlagActive = "1",
+                    FromDate = "2026-01-01", ToDate = "2026-12-31",
+                    Ft_PageIndex = 0, Ft_PageSize = 20, LogLUDTimeUTC = nowStr, LogLUBy = "system"
+                },
+            };
+            foreach (var r in seedAudioRows)
+            {
+                if (!existingTypes.Contains(r.AudioAnalysisType, StringComparer.OrdinalIgnoreCase))
+                    db.MstAudioAnalysisTypeSearches.Add(r);
+            }
+            await db.SaveChangesAsync();
+        }
+        if (!await db.MstParamPrivates.AnyAsync())
+        {
             db.MstParamPrivates.Add(new MstParamPrivate { ParamCode = "AUTO_AUDIO_ANALYSIS", NetworkID = "NW_DEFAULT", ParamValue = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
             await db.SaveChangesAsync();
         }
