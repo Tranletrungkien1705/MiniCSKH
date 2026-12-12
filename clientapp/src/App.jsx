@@ -221,6 +221,11 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
   const rightControlsRef = useRef(null)
   const navRef = useRef(null)
   const hoverCloseTimer = useRef(null)
+  const pinnedNavKeyRef = useRef(null)
+  const setPinnedNav = (val) => {
+    pinnedNavKeyRef.current = val
+    setPinnedNavKey(val)
+  }
   const userMenuRef = useRef(null)
   const row2MoreRef = useRef(null)
   const downOnSessionBackdrop = useRef(false)
@@ -277,33 +282,37 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
 
   const closeAllNavMenus = () => {
     clearHoverTimer()
+    setPinnedNav(null)
     setOpenNavKey(null)
-    setPinnedNavKey(null)
     setGroupFilter('')
   }
 
   const handleGroupEnter = (key) => {
     clearHoverTimer()
+    if (pinnedNavKeyRef.current && pinnedNavKeyRef.current !== key) {
+      setPinnedNav(null)
+    }
     if (openNavKey !== key) setGroupFilter('')
     setOpenNavKey(key)
   }
 
   const handleGroupLeave = (key) => {
     clearHoverTimer()
-    if (pinnedNavKey === key) return
+    if (pinnedNavKeyRef.current === key) return
     hoverCloseTimer.current = window.setTimeout(() => {
-      setOpenNavKey((cur) => (cur === key && pinnedNavKey !== key ? null : cur))
-    }, 170)
+      if (pinnedNavKeyRef.current === key) return
+      setOpenNavKey((cur) => (cur === key ? null : cur))
+    }, 240)
   }
 
   const handleGroupClick = (key) => {
     clearHoverTimer()
     // Click vào nhóm màn hình KHÔNG chuyển màn đang mở — chỉ mở/ghim hoặc đóng danh sách màn hình trong nhóm
-    if (pinnedNavKey === key) {
-      setPinnedNavKey(null)
+    if (pinnedNavKeyRef.current === key) {
+      setPinnedNav(null)
       setOpenNavKey(null)
     } else {
-      setPinnedNavKey(key)
+      setPinnedNav(key)
       setOpenNavKey(key)
     }
   }
