@@ -932,8 +932,36 @@ export default function App() {
     else setChecking(false)
   }, [isPublicRoute])
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1'
+        } catch {
+          return false
+        }
+      })()
+  )
+
   useEffect(() => {
-    if (!isPublicRoute && !checking && !user && !ssoError) startSsoLogin()
+    if (user) {
+      try { sessionStorage.removeItem('vc_sso_retried') } catch {}
+      return
+    }
+    if (isPublicRoute || checking) return
+    if (!ssoError) {
+      startSsoLogin()
+      return
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try { sessionStorage.setItem('vc_sso_retried', '1') } catch {}
+          startSsoLogin()
+        }, 1200)
+        return () => clearTimeout(t)
+      }
+    } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPublicRoute, checking, user, ssoError])
 
@@ -961,7 +989,7 @@ export default function App() {
     )
   }
 
-  if (checking || (!user && !ssoError)) {
+  if (checking || (!user && (!ssoError || ssoRetrying))) {
     return (
       <div className="cskh-sso-splash" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#0f172a' }}>
         <div>Đang đồng bộ phiên đăng nhập tập trung MiniSSO...</div>
@@ -976,19 +1004,8 @@ export default function App() {
           <h3 style={{ margin: 0 }}>VinaCore CSKH 360°</h3>
           <div className="muted">Không thể đăng nhập qua MiniSSO ({ssoError}). Vui lòng thử lại.</div>
           <button type="button" className="btn" onClick={startSsoLogin}>
-            Đăng nhập tập trung qua MiniSSO
+            Đăng nhập qua MiniSSO
           </button>
-          {(ssoInfo?.ssoRegisterUrl || ssoInfo?.ssoAuthority) ? (
-            <a
-              href={ssoInfo.ssoRegisterUrl || `${String(ssoInfo.ssoAuthority).replace(/\/$/, '')}/register`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Đăng ký tài khoản mới
-            </a>
-          ) : (
-            <span className="muted">Chưa cấu hình MiniSSO (thiếu SSO_AUTHORITY).</span>
-          )}
         </div>
       </div>
     )
