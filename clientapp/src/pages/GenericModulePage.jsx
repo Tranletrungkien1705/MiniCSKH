@@ -488,7 +488,7 @@ export default function GenericModulePage() {
                 const isJson = typeof v === 'string' && (v.trim().startsWith('{') || v.trim().startsWith('['))
                 let formatted = raw
                 if (isJson) {
-                  try { formatted = JSON.stringify(JSON.parse(v), null, 2) } catch { /* keep raw */ }
+                  try { formatted = JSON.stringify(JSON.parse(v), null, 2) } catch (err) { console.warn('[VinaCore]', err?.message || err); }
                 }
                 return (
                   <div className="dl-item" key={k} style={isJson ? { gridColumn: '1 / -1' } : undefined}>

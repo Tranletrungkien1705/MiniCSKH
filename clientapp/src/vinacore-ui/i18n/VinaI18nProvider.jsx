@@ -554,13 +554,12 @@ export function VinaLanguageSwitcher({ style = null }) {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        border: '1px solid #e5e7eb',
-        borderRadius: 6,
+        border: '1px solid #cbd5e1',
+        borderRadius: 8,
         overflow: 'hidden',
-        background: '#ffffff',
-        height: 32,
+        background: '#f8fafc',
         fontSize: 12,
-        fontWeight: 600,
+        fontWeight: 700,
         ...(style || {}),
       }}
     >
@@ -572,13 +571,12 @@ export function VinaLanguageSwitcher({ style = null }) {
           aria-pressed={lang === code}
           style={{
             border: 'none',
-            height: '100%',
-            padding: '0 9px',
+            padding: '5px 9px',
             cursor: 'pointer',
-            background: lang === code ? '#00703c' : 'transparent',
-            color: lang === code ? '#ffffff' : '#4b5563',
-            fontWeight: 600,
-            fontSize: 11.5,
+            background: lang === code ? '#0f766e' : 'transparent',
+            color: lang === code ? '#ffffff' : '#334155',
+            fontWeight: 700,
+            fontSize: 12,
           }}
         >
           {code.toUpperCase()}

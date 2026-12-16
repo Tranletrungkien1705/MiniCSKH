@@ -74,7 +74,7 @@ export default function MeetingRoomPage({ currentUser }) {
 
   const closeMedia = () => {
     if (pcRef.current) {
-      try { pcRef.current.close() } catch {}
+      try { pcRef.current.close() } catch (err) { console.warn('[VinaCore]', err?.message || err); }
       pcRef.current = null
     }
     if (localStreamRef.current) {
@@ -165,13 +165,13 @@ export default function MeetingRoomPage({ currentUser }) {
     conn.on('ReceiveAnswer', async (_from, sdpJson) => {
       try {
         if (pcRef.current) await pcRef.current.setRemoteDescription(JSON.parse(sdpJson))
-      } catch {}
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     })
 
     conn.on('ReceiveIceCandidate', async (_from, candJson) => {
       try {
         if (pcRef.current) await pcRef.current.addIceCandidate(JSON.parse(candJson))
-      } catch {}
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     })
 
     conn.on('PeerLeft', () => {

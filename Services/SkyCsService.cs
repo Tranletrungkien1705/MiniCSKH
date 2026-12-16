@@ -70,7 +70,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     // ════════════════════════════════════════ SLA ════════════════════════════════════════
 
     /// <summary>Port 1:1 <c>WorkSettingController.cs:556</c> <c>SLAs()</c> — SLAManager.GetAll(OrgId), KHÔNG lọc IsActive.</summary>
-    public Task<List<Sla>> SlaListAsync() => db.Slas.OrderBy(s => s.Level).ThenBy(s => s.Id).ToListAsync();
+    public Task<List<Sla>> SlaListAsync() => db.Slas.AsNoTracking().OrderBy(s => s.Level).ThenBy(s => s.Id).ToListAsync();
 
     /// <summary>
     /// Port 1:1 <c>WorkSettingController.cs:577</c> <c>EditSLA(long id)</c>.
@@ -78,9 +78,9 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     /// (WorkSettingController.cs:582). Ở đích guard này do query filter theo tenant lo
     /// (Data/AppDbContext.cs) ⇒ bản ghi khác org trả về null, không phải ném lỗi.
     /// </summary>
-    public Task<Sla?> SlaGetAsync(int id) => db.Slas.FirstOrDefaultAsync(s => s.Id == id);
+    public Task<Sla?> SlaGetAsync(int id) => db.Slas.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
 
-    public Task<List<BizHour>> BizHoursAsync() => db.BizHours.Where(h => h.IsActive).ToListAsync();
+    public Task<List<BizHour>> BizHoursAsync() => db.BizHours.AsNoTracking().Where(h => h.IsActive).ToListAsync();
 
     /// <summary>
     /// Port 1:1 <c>WorkSettingController.cs:602</c> <c>EditSLA(SLA model)</c> [HttpPost].
@@ -134,7 +134,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
 
     public async Task<List<Conversation>> ConvListAsync(int? statusId, int? priorityId, int? picId, string? q, int? channelId = null, int? teamId = null, string? tag = null)
     {
-        var query = db.Conversations.AsQueryable();
+        var query = db.Conversations.AsNoTracking().AsQueryable();
         if (statusId is > 0) query = query.Where(c => c.StatusId == statusId);
         if (priorityId is > 0) query = query.Where(c => c.PriorityId == priorityId);
         if (picId is > 0) query = query.Where(c => c.PicId == picId);
@@ -157,10 +157,10 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
 
         // Nạp đối tượng liên quan bằng lệnh RIÊNG (không Include): cột *Id của nguồn không có
         // khóa ngoại thật và dùng 0 = "không chọn" — xem ghi chú ở Data/AppDbContext.cs.
-        var khs = await db.CsCustomers.ToDictionaryAsync(x => x.Id);
-        var teams = await db.Teams.ToDictionaryAsync(x => x.Id);
-        var slas = await db.Slas.ToDictionaryAsync(x => x.Id);
-        var agents = await db.Agents.ToDictionaryAsync(x => x.Id);
+        var khs = await db.CsCustomers.AsNoTracking().ToDictionaryAsync(x => x.Id);
+        var teams = await db.Teams.AsNoTracking().ToDictionaryAsync(x => x.Id);
+        var slas = await db.Slas.AsNoTracking().ToDictionaryAsync(x => x.Id);
+        var agents = await db.Agents.AsNoTracking().ToDictionaryAsync(x => x.Id);
         foreach (var c in list)
         {
             if (khs.TryGetValue(c.CustomerId, out var kh)) c.Customer = kh;
@@ -178,13 +178,13 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     /// </summary>
     public async Task<Conversation?> ConvGetAsync(int id)
     {
-        var conv = await db.Conversations.FirstOrDefaultAsync(c => c.Id == id);
+        var conv = await db.Conversations.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
         if (conv == null) return null;
-        conv.Customer = await db.CsCustomers.FirstOrDefaultAsync(x => x.Id == conv.CustomerId) ?? new CsCustomer();
-        conv.Team = await db.Teams.FirstOrDefaultAsync(x => x.Id == conv.TeamId);
-        conv.Product = await db.Products.FirstOrDefaultAsync(x => x.Id == conv.ProductId);
-        conv.SLA = await db.Slas.FirstOrDefaultAsync(x => x.Id == conv.SLAId);
-        conv.Pic = await db.Agents.FirstOrDefaultAsync(x => x.Id == conv.PicId);
+        conv.Customer = await db.CsCustomers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conv.CustomerId) ?? new CsCustomer();
+        conv.Team = await db.Teams.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conv.TeamId);
+        conv.Product = await db.Products.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conv.ProductId);
+        conv.SLA = await db.Slas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conv.SLAId);
+        conv.Pic = await db.Agents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conv.PicId);
         conv.CalcSlaSatisfaction();
         return conv;
     }
@@ -197,11 +197,11 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     {
         var conv = await ConvGetAsync(id);
         if (conv == null) return null;
-        conv.Messages = await db.ConvMessages
+        conv.Messages = await db.ConvMessages.AsNoTracking()
             .Where(m => m.ConvId == id)
             .OrderByDescending(m => m.IsPinned).ThenBy(m => m.Id)
             .ToListAsync();
-        conv.Followers = await db.ConvFollows
+        conv.Followers = await db.ConvFollows.AsNoTracking()
             .Where(f => f.ConvId == id)
             .OrderBy(f => f.Id)
             .ToListAsync();
@@ -225,7 +225,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
             StatusId = ConvConst.STATUS_OPEN,
             SourceId = ConvConst.SOURCE_OTHER
         };
-        var uit = await db.UserInTeams.FirstOrDefaultAsync(u => u.UserId == currentUserId);
+        var uit = await db.UserInTeams.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == currentUserId);
         if (uit != null) { conv.TeamId = uit.TeamId; conv.PicId = currentUserId; }
         return conv;
     }
@@ -233,17 +233,17 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     /// <summary>Port 1:1 ConvEdit.cshtml:3-17 — MỌI danh sách tra cứu đều lọc IsActive, TRỪ TeamList (nguồn ConversationController.cs:1119 gọi GetAll không lọc).</summary>
     public async Task<ConvEditLists> ConvEditListsAsync()
     {
-        var lk = await db.ConvLookups.Where(x => x.IsActive).ToListAsync();
+        var lk = await db.ConvLookups.AsNoTracking().Where(x => x.IsActive).ToListAsync();
         List<ConvLookup> Loai(ConvLookupKind k) => lk.Where(x => x.Kind == k).OrderBy(x => x.Code).ToList();
         return new ConvEditLists(
             Loai(ConvLookupKind.Type), Loai(ConvLookupKind.Status), Loai(ConvLookupKind.Source),
             Loai(ConvLookupKind.Priority), Loai(ConvLookupKind.Channel),
-            await db.Companies.OrderBy(c => c.Name).ToListAsync(),
-            await db.Teams.OrderBy(t => t.Name).ToListAsync(),
-            await db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync(),
-            await db.UserInTeams.ToListAsync(),
-            await db.Slas.Where(s => s.AvailableStatus == AvailableStatuses.Active).ToListAsync(),
-            await db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync());
+            await db.Companies.AsNoTracking().OrderBy(c => c.Name).ToListAsync(),
+            await db.Teams.AsNoTracking().OrderBy(t => t.Name).ToListAsync(),
+            await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync(),
+            await db.UserInTeams.AsNoTracking().ToListAsync(),
+            await db.Slas.AsNoTracking().Where(s => s.AvailableStatus == AvailableStatuses.Active).ToListAsync(),
+            await db.Agents.AsNoTracking().Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync());
     }
 
     private async Task EnsureConvFollowAsync(int convId, int userId)
@@ -637,7 +637,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
 
     public async Task<List<Work>> WorkListAsync(WorkStatuses? status, int? userId, string? q)
     {
-        var query = db.Works.Include(w => w.Followers).AsQueryable();
+        var query = db.Works.AsNoTracking().Include(w => w.Followers).AsQueryable();
         if (status.HasValue) query = query.Where(w => w.Status == status.Value);
         if (userId is > 0) query = query.Where(w => w.UserId == userId);
         if (!string.IsNullOrWhiteSpace(q))
@@ -648,8 +648,8 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
         var list = await query.ToListAsync();
 
         // nguồn WorkManager.cs:GetDetail nạp WorkType / WorkUnit bằng lệnh Get riêng, không join sẵn
-        var loai = await db.WorkTypes.ToDictionaryAsync(x => x.Id);
-        var dinhMuc = await db.WorkUnits.ToDictionaryAsync(x => x.Id);
+        var loai = await db.WorkTypes.AsNoTracking().ToDictionaryAsync(x => x.Id);
+        var dinhMuc = await db.WorkUnits.AsNoTracking().ToDictionaryAsync(x => x.Id);
         foreach (var w in list)
         {
             if (loai.TryGetValue(w.TypeId, out var t)) w.WorkType = t;
@@ -674,10 +674,10 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     }
 
     public async Task<WorkAddLists> WorkAddListsAsync() => new(
-        await db.WorkTypes.OrderBy(t => t.Name).ToListAsync(),
-        await db.Products.Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync(),
-        await db.WorkUnits.OrderBy(u => u.Name).ToListAsync(),
-        await db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync());
+        await db.WorkTypes.AsNoTracking().OrderBy(t => t.Name).ToListAsync(),
+        await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.Name).ToListAsync(),
+        await db.WorkUnits.AsNoTracking().OrderBy(u => u.Name).ToListAsync(),
+        await db.Agents.AsNoTracking().Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync());
 
     /// <summary>
     /// Port 1:1 <c>WorkManager.cs:237</c> <c>GetOverlappedWorks</c> — tìm việc TRÙNG GIỜ của người phụ trách.
@@ -705,7 +705,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
         // Phép so khoảng làm ở BỘ NHỚ, không ở SQL: nguồn dùng string.Compare trên chuỗi
         // "yyyy-MM-dd HH:mm", mà cách provider dịch so sánh chuỗi (collation) không chắc
         // trùng thứ tự ordinal ⇒ đưa vào SQL là đổi nghĩa guard một cách âm thầm.
-        var ungVien = await db.Works.Where(w => w.UserId == userId && w.Start != null && w.End != null).ToListAsync();
+        var ungVien = await db.Works.AsNoTracking().Where(w => w.UserId == userId && w.Start != null && w.End != null).ToListAsync();
 
         foreach (var ow in ungVien)
             if (ow.Id != model.Id

@@ -2351,12 +2351,24 @@ tbody tr.clickable:hover { background: #f4faf7; }
 
 @media (max-width: 768px) {
   .sky-topbar {
-    padding: 0 10px;
-    gap: 6px;
+    padding: 0 6px;
+    gap: 4px;
   }
-  .sky-topbar-left { gap: 8px; }
-  .sky-topbar-right { gap: 5px; }
-  .sky-brand-name { display: none; }
+  .sky-topbar-left { gap: 4px; min-width: 0; overflow: visible; flex: 0 0 auto; }
+  .sky-topbar-right { gap: 4px; flex-shrink: 0; }
+  .sky-user-pill { padding: 3px 5px !important; gap: 3px !important; }
+  .sky-brand-name, .sky-brand-text, .sky-brand-sub, .sky-brand > span:not(.sky-brand-mark), .sky-brand > div { display: none !important; }
+  .sky-topbar-right .vmh-trigger-label { display: none !important; }
+  .sky-topbar-right .vc-tb-icon,
+  .sky-topbar-right .vc-cross-app-btn,
+  .sky-topbar-right [class*="lang"],
+  .sky-topbar-right .vc-i18n-switch,
+  .sky-topbar-right .vc-rbac-btn,
+  .sky-user-name,
+  .sky-topbar-right [aria-label*="Ngôn ngữ"],
+  .sky-topbar-right [title*="Ngôn ngữ"] { display: none !important; }
+  .sky-topbar-left .vc-app-switcher-label,
+  .sky-topbar-left [aria-label*="Ứng dụng"] span { display: none !important; }
   .sky-subbar {
     padding: 8px 10px;
     gap: 8px;

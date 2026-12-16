@@ -164,7 +164,7 @@ function CallsPanel({ initialPhone = '', initialName = '', activeTab = 'calls', 
           const detail360 = await api.customer360(matched.customerCode)
           setCust360(detail360)
         }
-      } catch {}
+      } catch (err) { console.warn('[VinaCore]', err?.message || err); }
     } catch (ex) {
       flash(false, ex.message)
     } finally {
