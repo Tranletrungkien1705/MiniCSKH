@@ -43,7 +43,7 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EtTicketOrgs.AsQueryable();
+        var q = db.EtTicketOrgs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         var total = await q.CountAsync();
@@ -168,7 +168,7 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
 
     public async Task<List<EtTicketOrgFollow>> ListOrgFollowsAsync(string? ticketId = null)
     {
-        var q = db.EtTicketOrgFollows.AsQueryable();
+        var q = db.EtTicketOrgFollows.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -206,7 +206,7 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
 
     public async Task<List<EtTicketTalkTime>> ListTalkTimesAsync(string? ticketId = null)
     {
-        var q = db.EtTicketTalkTimes.AsQueryable();
+        var q = db.EtTicketTalkTimes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -235,7 +235,7 @@ public class EtTicketOrgService(AppDbContext db) : IEtTicketOrgService
 
     public async Task<List<EtTicketMessageCall>> ListMessageCallsAsync(string? ticketId = null, string? callId = null)
     {
-        var q = db.EtTicketMessageCalls.AsQueryable();
+        var q = db.EtTicketMessageCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         if (!string.IsNullOrWhiteSpace(callId)) { var c = callId.Trim(); q = q.Where(x => x.CallID == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

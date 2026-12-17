@@ -60,7 +60,10 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
                 };
             }
         }
-        catch (JsonException) { }
+        catch (JsonException ex)
+        {
+            Serilog.Log.Debug(ex, "Bỏ qua payload JSON không hợp lệ khi gộp tham số PostmanUtility.");
+        }
     }
 
     private static string? GetStr(Dictionary<string, string?> map, string key) =>

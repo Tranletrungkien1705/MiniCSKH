@@ -125,7 +125,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.CarCars.AsQueryable();
+        var q = db.CarCars.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(plateNoSys)) { var id = plateNoSys.Trim(); q = q.Where(x => x.PlateNoSys == id); }
         if (!string.IsNullOrWhiteSpace(plateNo)) { var pat = MauLike(plateNo); q = q.Where(x => EF.Functions.Like(x.PlateNo, pat)); }
         if (!string.IsNullOrWhiteSpace(vin)) { var v = vin.Trim(); q = q.Where(x => x.VIN == v); }
@@ -230,7 +230,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstCustomerV20s.AsQueryable();
+        var q = db.MstCustomerV20s.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var id = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == id); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -494,7 +494,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
 
     public async Task<List<CustomerInCustomerV20>> ListLinksAsync(string? customerCodeSysOrg = null, string? customerCodeSysPerson = null)
     {
-        var q = db.CustomerInCustomerV20s.AsQueryable();
+        var q = db.CustomerInCustomerV20s.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSysOrg)) { var o = customerCodeSysOrg.Trim(); q = q.Where(x => x.CustomerCodeSysOrg == o); }
         if (!string.IsNullOrWhiteSpace(customerCodeSysPerson)) { var p = customerCodeSysPerson.Trim(); q = q.Where(x => x.CustomerCodeSysPerson == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

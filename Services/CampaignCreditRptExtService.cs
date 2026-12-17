@@ -28,7 +28,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
 
     public async Task<List<RptCpnCampaignSummaryCampaignStatus>> ListCampaignSummaryStatusesAsync(string? campaignCode = null)
     {
-        var q = db.RptCpnCampaignSummaryCampaignStatuses.AsQueryable();
+        var q = db.RptCpnCampaignSummaryCampaignStatuses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderBy(x => x.CampaignCode).ThenBy(x => x.CampaignCustomerStatus).ToListAsync();
     }
@@ -47,7 +47,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
 
     public async Task<List<RptCriteriaCreditFundTicket>> ListCreditFundTicketsAsync(string? keyword = null)
     {
-        var q = db.RptCriteriaCreditFundTickets.AsQueryable();
+        var q = db.RptCriteriaCreditFundTickets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -69,7 +69,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
 
     public async Task<List<RptCriteriaCreditFundUser>> ListCreditFundUsersAsync(string? keyword = null)
     {
-        var q = db.RptCriteriaCreditFundUsers.AsQueryable();
+        var q = db.RptCriteriaCreditFundUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -93,7 +93,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.RptMissedCalls.AsQueryable();
+        var q = db.RptMissedCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(agentCode)) { var a = agentCode.Trim(); q = q.Where(x => x.AgentCode == a); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -119,7 +119,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
 
     public async Task<List<RptTicketTypeSynthesis>> ListTicketTypeSynthesesAsync(string? ticketType = null)
     {
-        var q = db.RptTicketTypeSyntheses.AsQueryable();
+        var q = db.RptTicketTypeSyntheses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketType)) { var t = ticketType.Trim(); q = q.Where(x => x.TicketType == t); }
         return await q.OrderByDescending(x => x.QtyTotal).ThenBy(x => x.TicketType).ToListAsync();
     }

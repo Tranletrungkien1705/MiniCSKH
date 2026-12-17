@@ -342,12 +342,6 @@ body {
   right: 0;
   height: 14px;
 }
-.sky-nav-dropdown.has-two-col {
-  display: grid;
-  grid-template-columns: minmax(250px, 0.95fr) minmax(290px, 1.15fr);
-  gap: 14px;
-  width: min(630px, calc(100vw - 32px));
-}
 .sky-nav-dropdown.align-right {
   left: auto;
   right: 0;
@@ -455,66 +449,6 @@ body {
   color: #64748b;
   padding: 4px 8px 6px;
 }
-.sky-dd-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.sky-dd-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: 9px;
-  text-decoration: none;
-  color: #111827;
-  transition: background .12s, color .12s;
-}
-.sky-dd-card:hover {
-  background: #f0fdf4;
-}
-.sky-dd-card.active {
-  background: #ecfdf5;
-  box-shadow: inset 0 0 0 1px #a7f3d0;
-}
-.sky-dd-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  color: #00703c;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.sky-dd-card:hover .sky-dd-icon,
-.sky-dd-card.active .sky-dd-icon {
-  background: #00703c;
-  color: #ffffff;
-}
-.sky-dd-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.sky-dd-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
-  line-height: 1.3;
-}
-.sky-dd-card:hover .sky-dd-label,
-.sky-dd-card.active .sky-dd-label {
-  color: #00703c;
-}
-.sky-dd-desc {
-  font-size: 11.5px;
-  color: #64748b;
-  line-height: 1.35;
-}
 .sky-dd-sublist {
   display: flex;
   flex-direction: column;
@@ -522,44 +456,6 @@ body {
   max-height: 350px;
   overflow-y: auto;
   padding-right: 4px;
-}
-.sky-dd-subitem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 9px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #334155;
-  text-decoration: none;
-  transition: all .14s var(--ease-fluid);
-}
-.sky-dd-subitem:hover,
-.sky-dd-subitem.active {
-  background: #f0fdf4;
-  color: #00703c;
-}
-.sky-dd-subitem span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sky-dd-more-link {
-  margin-top: auto;
-  padding: 8px 8px 4px;
-  border: none;
-  border-top: 1px solid #f1f5f9;
-  background: transparent;
-  text-align: left;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #00703c;
-  cursor: pointer;
-}
-.sky-dd-more-link:hover {
-  text-decoration: underline;
 }
 .sky-menu-item.active {
   background: #ecfdf5;
@@ -741,14 +637,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sky-menu-section {
-  padding: 6px 10px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
 .sky-menu-item {
   width: 100%;
   display: flex;
@@ -808,27 +696,6 @@ body {
   padding: 0 8px;
   font-size: 12.5px;
   border-radius: 6px;
-}
-.sky-catalog-scroll {
-  overflow-y: auto;
-  max-height: 310px;
-  padding-right: 2px;
-}
-.sky-catalog-search {
-  padding: 6px 6px 8px;
-  border-bottom: 1px solid #f3f4f6;
-  margin-bottom: 4px;
-}
-.sky-catalog-search input {
-  height: 32px;
-  padding: 4px 10px;
-  font-size: 12.5px;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: #f9fafb;
-}
-.sky-catalog-search input:focus {
-  background: #ffffff;
 }
 
 /* Row 2: Seamless Soft Page Header Bar (blends organically into canvas) */
@@ -2187,24 +2054,10 @@ tbody tr.clickable:hover { background: #f4faf7; }
 .cskh-portal-tab { padding: 6px 12px; border-radius: 6px; color: var(--text-secondary); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .cskh-portal-tab.active, .cskh-portal-tab:hover { color: var(--brand); background: var(--brand-soft); }
 
-.login-wrap {
-  min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 20% 20%, #00703c 0%, #063d24 55%, #0f172a 100%);
-  padding: 20px;
-}
-.login-card { width: 100%; max-width: 440px; background: #fff; border-radius: var(--radius-lg); padding: 26px; box-shadow: var(--shadow-lg); }
-.login-logo { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
-.login-logo-mark { width: 38px; height: 38px; border-radius: 9px; background: #00703c; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
-
 .msg-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .msg-item { padding: 9px 12px; border-radius: 6px; border: 1px solid var(--border); background: #f9fafb; }
 .msg-item.note { background: #fefce8; border-color: #fde047; }
 .msg-item.pinned { border-left: 3px solid var(--brand); }
-.bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
-.bar-row .lbl { width: 150px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-row .track { flex: 1; height: 9px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
-.bar-row .fill { height: 100%; background: var(--brand); border-radius: 999px; }
-.bar-row .n { width: 38px; text-align: right; font-weight: 700; font-size: 12.5px; }
 
 .cti-hero {
   background: #ffffff;

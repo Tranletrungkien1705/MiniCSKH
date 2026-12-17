@@ -63,6 +63,8 @@ import CallsConversationsPage from './pages/CallsConversationsPage'
 import MeetingRoomPage from './pages/MeetingRoomPage'
 import KbCenterPage from './pages/KbCenterPage'
 import ReportsHubPage from './pages/ReportsHubPage'
+import SlaAutomationPage from './pages/SlaAutomationPage'
+import SkillRoutingPage from './pages/SkillRoutingPage'
 import GenericModulePage from './pages/GenericModulePage'
 import { PortalHomePage, PortalTrackPage, PublicSurveyPage } from './pages/PortalPages'
 
@@ -89,22 +91,25 @@ const NAV_GROUPS = [
     key: 'customers',
     label: 'Khách hàng',
     icon: Users,
-    matchPaths: ['/customers'],
+    matchPaths: ['/customers', '/sla-automation'],
     catalogGroups: ['3. Khách hàng & Liên hệ'],
     baseItems: [
       { to: '/customers', label: 'Danh sách Khách hàng 360°', end: true },
       { to: '/customers/new', label: 'Thêm mới Khách hàng' },
+      { to: '/sla-automation', label: 'Nâng cấp SLA & Gộp Khách Trùng lặp 360°', end: true },
     ],
   },
   {
     key: 'etickets',
     label: 'eTicket',
     icon: Ticket,
-    matchPaths: ['/etickets', '/portal'],
+    matchPaths: ['/etickets', '/portal', '/sla-automation', '/skill-routing'],
     catalogGroups: ['2. eTicket, SLA & Quy trình'],
     baseItems: [
       { to: '/etickets', label: 'Quản lý & Xử lý eTicket', end: true },
       { to: '/etickets/new', label: 'Tạo mới eTicket' },
+      { to: '/skill-routing', label: 'Phân bổ Phiếu theo Kỹ năng', end: true },
+      { to: '/sla-automation', label: 'Luật Nâng cấp SLA & Gộp Trùng lặp 360°', end: true },
       { to: '/portal', label: 'Cổng Khách hàng Tự phục vụ' },
     ],
   },
@@ -391,6 +396,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     const core = [
       { label: 'Quản lý khách hàng', group: 'Khách hàng', path: '/customers', code: '/customers' },
       { label: 'Quản lý eTicket', group: 'eTicket', path: '/etickets', code: '/etickets' },
+      { label: 'Phân bổ Phiếu theo Kỹ năng', group: 'eTicket', path: '/skill-routing', code: 'SKILL_ROUTING' },
+      { label: 'Luật Nâng cấp SLA & Gộp Khách Trùng lặp 360°', group: 'eTicket', path: '/sla-automation', code: 'SLA_DEDUP' },
       { label: 'Chiến dịch & Khảo sát', group: 'Chiến dịch', path: '/campaigns', code: '/campaigns' },
       { label: 'Tổng đài & Hội thoại', group: 'Tổng đài', path: '/calls', code: '/calls' },
       { label: 'Phòng họp Video & Chat', group: 'Tổng đài', path: '/meeting', code: '/meeting' },
@@ -419,6 +426,8 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
     if (p === '/' || p === '') return 'Tổng quan CSKH'
     if (p.startsWith('/customers')) return 'Quản lý khách hàng'
     if (p.startsWith('/etickets')) return 'Quản lý eTicket'
+    if (p.startsWith('/skill-routing')) return 'Phân bổ Phiếu theo Kỹ năng'
+    if (p.startsWith('/sla-automation')) return 'Luật Nâng cấp SLA & Gộp Khách Trùng lặp 360°'
     if (p.startsWith('/calls')) return 'Tổng đài & Hội thoại'
     if (p.startsWith('/campaigns')) return 'Chiến dịch & Khảo sát'
     if (p.startsWith('/kb')) return 'Kho tri thức CSKH'
@@ -1425,6 +1434,8 @@ export default function App() {
           <Route path="/meeting" element={<MeetingRoomPage currentUser={user} />} />
           <Route path="/meeting/:roomId" element={<MeetingRoomPage currentUser={user} />} />
           <Route path="/kb" element={<KbCenterPage />} />
+          <Route path="/sla-automation" element={<SlaAutomationPage />} />
+          <Route path="/skill-routing" element={<SkillRoutingPage />} />
           <Route path="/reports" element={<ReportsHubPage />} />
           <Route path="/catalog/:moduleId" element={<GenericModulePage />} />
           <Route path="*" element={<DashboardPage />} />

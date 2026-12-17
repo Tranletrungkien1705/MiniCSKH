@@ -40,7 +40,7 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
 
     public async Task<List<MstCurrencyEx>> ListCurrencyExesAsync(string? currencyCode = null, string? baseCurrencyCode = null)
     {
-        var q = db.MstCurrencyExes.AsQueryable();
+        var q = db.MstCurrencyExes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(currencyCode)) { var c = currencyCode.Trim(); q = q.Where(x => x.CurrencyCode == c); }
         if (!string.IsNullOrWhiteSpace(baseCurrencyCode)) { var b = baseCurrencyCode.Trim(); q = q.Where(x => x.BaseCurrencyCode == b); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -112,7 +112,7 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
 
     public async Task<List<MstFund>> ListFundsAsync(string? fundCode = null, string? flagActive = null)
     {
-        var q = db.MstFunds.AsQueryable();
+        var q = db.MstFunds.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(fundCode)) { var c = fundCode.Trim(); q = q.Where(x => x.FundCode == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -184,7 +184,7 @@ public class FinanceGovCatalogService(AppDbContext db) : IFinanceGovCatalogServi
 
     public async Task<List<MstGovIdType>> ListGovIdTypesAsync(string? govIdType = null, string? flagActive = null)
     {
-        var q = db.MstGovIdTypes.AsQueryable();
+        var q = db.MstGovIdTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(govIdType)) { var g = govIdType.Trim(); q = q.Where(x => x.GovIDType == g); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();

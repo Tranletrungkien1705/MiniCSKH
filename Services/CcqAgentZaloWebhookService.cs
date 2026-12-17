@@ -47,7 +47,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<CcqAgent>> ListCcqAgentsAsync(string? keyword = null)
     {
-        var q = db.CcqAgents.AsQueryable();
+        var q = db.CcqAgents.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -111,7 +111,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<CcqMember>> ListCcqMembersAsync(long? queueId = null)
     {
-        var q = db.CcqMembers.AsQueryable();
+        var q = db.CcqMembers.AsNoTracking();
         if (queueId.HasValue) q = q.Where(x => x.QueueId == queueId.Value);
         return await q.OrderBy(x => x.QueueId).ThenBy(x => x.Priority).ToListAsync();
     }
@@ -138,7 +138,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<CcqNumber>> ListCcqNumbersAsync(string? numberId = null)
     {
-        var q = db.CcqNumbers.AsQueryable();
+        var q = db.CcqNumbers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(numberId)) { var n = numberId.Trim(); q = q.Where(x => x.NumberId == n); }
         return await q.OrderBy(x => x.NumberId).ToListAsync();
     }
@@ -173,7 +173,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<ZaloUser>> ListZaloUsersAsync(string? keyword = null)
     {
-        var q = db.ZaloUsers.AsQueryable();
+        var q = db.ZaloUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -209,7 +209,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.ZaloChatMessages.AsQueryable();
+        var q = db.ZaloChatMessages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -235,7 +235,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<ZaloWhEvent>> ListZaloWhEventsAsync(string? eventName = null)
     {
-        var q = db.ZaloWhEvents.AsQueryable();
+        var q = db.ZaloWhEvents.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(eventName)) { var e = eventName.Trim(); q = q.Where(x => x.event_name == e); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -254,7 +254,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
 
     public async Task<List<SerRo>> ListSerRosAsync(string? roNoSys = null)
     {
-        var q = db.SerRos.AsQueryable();
+        var q = db.SerRos.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(roNoSys)) { var r = roNoSys.Trim(); q = q.Where(x => x.RONoSys == r); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }

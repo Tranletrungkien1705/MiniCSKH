@@ -43,7 +43,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.SysObjects.AsQueryable();
+        var q = db.SysObjects.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(objectCode)) { var c = objectCode.Trim(); q = q.Where(x => x.ObjectCode == c); }
         if (!string.IsNullOrWhiteSpace(objectName)) { var p = MauLike(objectName); q = q.Where(x => EF.Functions.Like(x.ObjectName, p)); }
         if (!string.IsNullOrWhiteSpace(serviceCode)) { var sc = serviceCode.Trim(); q = q.Where(x => x.ServiceCode == sc); }
@@ -120,7 +120,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
 
     public async Task<List<SysAccess>> ListAccessAsync(string? groupCode = null, string? objectCode = null)
     {
-        var q = db.SysAccesses.AsQueryable();
+        var q = db.SysAccesses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupCode)) { var g = groupCode.Trim(); q = q.Where(x => x.GroupCode == g); }
         if (!string.IsNullOrWhiteSpace(objectCode)) { var o = objectCode.Trim(); q = q.Where(x => x.ObjectCode == o); }
         return await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).ToListAsync();

@@ -52,7 +52,7 @@ public class MstSlaService(AppDbContext db) : IMstSlaService
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
-        var q = db.MstSlas.AsQueryable();
+        var q = db.MstSlas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(slaId))
         {
             var id = slaId.Trim();

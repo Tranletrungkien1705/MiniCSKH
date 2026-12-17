@@ -65,7 +65,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
 
     public async Task<List<MstSvMstOa>> ListMstSvOasAsync(string? oaId = null, string? flagActive = null)
     {
-        var q = db.MstSvMstOas.AsQueryable();
+        var q = db.MstSvMstOas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(oaId)) { var id = oaId.Trim(); q = q.Where(x => x.OAID == id); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.OAID).ToListAsync();
@@ -135,7 +135,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
 
     public async Task<List<ZaloAccount>> ListZaloAccountsAsync(string? userId = null, string? keyword = null)
     {
-        var q = db.ZaloAccounts.AsQueryable();
+        var q = db.ZaloAccounts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userId)) { var id = userId.Trim(); q = q.Where(x => x.User_id == id); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.User_id, pat, "\\") || EF.Functions.Like(x.Display_name, pat, "\\")); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -178,7 +178,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
 
     public async Task<List<ZaloOaConfig>> ListZaloOaConfigsAsync(string? zaloId = null)
     {
-        var q = db.ZaloOaConfigs.AsQueryable();
+        var q = db.ZaloOaConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(zaloId)) { var id = zaloId.Trim(); q = q.Where(x => x.ZaloId == id); }
         return await q.OrderBy(x => x.ZaloId).ToListAsync();
     }
@@ -234,7 +234,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
 
     public async Task<List<ZaloTemplateDtlRec>> ListTemplatesAsync(string? templateId = null, string? status = null)
     {
-        var q = db.ZaloTemplateDtls.AsQueryable();
+        var q = db.ZaloTemplateDtls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(templateId)) { var id = templateId.Trim(); q = q.Where(x => x.TemplateId == id); }
         if (!string.IsNullOrWhiteSpace(status)) { var st = status.Trim(); q = q.Where(x => x.Status == st); }
         return await q.OrderBy(x => x.TemplateId).ToListAsync();
@@ -297,7 +297,7 @@ public class ZaloOaChannelService(AppDbContext db) : IZaloOaChannelService
 
     public async Task<List<MstImagePrivateConfig>> ListImageConfigsAsync(string? networkId = null)
     {
-        var q = db.MstImagePrivateConfigs.AsQueryable();
+        var q = db.MstImagePrivateConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var nw = networkId.Trim(); q = q.Where(x => x.NetworkID == nw); }
         return await q.OrderBy(x => x.NetworkID).ToListAsync();
     }

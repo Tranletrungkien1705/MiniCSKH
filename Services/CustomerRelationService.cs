@@ -33,7 +33,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
 
     public async Task<List<MstCustomerContact>> ListContactsAsync(string? customerCodeSys = null, string? contactName = null)
     {
-        var q = db.MstCustomerContacts.AsQueryable();
+        var q = db.MstCustomerContacts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(contactName))
         {
@@ -87,7 +87,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
 
     public async Task<List<MstCustomerHist>> ListHistsAsync(string? customerCodeSys = null)
     {
-        var q = db.MstCustomerHists.AsQueryable();
+        var q = db.MstCustomerHists.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -117,7 +117,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
 
     public async Task<List<MstCustomerInArea>> ListInAreasAsync(string? customerCodeSys = null, string? areaCode = null)
     {
-        var q = db.MstCustomerInAreas.AsQueryable();
+        var q = db.MstCustomerInAreas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(areaCode)) { var a = areaCode.Trim(); q = q.Where(x => x.AreaCode == a); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -162,7 +162,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
 
     public async Task<List<MstCustomerInCustomerGroup>> ListInGroupsAsync(string? customerCodeSys = null, string? customerGrpCode = null)
     {
-        var q = db.MstCustomerInCustomerGroups.AsQueryable();
+        var q = db.MstCustomerInCustomerGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(customerGrpCode)) { var g = customerGrpCode.Trim(); q = q.Where(x => x.CustomerGrpCode == g); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -210,7 +210,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
 
     public async Task<List<MstCustomerInPartnerType>> ListInPartnerTypesAsync(string? customerCodeSys = null, string? partnerType = null)
     {
-        var q = db.MstCustomerInPartnerTypes.AsQueryable();
+        var q = db.MstCustomerInPartnerTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(partnerType)) { var p = partnerType.Trim(); q = q.Where(x => x.PartnerType == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

@@ -51,7 +51,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<MstSpecType1>> ListSpecType1sAsync(string? specType1 = null, string? keyword = null)
     {
-        var q = db.MstSpecType1s.AsQueryable();
+        var q = db.MstSpecType1s.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specType1)) { var c = specType1.Trim(); q = q.Where(x => x.SpecType1 == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -108,7 +108,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<MstSpecType2>> ListSpecType2sAsync(string? specType2 = null, string? keyword = null)
     {
-        var q = db.MstSpecType2s.AsQueryable();
+        var q = db.MstSpecType2s.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specType2)) { var c = specType2.Trim(); q = q.Where(x => x.SpecType2 == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -165,7 +165,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<MstSpecImage>> ListSpecImagesAsync(string? specCode = null)
     {
-        var q = db.MstSpecImages.AsQueryable();
+        var q = db.MstSpecImages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specCode)) { var s = specCode.Trim(); q = q.Where(x => x.SpecCode == s); }
         return await q.OrderBy(x => x.SpecCode).ThenBy(x => x.Id).ToListAsync();
     }
@@ -196,7 +196,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<MstSpecFile>> ListSpecFilesAsync(string? specCode = null)
     {
-        var q = db.MstSpecFiles.AsQueryable();
+        var q = db.MstSpecFiles.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specCode)) { var s = specCode.Trim(); q = q.Where(x => x.SpecCode == s); }
         return await q.OrderBy(x => x.SpecCode).ThenBy(x => x.Id).ToListAsync();
     }
@@ -228,7 +228,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstProductGroups.AsQueryable();
+        var q = db.MstProductGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(parentCode)) { var p = parentCode.Trim(); q = q.Where(x => x.ProductGrpCodeParent == p); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -286,7 +286,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<MstAttribute>> ListAttributesAsync(string? attributeCode = null)
     {
-        var q = db.MstAttributes.AsQueryable();
+        var q = db.MstAttributes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(attributeCode)) { var c = attributeCode.Trim(); q = q.Where(x => x.AttributeCode == c); }
         return await q.OrderBy(x => x.AttributeCode).ToListAsync();
     }
@@ -352,7 +352,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
 
     public async Task<List<PrdAttribute>> ListPrdAttributesAsync(string? productCode = null)
     {
-        var q = db.PrdAttributes.AsQueryable();
+        var q = db.PrdAttributes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(productCode)) { var p = productCode.Trim(); q = q.Where(x => x.ProductCode == p); }
         return await q.OrderBy(x => x.ProductCode).ThenBy(x => x.AttributeCode).ToListAsync();
     }

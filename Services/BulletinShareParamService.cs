@@ -36,7 +36,7 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
 
     public async Task<List<MstBulletinType>> ListBulletinTypesAsync(string? bulletinType = null, string? flagActive = null)
     {
-        var q = db.MstBulletinTypes.AsQueryable();
+        var q = db.MstBulletinTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bulletinType)) { var b = bulletinType.Trim(); q = q.Where(x => x.BulletinType == b); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -106,7 +106,7 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
 
     public async Task<List<MstCateShareType>> ListCateShareTypesAsync(string? cateShareType = null, string? flagActive = null)
     {
-        var q = db.MstCateShareTypes.AsQueryable();
+        var q = db.MstCateShareTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(cateShareType)) { var c = cateShareType.Trim(); q = q.Where(x => x.CateShareType == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.OrderIdx).ThenBy(x => x.Id).ToListAsync();
@@ -166,7 +166,7 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
 
     public async Task<List<MstAudioAnalysisTypeSearch>> ListAudioAnalysisSearchesAsync(string? audioAnalysisType = null, string? keyword = null)
     {
-        var q = db.MstAudioAnalysisTypeSearches.AsQueryable();
+        var q = db.MstAudioAnalysisTypeSearches.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(audioAnalysisType)) { var a = audioAnalysisType.Trim(); q = q.Where(x => x.AudioAnalysisType == a); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => x.KeyWord != null && EF.Functions.Like(x.KeyWord, pat)); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -208,7 +208,7 @@ public class BulletinShareParamService(AppDbContext db) : IBulletinShareParamSer
 
     public async Task<List<MstParamPrivate>> ListParamsPrivateAsync(string? paramCode = null, string? networkId = null)
     {
-        var q = db.MstParamPrivates.AsQueryable();
+        var q = db.MstParamPrivates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(paramCode)) { var p = paramCode.Trim(); q = q.Where(x => x.ParamCode == p); }
         if (!string.IsNullOrWhiteSpace(networkId)) { var n = networkId.Trim(); q = q.Where(x => x.NetworkID == n); }
         return await q.OrderBy(x => x.Id).ToListAsync();

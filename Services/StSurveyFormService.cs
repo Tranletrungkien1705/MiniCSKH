@@ -33,7 +33,7 @@ public class StSurveyFormService(AppDbContext db) : IStSurveyFormService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.StSurveyForms.AsQueryable();
+        var q = db.StSurveyForms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.FrmSurveyCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.FrmSurveyName, pat)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -158,7 +158,7 @@ public class StSurveyFormService(AppDbContext db) : IStSurveyFormService
 
     public async Task<List<SvCallSurvey>> SearchCallSurveysAsync(string? status = null, string? agentCode = null)
     {
-        var q = db.SvCallSurveys.AsQueryable();
+        var q = db.SvCallSurveys.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(status)) { var st = status.Trim(); q = q.Where(x => x.SurveyStatus == st); }
         if (!string.IsNullOrWhiteSpace(agentCode)) { var ac = agentCode.Trim(); q = q.Where(x => x.AgentCodeSurvey == ac); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

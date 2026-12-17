@@ -44,7 +44,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<MstCustomerDefaultTiket>> ListDefaultTiketsAsync(string? srcOrgId = null)
     {
-        var q = db.MstCustomerDefaultTikets.AsQueryable();
+        var q = db.MstCustomerDefaultTikets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         return await q.OrderBy(x => x.SrcOrgID).ToListAsync();
     }
@@ -112,7 +112,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<MstCustomerUserManager>> ListUserManagersAsync(string? customerCodeSys = null, string? userCodeMng = null)
     {
-        var q = db.MstCustomerUserManagers.AsQueryable();
+        var q = db.MstCustomerUserManagers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(userCodeMng)) { var u = userCodeMng.Trim(); q = q.Where(x => x.UserCodeMng == u); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -158,7 +158,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<UserOwnerCustomer>> ListOwnersV10Async(string? customerCodeSys = null, string? userCode = null)
     {
-        var q = db.UserOwnerCustomers.AsQueryable();
+        var q = db.UserOwnerCustomers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -204,7 +204,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<UserOwnerCustomerV20>> ListOwnersV20Async(string? customerCodeSys = null, string? userCode = null)
     {
-        var q = db.UserOwnerCustomerV20s.AsQueryable();
+        var q = db.UserOwnerCustomerV20s.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -250,7 +250,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<MstCustomerZaloUserFollower>> ListZaloFollowersAsync(string? customerCodeSys = null, string? followerId = null)
     {
-        var q = db.MstCustomerZaloUserFollowers.AsQueryable();
+        var q = db.MstCustomerZaloUserFollowers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(followerId)) { var f = followerId.Trim(); q = q.Where(x => x.ZaloUserFollowerId == f); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -299,7 +299,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<MstCustomerSourceImage>> ListSourceImagesAsync(string? customerSourceCode = null)
     {
-        var q = db.MstCustomerSourceImages.AsQueryable();
+        var q = db.MstCustomerSourceImages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerSourceCode)) { var s = customerSourceCode.Trim(); q = q.Where(x => x.CustomerSourceCode == s); }
         return await q.OrderBy(x => x.Idx).ThenByDescending(x => x.Id).ToListAsync();
     }
@@ -340,7 +340,7 @@ public class CustomerExtService(AppDbContext db) : ICustomerExtService
 
     public async Task<List<MstCustomerTypeImage>> ListTypeImagesAsync(string? customerType = null)
     {
-        var q = db.MstCustomerTypeImages.AsQueryable();
+        var q = db.MstCustomerTypeImages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerType)) { var t = customerType.Trim(); q = q.Where(x => x.CustomerType == t); }
         return await q.OrderBy(x => x.Idx).ThenByDescending(x => x.Id).ToListAsync();
     }

@@ -35,7 +35,7 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
 
     public async Task<List<MstPartnerType>> SearchPartnerTypesAsync(string? code = null, string? name = null)
     {
-        var q = db.MstPartnerTypes.AsQueryable();
+        var q = db.MstPartnerTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.PartnerType == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.PartnerTypeName, pat)); }
         return await q.OrderBy(x => x.PartnerType).ToListAsync();
@@ -106,7 +106,7 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
 
     public async Task<List<MstBrand>> SearchBrandsAsync(string? code = null, string? name = null)
     {
-        var q = db.MstBrands.AsQueryable();
+        var q = db.MstBrands.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.BrandCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.BrandName, pat)); }
         return await q.OrderBy(x => x.BrandCode).ToListAsync();
@@ -174,7 +174,7 @@ public class MstPartnerDealerService(AppDbContext db) : IMstPartnerDealerService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstDealers.AsQueryable();
+        var q = db.MstDealers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(dlCode)) { var c = dlCode.Trim(); q = q.Where(x => x.DLCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.DLName, pat)); }
         if (!string.IsNullOrWhiteSpace(provinceCode)) { var p = provinceCode.Trim(); q = q.Where(x => x.ProvinceCode == p); }

@@ -39,7 +39,7 @@ public class AttachSurveyFileService(AppDbContext db) : IAttachSurveyFileService
 
     public async Task<List<CpnSurveyTicketCustomField>> ListCustomFieldsAsync(string? cpnSvTicketCode = null)
     {
-        var q = db.CpnSurveyTicketCustomFields.AsQueryable();
+        var q = db.CpnSurveyTicketCustomFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(cpnSvTicketCode)) { var c = cpnSvTicketCode.Trim(); q = q.Where(x => x.CpnSvTicketCode == c); }
         return await q.OrderBy(x => x.CpnSvTicketCode).ThenBy(x => x.OrderIdx).ToListAsync();
     }
@@ -83,7 +83,7 @@ public class AttachSurveyFileService(AppDbContext db) : IAttachSurveyFileService
 
     public async Task<List<CpnSurveyTicketETAttachFile>> ListSurveyAttachmentsAsync(string? cpnSvTicketCode = null)
     {
-        var q = db.CpnSurveyTicketETAttachFiles.AsQueryable();
+        var q = db.CpnSurveyTicketETAttachFiles.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(cpnSvTicketCode)) { var c = cpnSvTicketCode.Trim(); q = q.Where(x => x.CpnSvTicketCode == c); }
         return await q.OrderBy(x => x.CpnSvTicketCode).ThenBy(x => x.Idx).ToListAsync();
     }
@@ -127,7 +127,7 @@ public class AttachSurveyFileService(AppDbContext db) : IAttachSurveyFileService
 
     public async Task<List<BizAttachFile>> ListBizFilesAsync(string? bizAttachType = null, string? bizAttachCode = null, string? md5 = null)
     {
-        var q = db.BizAttachFiles.AsQueryable();
+        var q = db.BizAttachFiles.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bizAttachType)) { var t = bizAttachType.Trim(); q = q.Where(x => x.BizAttachType == t); }
         if (!string.IsNullOrWhiteSpace(bizAttachCode)) { var c = bizAttachCode.Trim(); q = q.Where(x => x.BizAttachCode == c); }
         if (!string.IsNullOrWhiteSpace(md5)) { var m = md5.Trim(); q = q.Where(x => x.FileMD5Hash == m); }
@@ -166,7 +166,7 @@ public class AttachSurveyFileService(AppDbContext db) : IAttachSurveyFileService
 
     public async Task<List<FileSvFile>> ListFileSvAsync(string? fileId = null, string? refNo = null, string? md5 = null)
     {
-        var q = db.FileSvFiles.AsQueryable();
+        var q = db.FileSvFiles.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(fileId)) { var id = fileId.Trim(); q = q.Where(x => x.FileId == id); }
         if (!string.IsNullOrWhiteSpace(refNo)) { var r = refNo.Trim(); q = q.Where(x => x.RefNo == r); }
         if (!string.IsNullOrWhiteSpace(md5)) { var m = md5.Trim(); q = q.Where(x => x.FileMD5Hash == m); }

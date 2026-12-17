@@ -32,7 +32,7 @@ public class InosLicenseService(AppDbContext db) : IInosLicenseService
 
     public async Task<List<InosOrgLicense>> SearchLicensesAsync(string? srcOrgId = null, string? licenseCode = null, InosLicenseStatuses? status = null)
     {
-        var q = db.InosOrgLicenses.AsQueryable();
+        var q = db.InosOrgLicenses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         if (!string.IsNullOrWhiteSpace(licenseCode)) { var c = licenseCode.Trim(); q = q.Where(x => x.LicenseCode == c); }
         if (status.HasValue) q = q.Where(x => x.Status == status.Value);
@@ -128,7 +128,7 @@ public class InosLicenseService(AppDbContext db) : IInosLicenseService
 
     public async Task<List<InvoiceLicenseCreHist>> ListHistoryAsync(string? srcOrgId = null, string? packageId = null)
     {
-        var q = db.InvoiceLicenseCreHists.AsQueryable();
+        var q = db.InvoiceLicenseCreHists.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         if (!string.IsNullOrWhiteSpace(packageId)) { var p = packageId.Trim(); q = q.Where(x => x.PackageId == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

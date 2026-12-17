@@ -3830,7 +3830,10 @@ public static partial class Seeder
                     cmd.CommandText = s;
                     await cmd.ExecuteNonQueryAsync();
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Serilog.Log.Debug(ex, "Bỏ qua lỗi migration cột PostgreSQL benign cho lệnh: {Sql}", s);
+                }
             }
         }
         finally

@@ -386,7 +386,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
     public async Task<(List<MstCustomer> Items, byte[] CsvBytes, string FileName)> ExportCustomersAsync(MstCustomerExportFilter filter)
     {
         filter ??= new MstCustomerExportFilter();
-        var q = db.MstCustomers.AsQueryable();
+        var q = db.MstCustomers.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(filter.CustomerCode))
         {
@@ -462,7 +462,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         if (fromDt.HasValue && toDt.HasValue && fromDt.Value > toDt.Value)
             return (false, 400, PostmanUtilityErr.Rpt_SLA_InvalidCreateDTimePeriodFromTo, "CreateDTimeUTCFrom không được lớn hơn CreateDTimeUTCTo.", [], 0, 1, 20, null);
 
-        var q = db.EtTickets.AsQueryable();
+        var q = db.EtTickets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(req.CustomerCodeSys))
         {
             var code = req.CustomerCodeSys.Trim();
@@ -623,7 +623,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         if (fromDt.HasValue && toDt.HasValue && fromDt.Value > toDt.Value)
             return (false, 400, PostmanUtilityErr.Rpt_CriteriaCreditFund_InvalidCreateDatePeriodFromTo, "CreateDTimeUTCFrom không được lớn hơn CreateDTimeUTCTo.", [], "");
 
-        var q = db.RptMissedCalls.AsQueryable();
+        var q = db.RptMissedCalls.AsNoTracking();
         var agents = SplitCond(req.AgentCode);
         if (agents.Count > 0)
         {
@@ -697,7 +697,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         if (req.ProcessTimeFrom.HasValue && req.ProcessTimeTo.HasValue && req.ProcessTimeFrom > req.ProcessTimeTo)
             return (false, 400, PostmanUtilityErr.Rpt_ET_Ticket_ProcessingOverdue_ByAgent_InvalidOrgIDCondition, "ProcessTimeFrom không được lớn hơn ProcessTimeTo.", [], [], 0, 1, 20);
 
-        var q = db.EtTickets.AsQueryable();
+        var q = db.EtTickets.AsNoTracking();
 
         var types = SplitCond(req.TicketTypeConditionList);
         if (types.Count > 0) q = q.Where(x => types.Contains(x.TicketType));

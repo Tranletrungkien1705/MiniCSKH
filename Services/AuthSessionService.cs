@@ -134,8 +134,8 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
     /// <inheritdoc />
     public async Task<AuthUserView> GetCurrentSessionAsync(string? rawSessionCookie)
     {
-        var org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == tenant.OrgId)
-            ?? await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync();
+        var org = await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.Id == tenant.OrgId)
+            ?? await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync();
 
         var orgId = org?.Id ?? tenant.OrgId;
         var orgName = org?.Name ?? "Demo CSKH";
@@ -162,8 +162,9 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
                 orgName,
                 orgApiKey);
         }
-        catch
+        catch (Exception ex)
         {
+            Serilog.Log.Debug(ex, "Không thể giải mã cookie phiên cskh_user.");
             return new AuthUserView(false, null, null, null, null, null, orgId, orgName, orgApiKey);
         }
     }
@@ -178,20 +179,20 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
 
         Org? org = null;
         if (!string.IsNullOrWhiteSpace(orgApiKey))
-            org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == orgApiKey.Trim());
+            org = await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == orgApiKey.Trim());
 
-        org ??= await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == tenant.OrgId)
-            ?? await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync();
+        org ??= await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.Id == tenant.OrgId)
+            ?? await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync();
 
         var targetOrgId = org?.Id ?? TenantContext.DefaultOrgId;
         var lowEmail = cleanEmail.ToLowerInvariant();
 
-        var sysUser = await db.SysUsers.IgnoreQueryFilters()
+        var sysUser = await db.SysUsers.IgnoreQueryFilters().AsNoTracking()
             .FirstOrDefaultAsync(u => u.OrgId == targetOrgId &&
                 (u.UserCode.ToLower() == lowEmail || (u.EMail != null && u.EMail.ToLower() == lowEmail)));
 
         var agent = sysUser == null
-            ? await db.Agents.IgnoreQueryFilters()
+            ? await db.Agents.IgnoreQueryFilters().AsNoTracking()
                 .FirstOrDefaultAsync(a => a.OrgId == targetOrgId && a.Email.ToLower() == lowEmail)
             : null;
 
@@ -253,7 +254,7 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
         if (string.IsNullOrWhiteSpace(orgApiKey))
             return new AuthSwitchOrgResult(false, 400, "Cần OrgApiKey.");
 
-        var org = await db.Orgs.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.ApiKey == orgApiKey.Trim());
+        var org = await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == orgApiKey.Trim());
         if (org == null)
             return new AuthSwitchOrgResult(false, 404, "Không tìm thấy tổ chức.");
 

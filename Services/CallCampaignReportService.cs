@@ -41,7 +41,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.RptCallHistories.AsQueryable();
+        var q = db.RptCallHistories.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(callType)) { var ct = callType.Trim(); q = q.Where(x => x.CallType == ct); }
         if (!string.IsNullOrWhiteSpace(status)) { var st = status.Trim(); q = q.Where(x => x.Status == st); }
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -105,7 +105,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCallHistoryAgentDtl>> ListCallHistoryAgentDtlsAsync(string? callId = null)
     {
-        var q = db.RptCallHistoryAgentDtls.AsQueryable();
+        var q = db.RptCallHistoryAgentDtls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(callId)) { var c = callId.Trim(); q = q.Where(x => x.CallId == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -135,7 +135,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCallSummary>> ListCallSummariesAsync(string? periodLabel = null)
     {
-        var q = db.RptCallSummaries.AsQueryable();
+        var q = db.RptCallSummaries.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodLabel)) { var p = periodLabel.Trim(); q = q.Where(x => x.PeriodLabel == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -153,7 +153,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCallAnalysisByContentHonorific>> ListAnalysisHonorificsAsync(string? callId = null)
     {
-        var q = db.RptCallAnalysisByContentHonorifics.AsQueryable();
+        var q = db.RptCallAnalysisByContentHonorifics.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(callId)) { var c = callId.Trim(); q = q.Where(x => x.CallId == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -173,7 +173,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCallAnalysisByTime>> ListAnalysisTimesAsync(string? userCode = null)
     {
-        var q = db.RptCallAnalysisByTimes.AsQueryable();
+        var q = db.RptCallAnalysisByTimes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -193,7 +193,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCampaignAgent>> ListCampaignAgentsAsync(string? campaignCode = null)
     {
-        var q = db.RptCampaignAgents.AsQueryable();
+        var q = db.RptCampaignAgents.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -211,7 +211,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCpnCampaignResultCall>> ListCampaignResultCallsAsync(string? campaignCode = null)
     {
-        var q = db.RptCpnCampaignResultCalls.AsQueryable();
+        var q = db.RptCpnCampaignResultCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -229,7 +229,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
 
     public async Task<List<RptCpnCampaignStatisticCall>> ListCampaignStatisticCallsAsync(string? campaignCode = null)
     {
-        var q = db.RptCpnCampaignStatisticCalls.AsQueryable();
+        var q = db.RptCpnCampaignStatisticCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }

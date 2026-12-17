@@ -33,7 +33,7 @@ public class EmailBatchService(AppDbContext db) : IEmailBatchService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EmailBatchSendEmails.AsQueryable();
+        var q = db.EmailBatchSendEmails.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(batchCode)) { var c = batchCode.Trim(); q = q.Where(x => x.BatchCode == c); }
         if (!string.IsNullOrWhiteSpace(subject))
         {

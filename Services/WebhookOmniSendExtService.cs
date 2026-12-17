@@ -30,7 +30,7 @@ public class WebhookOmniSendExtService(AppDbContext db) : IWebhookOmniSendExtSer
 
     public async Task<List<WhCallSupplierLog>> ListWhCallLogsAsync(string? supplierCode = null, string? callId = null)
     {
-        var q = db.WhCallSupplierLogs.AsQueryable();
+        var q = db.WhCallSupplierLogs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(supplierCode)) { var s = supplierCode.Trim(); q = q.Where(x => x.SupplierCode == s); }
         if (!string.IsNullOrWhiteSpace(callId)) { var c = callId.Trim(); q = q.Where(x => x.CallId == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -50,7 +50,7 @@ public class WebhookOmniSendExtService(AppDbContext db) : IWebhookOmniSendExtSer
 
     public async Task<List<WhMailSupplierLog>> ListWhMailLogsAsync(string? ticketId = null)
     {
-        var q = db.WhMailSupplierLogs.AsQueryable();
+        var q = db.WhMailSupplierLogs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -72,7 +72,7 @@ public class WebhookOmniSendExtService(AppDbContext db) : IWebhookOmniSendExtSer
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EltsKbPostIndices.AsQueryable();
+        var q = db.EltsKbPostIndices.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(categoryCode)) { var c = categoryCode.Trim(); q = q.Where(x => x.CategoryCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -140,7 +140,7 @@ public class WebhookOmniSendExtService(AppDbContext db) : IWebhookOmniSendExtSer
 
     public async Task<List<OmniSendLog>> ListOmniSendLogsAsync(string? sendType = null, string? ticketId = null)
     {
-        var q = db.OmniSendLogs.AsQueryable();
+        var q = db.OmniSendLogs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(sendType)) { var s = sendType.Trim(); q = q.Where(x => x.SendType == s); }
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

@@ -37,7 +37,7 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstCustomerGroups.AsQueryable();
+        var q = db.MstCustomerGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CustomerGrpCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.CustomerGrpName, pat)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -124,7 +124,7 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
 
     public async Task<List<MstCustomerSource>> SearchSourcesAsync(string? code = null, string? name = null)
     {
-        var q = db.MstCustomerSources.AsQueryable();
+        var q = db.MstCustomerSources.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CustomerSourceCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.CustomerSourceName, pat)); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -204,7 +204,7 @@ public class MstCustomerCatalogService(AppDbContext db) : IMstCustomerCatalogSer
 
     public async Task<List<MstCustomerType>> SearchTypesAsync(string? code = null, string? name = null)
     {
-        var q = db.MstCustomerTypes.AsQueryable();
+        var q = db.MstCustomerTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CustomerType == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.CustomerTypeName, pat)); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

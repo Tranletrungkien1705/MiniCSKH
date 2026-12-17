@@ -48,7 +48,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<MdMetaScreenTemplate>> ListScreenTemplatesAsync(string? scrTplCodeSys = null, string? keyword = null)
     {
-        var q = db.MdMetaScreenTemplates.AsQueryable();
+        var q = db.MdMetaScreenTemplates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(scrTplCodeSys)) { var c = scrTplCodeSys.Trim(); q = q.Where(x => x.ScrTplCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -121,7 +121,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<MdMetaColGroup>> ListColGroupsAsync(string? scrTplCodeSys = null)
     {
-        var q = db.MdMetaColGroups.AsQueryable();
+        var q = db.MdMetaColGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(scrTplCodeSys)) { var c = scrTplCodeSys.Trim(); q = q.Where(x => x.ScrTplCodeSys == c); }
         return await q.OrderBy(x => x.OrderIdx).ThenBy(x => x.ColGrpCodeSys).ToListAsync();
     }
@@ -178,7 +178,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EtMetaColumns.AsQueryable();
+        var q = db.EtMetaColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colDataType)) { var dt = colDataType.Trim(); q = q.Where(x => x.ColDataType == dt); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -244,7 +244,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<CtmMapMetaColumnCtmColumn>> ListCtmMapsAsync(string? colCodeSys = null)
     {
-        var q = db.CtmMapMetaColumnCtmColumns.AsQueryable();
+        var q = db.CtmMapMetaColumnCtmColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colCodeSys)) { var c = colCodeSys.Trim(); q = q.Where(x => x.ColCodeSys == c); }
         return await q.OrderBy(x => x.ColCodeSys).ThenBy(x => x.CtmCol).ToListAsync();
     }
@@ -275,7 +275,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<ViewGroupView>> ListGroupViewsAsync(string? groupViewCode = null)
     {
-        var q = db.ViewGroupViews.AsQueryable();
+        var q = db.ViewGroupViews.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupViewCode)) { var c = groupViewCode.Trim(); q = q.Where(x => x.GroupViewCode == c); }
         return await q.OrderBy(x => x.GroupViewCode).ToListAsync();
     }
@@ -322,7 +322,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<ViewColumnView>> ListColumnViewsAsync(string? columnViewCode = null)
     {
-        var q = db.ViewColumnViews.AsQueryable();
+        var q = db.ViewColumnViews.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(columnViewCode)) { var c = columnViewCode.Trim(); q = q.Where(x => x.ColumnViewCode == c); }
         return await q.OrderBy(x => x.ColumnViewCode).ToListAsync();
     }
@@ -345,7 +345,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
 
     public async Task<List<ViewColumnInGroup>> ListColumnInGroupsAsync(string? groupViewCode = null)
     {
-        var q = db.ViewColumnInGroups.AsQueryable();
+        var q = db.ViewColumnInGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupViewCode)) { var g = groupViewCode.Trim(); q = q.Where(x => x.GroupViewCode == g); }
         return await q.OrderBy(x => x.GroupViewCode).ThenBy(x => x.ColumnViewCode).ToListAsync();
     }

@@ -94,7 +94,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.PrdProductIds.AsQueryable();
+        var q = db.PrdProductIds.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(productId)) { var id = productId.Trim(); q = q.Where(x => x.ProductID == id); }
         if (!string.IsNullOrWhiteSpace(specCode)) { var sc = specCode.Trim(); q = q.Where(x => x.SpecCode == sc); }
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -229,7 +229,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
 
     public async Task<List<PrdBom>> ListBomsAsync(string? productCodeParent = null, string? productCode = null)
     {
-        var q = db.PrdBoms.AsQueryable();
+        var q = db.PrdBoms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(productCodeParent)) { var p = productCodeParent.Trim(); q = q.Where(x => x.ProductCodeParent == p); }
         if (!string.IsNullOrWhiteSpace(productCode)) { var c = productCode.Trim(); q = q.Where(x => x.ProductCode == c); }
         return await q.OrderBy(x => x.ProductCodeParent).ThenBy(x => x.ProductCode).ToListAsync();
@@ -293,7 +293,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
 
     public async Task<List<ProductCustomField>> ListCustomFieldsAsync(string? code = null)
     {
-        var q = db.ProductCustomFields.AsQueryable();
+        var q = db.ProductCustomFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.ProductCustomFieldCode == c); }
         return await q.OrderBy(x => x.ProductCustomFieldCode).ToListAsync();
     }
@@ -349,7 +349,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
 
     public async Task<List<MstProductImage>> ListProductImagesAsync(string? productCode = null)
     {
-        var q = db.MstProductImages.AsQueryable();
+        var q = db.MstProductImages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(productCode)) { var c = productCode.Trim(); q = q.Where(x => x.ProductCode == c); }
         return await q.OrderBy(x => x.Idx).ThenByDescending(x => x.Id).ToListAsync();
     }
@@ -391,7 +391,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
 
     public async Task<List<SerRoProductPart>> ListRoPartsAsync(string? roNoSys = null)
     {
-        var q = db.SerRoProductParts.AsQueryable();
+        var q = db.SerRoProductParts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(roNoSys)) { var r = roNoSys.Trim(); q = q.Where(x => x.RONoSys == r); }
         return await q.OrderBy(x => x.RONoSys).ThenBy(x => x.IdxPrdPart).ToListAsync();
     }
@@ -436,7 +436,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
 
     public async Task<List<SerRoProductService>> ListRoServicesAsync(string? roNoSys = null)
     {
-        var q = db.SerRoProductServices.AsQueryable();
+        var q = db.SerRoProductServices.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(roNoSys)) { var r = roNoSys.Trim(); q = q.Where(x => x.RONoSys == r); }
         return await q.OrderBy(x => x.RONoSys).ThenBy(x => x.IdxPrdService).ToListAsync();
     }

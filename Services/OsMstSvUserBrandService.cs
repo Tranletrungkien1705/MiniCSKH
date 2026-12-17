@@ -39,7 +39,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.OsMstSvPrdCenterUsers.AsQueryable();
+        var q = db.OsMstSvPrdCenterUsers.AsNoTracking();
         if (flagActive is "0" or "1") q = q.Where(x => x.FlagActive == flagActive);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -112,7 +112,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
 
     public async Task<List<OsMstSvTvanUser>> ListTvanUsersAsync(string? networkId = null, string? keyword = null)
     {
-        var q = db.OsMstSvTvanUsers.AsQueryable();
+        var q = db.OsMstSvTvanUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var nw = networkId.Trim(); q = q.Where(x => x.NetworkID == nw); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -185,7 +185,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
 
     public async Task<List<OsPrdCenterMstBrand>> ListBrandsAsync(string? brandCode = null, string? keyword = null)
     {
-        var q = db.OsPrdCenterMstBrands.AsQueryable();
+        var q = db.OsPrdCenterMstBrands.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(brandCode)) { var b = brandCode.Trim(); q = q.Where(x => x.BrandCode == b); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {

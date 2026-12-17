@@ -76,7 +76,7 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
 
     public async Task<List<SvImpSvImprv>> ListSvImprvsAsync(string? svImprvCodeSys = null, string? keyword = null)
     {
-        var q = db.SvImpSvImprvs.AsQueryable();
+        var q = db.SvImpSvImprvs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(svImprvCodeSys)) { var c = svImprvCodeSys.Trim(); q = q.Where(x => x.SvImprvCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.SvImprvCode, pat, "\\") || EF.Functions.Like(x.SvImprvName, pat, "\\")); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -164,7 +164,7 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
 
     public async Task<List<SvImpSvImprvCallTalkTime>> ListTalkTimesAsync(string? svImprvCodeSys = null)
     {
-        var q = db.SvImpSvImprvCallTalkTimes.AsQueryable();
+        var q = db.SvImpSvImprvCallTalkTimes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(svImprvCodeSys)) { var s = svImprvCodeSys.Trim(); q = q.Where(x => x.SvImprvCodeSys == s); }
         return await q.OrderBy(x => x.Id).ToListAsync();
     }
@@ -205,7 +205,7 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
 
     public async Task<List<SvImpSvImprvHonorific>> ListHonorificsAsync(string? svImprvCodeSys = null)
     {
-        var q = db.SvImpSvImprvHonorifics.AsQueryable();
+        var q = db.SvImpSvImprvHonorifics.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(svImprvCodeSys)) { var s = svImprvCodeSys.Trim(); q = q.Where(x => x.SvImprvCodeSys == s); }
         return await q.OrderBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
     }
@@ -242,7 +242,7 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
 
     public async Task<List<SvImpAudioAnalysisDtl>> ListAudioAnalysesAsync(string? audioAnalysisCodeSys = null, string? callId = null, string? statusDtl = null)
     {
-        var q = db.SvImpAudioAnalysisDtls.AsQueryable();
+        var q = db.SvImpAudioAnalysisDtls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(audioAnalysisCodeSys)) { var a = audioAnalysisCodeSys.Trim(); q = q.Where(x => x.AudioAnalysisCodeSys == a); }
         if (!string.IsNullOrWhiteSpace(callId)) { var c = callId.Trim(); q = q.Where(x => x.CallId == c); }
         if (!string.IsNullOrWhiteSpace(statusDtl)) { var s = statusDtl.Trim(); q = q.Where(x => x.AudioAnalysisStatusDtl == s); }

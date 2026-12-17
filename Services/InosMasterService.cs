@@ -72,7 +72,7 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
 
     public async Task<List<MstSvInosOrgInvite>> ListInvitesAsync(string? mst = null, string? email = null, bool? active = null)
     {
-        var q = db.MstSvInosOrgInvites.AsQueryable();
+        var q = db.MstSvInosOrgInvites.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(email)) { var pat = MauLike(email); q = q.Where(x => EF.Functions.Like(x.Email, pat)); }
         if (active.HasValue) q = q.Where(x => x.Active == active.Value);
@@ -124,7 +124,7 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
 
     public async Task<List<MstSvInosOrgUser>> ListOrgUsersAsync(string? mst = null, string? userId = null, string? flagActive = null)
     {
-        var q = db.MstSvInosOrgUsers.AsQueryable();
+        var q = db.MstSvInosOrgUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(userId)) { var u = userId.Trim(); q = q.Where(x => x.UserId == u); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -184,7 +184,7 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
 
     public async Task<List<MstSvInosPackage>> ListPackagesAsync(string? mst = null, string? packageId = null)
     {
-        var q = db.MstSvInosPackages.AsQueryable();
+        var q = db.MstSvInosPackages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(packageId)) { var p = packageId.Trim(); q = q.Where(x => x.PackageId == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -227,7 +227,7 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
 
     public async Task<List<MstSvInosUser>> ListUsersAsync(string? mst = null, string? email = null, string? flagActive = null)
     {
-        var q = db.MstSvInosUsers.AsQueryable();
+        var q = db.MstSvInosUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(email)) { var e = email.Trim(); q = q.Where(x => x.Email == e); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -312,7 +312,7 @@ public class InosMasterService(AppDbContext db) : IInosMasterService
 
     public async Task<List<MstSvMstNetwork>> ListNetworksAsync(string? networkId = null, string? mst = null, string? flagActive = null)
     {
-        var q = db.MstSvMstNetworks.AsQueryable();
+        var q = db.MstSvMstNetworks.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var nid = networkId.Trim(); q = q.Where(x => x.NetworkID == nid); }
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }

@@ -41,7 +41,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
 
     public async Task<List<MapUserInNotifyType>> ListUserNotifiesAsync(string? userCode = null, string? notifyType = null)
     {
-        var q = db.MapUserInNotifyTypes.AsQueryable();
+        var q = db.MapUserInNotifyTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         if (!string.IsNullOrWhiteSpace(notifyType)) { var n = notifyType.Trim(); q = q.Where(x => x.NotifyType == n); }
         return await q.OrderBy(x => x.UserCode).ThenBy(x => x.NotifyType).ToListAsync();
@@ -173,7 +173,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
 
     public async Task<List<MapBizColCustomerCol>> ListBizColMapsAsync(string? bizType = null, string? bizCol = null, string? flagActive = null)
     {
-        var q = db.MapBizColCustomerCols.AsQueryable();
+        var q = db.MapBizColCustomerCols.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bizType)) { var bt = bizType.Trim(); q = q.Where(x => x.BizType == bt); }
         if (!string.IsNullOrWhiteSpace(bizCol)) { var bc = bizCol.Trim(); q = q.Where(x => x.BizCol == bc); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -253,7 +253,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
 
     public async Task<List<MapNetworkSysOutSide>> ListNetworkSysOutSidesAsync(string? networkId = null, string? sysOsCode = null)
     {
-        var q = db.MapNetworkSysOutSides.AsQueryable();
+        var q = db.MapNetworkSysOutSides.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var n = networkId.Trim(); q = q.Where(x => x.NetworkID == n); }
         if (!string.IsNullOrWhiteSpace(sysOsCode)) { var s = sysOsCode.Trim(); q = q.Where(x => x.SysOSCode == s); }
         return await q.OrderBy(x => x.NetworkID).ThenBy(x => x.SysOSCode).ToListAsync();

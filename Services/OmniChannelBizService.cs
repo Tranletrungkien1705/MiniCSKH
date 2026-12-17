@@ -57,7 +57,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstBizType>> ListBizTypesAsync(string? bizType = null)
     {
-        var q = db.MstBizTypes.AsQueryable();
+        var q = db.MstBizTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bizType)) { var b = bizType.Trim(); q = q.Where(x => x.BizType == b); }
         return await q.OrderBy(x => x.BizType).ToListAsync();
     }
@@ -105,7 +105,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstBizColumn>> ListBizColumnsAsync(string? bizType = null, string? keyword = null)
     {
-        var q = db.MstBizColumns.AsQueryable();
+        var q = db.MstBizColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bizType)) { var b = bizType.Trim(); q = q.Where(x => x.BizType == b); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -168,7 +168,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstChannelEmailConfig>> ListChannelEmailConfigsAsync(string? mailFrom = null)
     {
-        var q = db.MstChannelEmailConfigs.AsQueryable();
+        var q = db.MstChannelEmailConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mailFrom)) { var m = mailFrom.Trim(); q = q.Where(x => x.MailFrom == m); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -219,7 +219,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstChannelSms>> ListChannelSmsAsync(string? code = null)
     {
-        var q = db.MstChannelSmses.AsQueryable();
+        var q = db.MstChannelSmses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.ChannelSMSCode == c); }
         return await q.OrderBy(x => x.ChannelSMSCode).ToListAsync();
     }
@@ -275,7 +275,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstSourceData>> ListSourceDatasAsync(string? sourceDataType = null, string? keyword = null)
     {
-        var q = db.MstSourceDatas.AsQueryable();
+        var q = db.MstSourceDatas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(sourceDataType)) { var t = sourceDataType.Trim(); q = q.Where(x => x.SourceDataType == t); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -336,7 +336,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
 
     public async Task<List<MstParamSubmissFormType>> ListParamFormTypesAsync(string? paramSfType = null)
     {
-        var q = db.MstParamSubmissFormTypes.AsQueryable();
+        var q = db.MstParamSubmissFormTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(paramSfType)) { var t = paramSfType.Trim(); q = q.Where(x => x.ParamSFType == t); }
         return await q.OrderBy(x => x.ParamSFType).ToListAsync();
     }
@@ -400,7 +400,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstParamSubmissForms.AsQueryable();
+        var q = db.MstParamSubmissForms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(paramSfType)) { var t = paramSfType.Trim(); q = q.Where(x => x.ParamSFType == t); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {

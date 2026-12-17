@@ -66,7 +66,7 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
 
     public async Task<List<MstChannelCall>> ListChannelCallsAsync(string? srcOrgId = null)
     {
-        var q = db.MstChannelCalls.AsQueryable();
+        var q = db.MstChannelCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         return await q.OrderBy(x => x.Id).ToListAsync();
     }
@@ -127,7 +127,7 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
 
     public async Task<List<MstChannelType>> ListChannelTypesAsync(string? channelType = null, string? flagActive = null)
     {
-        var q = db.MstChannelTypes.AsQueryable();
+        var q = db.MstChannelTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(channelType)) { var ct = channelType.Trim(); q = q.Where(x => x.ChannelType == ct); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -197,7 +197,7 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
 
     public async Task<List<MstColumnConfig>> ListColumnConfigsAsync(string? tableName = null, string? columnName = null)
     {
-        var q = db.MstColumnConfigs.AsQueryable();
+        var q = db.MstColumnConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(tableName)) { var t = tableName.Trim(); q = q.Where(x => x.TableName == t); }
         if (!string.IsNullOrWhiteSpace(columnName)) { var c = columnName.Trim(); q = q.Where(x => x.ColumnName == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -255,7 +255,7 @@ public class ChannelColumnConfigService(AppDbContext db) : IChannelColumnConfigS
 
     public async Task<List<MdMetaColGroupSpec>> ListMetaColGroupSpecsAsync(string? colGrpCodeSys = null, string? colCodeSys = null)
     {
-        var q = db.MdMetaColGroupSpecs.AsQueryable();
+        var q = db.MdMetaColGroupSpecs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colGrpCodeSys)) { var g = colGrpCodeSys.Trim(); q = q.Where(x => x.ColGrpCodeSys == g); }
         if (!string.IsNullOrWhiteSpace(colCodeSys)) { var c = colCodeSys.Trim(); q = q.Where(x => x.ColCodeSys == c); }
         return await q.OrderBy(x => x.OrderIdx).ThenBy(x => x.Id).ToListAsync();

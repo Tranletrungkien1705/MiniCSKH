@@ -87,7 +87,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
 
     public async Task<List<MstModel>> ListModelsAsync(string? modelCode = null, string? brandCode = null, string? keyword = null)
     {
-        var q = db.MstModels.AsQueryable();
+        var q = db.MstModels.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(modelCode)) { var m = modelCode.Trim(); q = q.Where(x => x.ModelCode == m); }
         if (!string.IsNullOrWhiteSpace(brandCode)) { var b = brandCode.Trim(); q = q.Where(x => x.BrandCode == b); }
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -159,7 +159,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
 
     public async Task<List<MstProductType>> ListProductTypesAsync(string? productType = null)
     {
-        var q = db.MstProductTypes.AsQueryable();
+        var q = db.MstProductTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(productType)) { var p = productType.Trim(); q = q.Where(x => x.ProductType == p); }
         return await q.OrderBy(x => x.ProductType).ToListAsync();
     }
@@ -206,7 +206,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
 
     public async Task<List<MstUnit>> ListUnitsAsync(string? unitCode = null)
     {
-        var q = db.MstUnits.AsQueryable();
+        var q = db.MstUnits.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(unitCode)) { var u = unitCode.Trim(); q = q.Where(x => x.UnitCode == u); }
         return await q.OrderBy(x => x.UnitCode).ToListAsync();
     }
@@ -257,7 +257,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstSpecs.AsQueryable();
+        var q = db.MstSpecs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specCode)) { var s = specCode.Trim(); q = q.Where(x => x.SpecCode == s); }
         if (!string.IsNullOrWhiteSpace(modelCode)) { var m = modelCode.Trim(); q = q.Where(x => x.ModelCode == m); }
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -375,7 +375,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
 
     public async Task<List<MstSpecPrice>> ListSpecPricesAsync(string? specCode = null, string? unitCode = null)
     {
-        var q = db.MstSpecPrices.AsQueryable();
+        var q = db.MstSpecPrices.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specCode)) { var s = specCode.Trim(); q = q.Where(x => x.SpecCode == s); }
         if (!string.IsNullOrWhiteSpace(unitCode)) { var u = unitCode.Trim(); q = q.Where(x => x.UnitCode == u); }
         return await q.OrderBy(x => x.SpecCode).ThenBy(x => x.UnitCode).ToListAsync();
@@ -443,7 +443,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
 
     public async Task<List<PrdPrdIdCustomField>> ListPrdIdCustomFieldsAsync(string? code = null)
     {
-        var q = db.PrdPrdIdCustomFields.AsQueryable();
+        var q = db.PrdPrdIdCustomFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.PrdCustomFieldCode == c); }
         return await q.OrderBy(x => x.PrdCustomFieldCode).ToListAsync();
     }

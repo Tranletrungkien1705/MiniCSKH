@@ -69,7 +69,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstCampaignColumnConfigs.AsQueryable();
+        var q = db.MstCampaignColumnConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CampaignColCfgCodeSys == c || x.CampaignColCfgCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -144,7 +144,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
 
     public async Task<List<MstTicketColumnConfig>> ListTicketColsAsync(string? code = null, string? keyword = null)
     {
-        var q = db.MstTicketColumnConfigs.AsQueryable();
+        var q = db.MstTicketColumnConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.TicketColCfgCodeSys == c || x.TicketColCfgCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -219,7 +219,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
 
     public async Task<List<MstColumnConfigGroup>> ListColGroupsAsync(string? grpCode = null)
     {
-        var q = db.MstColumnConfigGroups.AsQueryable();
+        var q = db.MstColumnConfigGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(grpCode)) { var g = grpCode.Trim(); q = q.Where(x => x.ColumnConfigGrpCode == g); }
         return await q.OrderBy(x => x.ColumnConfigGrpCode).ToListAsync();
     }
@@ -271,7 +271,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
 
     public async Task<List<MstContactChannel>> ListContactChannelsAsync(string? channel = null)
     {
-        var q = db.MstContactChannels.AsQueryable();
+        var q = db.MstContactChannels.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(channel)) { var c = channel.Trim(); q = q.Where(x => x.ContactChannel == c); }
         return await q.OrderBy(x => x.ContactChannel).ToListAsync();
     }
@@ -334,7 +334,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
 
     public async Task<List<MstSatisfactionRating>> ListSatisfactionRatingsAsync(string? code = null)
     {
-        var q = db.MstSatisfactionRatings.AsQueryable();
+        var q = db.MstSatisfactionRatings.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.SatisfactionRatingCode == c); }
         return await q.OrderByDescending(x => x.RatingScore).ThenBy(x => x.SatisfactionRatingCode).ToListAsync();
     }

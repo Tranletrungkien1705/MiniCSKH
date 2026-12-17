@@ -34,7 +34,7 @@ public class MstCampaignTypeService(AppDbContext db) : IMstCampaignTypeService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstCampaignTypes.AsQueryable();
+        var q = db.MstCampaignTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CampaignTypeCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var p = MauLike(name); q = q.Where(x => EF.Functions.Like(x.CampaignTypeName, p) || EF.Functions.Like(x.CampaignTypeDesc ?? "", p)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }

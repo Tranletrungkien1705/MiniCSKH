@@ -40,7 +40,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.RptEtTicketDetails.AsQueryable();
+        var q = db.RptEtTicketDetails.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketStatus)) { var s = ticketStatus.Trim(); q = q.Where(x => x.TicketStatus == s); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -80,7 +80,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
 
     public async Task<List<RptEticketRiskCoordinateOrg>> ListRiskCoordinatesAsync(string? ticketStatus = null)
     {
-        var q = db.RptEticketRiskCoordinateOrgs.AsQueryable();
+        var q = db.RptEticketRiskCoordinateOrgs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketStatus)) { var s = ticketStatus.Trim(); q = q.Where(x => x.TicketStatus == s); }
         return await q.OrderByDescending(x => x.QtyCycle).ThenByDescending(x => x.Id).ToListAsync();
     }
@@ -99,7 +99,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
 
     public async Task<List<RptCallWithoutRecordFile>> ListCallsWithoutRecordAsync(string? agentCode = null)
     {
-        var q = db.RptCallWithoutRecordFiles.AsQueryable();
+        var q = db.RptCallWithoutRecordFiles.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(agentCode)) { var a = agentCode.Trim(); q = q.Where(x => x.AgentCode == a); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -119,7 +119,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
 
     public async Task<List<RptCpnCampaignResultCtmFeedback>> ListCampaignFeedbacksAsync(string? campaignCode = null)
     {
-        var q = db.RptCpnCampaignResultCtmFeedbacks.AsQueryable();
+        var q = db.RptCpnCampaignResultCtmFeedbacks.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -137,7 +137,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
 
     public async Task<List<RptCpnCampaignSummaryResult>> ListCampaignSummaryResultsAsync(string? campaignCode = null)
     {
-        var q = db.RptCpnCampaignSummaryResults.AsQueryable();
+        var q = db.RptCpnCampaignSummaryResults.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var c = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -156,7 +156,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
 
     public async Task<List<RptCpnSurveyTicketResult>> ListSurveyTicketResultsAsync(string? cpnSvTicketCode = null)
     {
-        var q = db.RptCpnSurveyTicketResults.AsQueryable();
+        var q = db.RptCpnSurveyTicketResults.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(cpnSvTicketCode)) { var c = cpnSvTicketCode.Trim(); q = q.Where(x => x.CpnSvTicketCode == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }

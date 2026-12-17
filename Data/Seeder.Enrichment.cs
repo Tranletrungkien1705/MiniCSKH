@@ -414,9 +414,10 @@ public static partial class Seeder
                     cmd.CommandText = ddl;
                     await cmd.ExecuteNonQueryAsync();
                 }
-                catch
+                catch (Exception ex)
                 {
                     // Bỏ qua nếu bảng chưa được tạo ở DB cũ hơn
+                    Serilog.Log.Debug(ex, "Bỏ qua DDL bổ sung cột enrichment khi bảng chưa tồn tại.");
                 }
             }
         }

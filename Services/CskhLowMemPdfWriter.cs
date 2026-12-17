@@ -99,9 +99,10 @@ public sealed class CskhLowMemPdfWriter : IDisposable
             {
                 GlobalFontSettings.FontResolver = new SystemTrueTypeFontResolver();
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
                 // Keep existing locked font resolver.
+                Serilog.Log.Debug(ex, "FontResolver đã được khóa trước đó, giữ nguyên cấu hình hiện hành.");
             }
             _fontResolverInitialized = true;
         }

@@ -36,7 +36,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
 
     public async Task<List<EtDynamicColumn>> ListDynamicColumnsAsync(string? ticketId = null, string? colCfgCode = null)
     {
-        var q = db.EtDynamicColumns.AsQueryable();
+        var q = db.EtDynamicColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         if (!string.IsNullOrWhiteSpace(colCfgCode)) { var c = colCfgCode.Trim(); q = q.Where(x => x.TicketColCfgCodeSys == c); }
         return await q.OrderBy(x => x.TicketID).ThenBy(x => x.TicketColCfgCodeSys).ToListAsync();
@@ -104,7 +104,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
 
     public async Task<List<EtMetaColumnDataType>> ListDataTypesAsync(string? colDataType = null, string? flagActive = null)
     {
-        var q = db.EtMetaColumnDataTypes.AsQueryable();
+        var q = db.EtMetaColumnDataTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colDataType)) { var c = colDataType.Trim(); q = q.Where(x => x.ColDataType == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.ColDataType).ToListAsync();
@@ -179,7 +179,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
 
     public async Task<List<EtMetaColumnOperatorType>> ListOperatorTypesAsync(string? colOperatorType = null, string? flagActive = null)
     {
-        var q = db.EtMetaColumnOperatorTypes.AsQueryable();
+        var q = db.EtMetaColumnOperatorTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colOperatorType)) { var c = colOperatorType.Trim(); q = q.Where(x => x.ColOperatorType == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.ColOperatorType).ToListAsync();
@@ -252,7 +252,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
 
     public async Task<List<EtOptionValue>> ListOptionValuesAsync(string? colCfgCode = null)
     {
-        var q = db.EtOptionValues.AsQueryable();
+        var q = db.EtOptionValues.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colCfgCode)) { var c = colCfgCode.Trim(); q = q.Where(x => x.TicketColCfgCodeSys == c); }
         return await q.OrderBy(x => x.TicketColCfgCodeSys).ThenBy(x => x.OrderIdx).ToListAsync();
     }

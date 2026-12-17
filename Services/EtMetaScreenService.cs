@@ -32,7 +32,7 @@ public class EtMetaScreenService(AppDbContext db) : IEtMetaScreenService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EtMetaScreenTemplates.AsQueryable();
+        var q = db.EtMetaScreenTemplates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(codeSys)) { var c = codeSys.Trim(); q = q.Where(x => x.ETScrTplCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(name))
         {

@@ -35,7 +35,7 @@ public class MstReceptionChannelService(AppDbContext db) : IMstReceptionChannelS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstReceptionChannels.AsQueryable();
+        var q = db.MstReceptionChannels.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(channelCode)) { var c = channelCode.Trim(); q = q.Where(x => x.ReceptionChannel == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var p = MauLike(name); q = q.Where(x => EF.Functions.Like(x.AgentReceptionChannelName, p) || EF.Functions.Like(x.CustomerReceptionChannelName, p)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }

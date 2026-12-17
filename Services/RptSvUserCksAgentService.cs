@@ -44,7 +44,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.RptSvSysUsers.AsQueryable();
+        var q = db.RptSvSysUsers.AsNoTracking();
         if (flagActive is "0" or "1") q = q.Where(x => x.FlagActive == flagActive);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -130,7 +130,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
 
     public async Task<List<RptSvSysAccess>> ListRptSvAccessesAsync(string? groupCode = null)
     {
-        var q = db.RptSvSysAccesses.AsQueryable();
+        var q = db.RptSvSysAccesses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupCode)) { var g = groupCode.Trim(); q = q.Where(x => x.GroupCode == g); }
         return await q.OrderBy(x => x.GroupCode).ThenBy(x => x.ObjectCode).ToListAsync();
     }
@@ -162,7 +162,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
 
     public async Task<List<SysUserCks>> ListUserCksAsync(string? userCode = null)
     {
-        var q = db.SysUserCkses.AsQueryable();
+        var q = db.SysUserCkses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderBy(x => x.UserCode).ThenBy(x => x.CANumber).ToListAsync();
     }
@@ -191,7 +191,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
 
     public async Task<List<MstAgent>> ListAgentsAsync(string? agentCode = null, string? keyword = null)
     {
-        var q = db.MstAgents.AsQueryable();
+        var q = db.MstAgents.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(agentCode)) { var a = agentCode.Trim(); q = q.Where(x => x.AgentCode == a); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -244,7 +244,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
 
     public async Task<List<MstCustomerNntType>> ListCustomerNntTypesAsync(string? typeCode = null)
     {
-        var q = db.MstCustomerNntTypes.AsQueryable();
+        var q = db.MstCustomerNntTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(typeCode)) { var t = typeCode.Trim(); q = q.Where(x => x.CustomerNNTType == t); }
         return await q.OrderBy(x => x.CustomerNNTType).ToListAsync();
     }

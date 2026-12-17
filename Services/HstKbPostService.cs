@@ -37,7 +37,7 @@ public class HstKbPostService(AppDbContext db) : IHstKbPostService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.HstKbPosts.AsQueryable();
+        var q = db.HstKbPosts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(hstPostNo)) { var h = hstPostNo.Trim(); q = q.Where(x => x.HstPostNo == h); }
         if (!string.IsNullOrWhiteSpace(postCode)) { var p = postCode.Trim(); q = q.Where(x => x.PostCode == p); }
         if (!string.IsNullOrWhiteSpace(title))

@@ -52,7 +52,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptEtTicketSynthesis>> ListSynthesesAsync(string? periodLabel = null)
     {
-        var q = db.RptEtTicketSyntheses.AsQueryable();
+        var q = db.RptEtTicketSyntheses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodLabel)) { var p = periodLabel.Trim(); q = q.Where(x => x.PeriodLabel == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -71,7 +71,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.RptEtTicketVolatilities.AsQueryable();
+        var q = db.RptEtTicketVolatilities.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var id = ticketId.Trim(); q = q.Where(x => x.TicketID == id); }
         if (!string.IsNullOrWhiteSpace(ticketStatus)) { var st = ticketStatus.Trim(); q = q.Where(x => x.TicketStatus == st); }
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -96,7 +96,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptEtTicketProcessingOverdue>> ListProcessingOverduesAsync(string? ticketType = null)
     {
-        var q = db.RptEtTicketProcessingOverdues.AsQueryable();
+        var q = db.RptEtTicketProcessingOverdues.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketType)) { var t = ticketType.Trim(); q = q.Where(x => x.TicketType == t); }
         return await q.OrderByDescending(x => x.QtyTicket).ToListAsync();
     }
@@ -126,7 +126,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptEtTicketKpiSla>> ListKpiSlasAsync(string? ticketId = null)
     {
-        var q = db.RptEtTicketKpiSlas.AsQueryable();
+        var q = db.RptEtTicketKpiSlas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
     }
@@ -143,7 +143,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptEtTicketSlaByOrg>> ListSlaByOrgsAsync(string? srcOrgId = null)
     {
-        var q = db.RptEtTicketSlaByOrgs.AsQueryable();
+        var q = db.RptEtTicketSlaByOrgs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         return await q.OrderByDescending(x => x.QtyETReception).ToListAsync();
     }
@@ -187,7 +187,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptTicketReceptionStatus>> ListReceptionStatusesAsync(string? ticketId = null)
     {
-        var q = db.RptTicketReceptionStatuses.AsQueryable();
+        var q = db.RptTicketReceptionStatuses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -204,7 +204,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptCriteriaEticketOrgNotRelateTk>> ListOrgNotRelatesAsync(string? periodType = null)
     {
-        var q = db.RptCriteriaEticketOrgNotRelateTks.AsQueryable();
+        var q = db.RptCriteriaEticketOrgNotRelateTks.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodType)) { var p = periodType.Trim(); q = q.Where(x => x.PeriodType == p); }
         return await q.OrderBy(x => x.SrcOrgID).ToListAsync();
     }
@@ -221,7 +221,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptCriteriaEticketOrgViolated>> ListOrgViolatedsAsync(string? periodType = null)
     {
-        var q = db.RptCriteriaEticketOrgViolateds.AsQueryable();
+        var q = db.RptCriteriaEticketOrgViolateds.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodType)) { var p = periodType.Trim(); q = q.Where(x => x.PeriodType == p); }
         return await q.OrderByDescending(x => x.QtyET).ToListAsync();
     }
@@ -238,7 +238,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptCriteriaCreditFundCall>> ListCreditFundCallsAsync(string? periodType = null)
     {
-        var q = db.RptCriteriaCreditFundCalls.AsQueryable();
+        var q = db.RptCriteriaCreditFundCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodType)) { var p = periodType.Trim(); q = q.Where(x => x.PeriodType == p); }
         return await q.OrderByDescending(x => x.Qty).ToListAsync();
     }
@@ -255,7 +255,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
 
     public async Task<List<RptCriteriaCreditFundEticket>> ListCreditFundEticketsAsync(string? periodType = null)
     {
-        var q = db.RptCriteriaCreditFundEtickets.AsQueryable();
+        var q = db.RptCriteriaCreditFundEtickets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(periodType)) { var p = periodType.Trim(); q = q.Where(x => x.PeriodType == p); }
         return await q.OrderByDescending(x => x.Qty).ToListAsync();
     }

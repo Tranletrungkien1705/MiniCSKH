@@ -85,7 +85,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
 
     public async Task<List<MstSvImprvItemType>> ListSvImprvItemTypesAsync(string? typeCode = null)
     {
-        var q = db.MstSvImprvItemTypes.AsQueryable();
+        var q = db.MstSvImprvItemTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(typeCode)) { var t = typeCode.Trim(); q = q.Where(x => x.SvImprvItemTypeCode == t); }
         return await q.OrderBy(x => x.SvImprvItemTypeCode).ToListAsync();
     }
@@ -134,7 +134,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstSvImprvItems.AsQueryable();
+        var q = db.MstSvImprvItems.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(typeCode)) { var t = typeCode.Trim(); q = q.Where(x => x.SvImprvItemTypeCode == t); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -188,7 +188,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
 
     public async Task<List<IGossOrgCall>> ListIGossOrgCallsAsync(string? keyword = null)
     {
-        var q = db.IGossOrgCalls.AsQueryable();
+        var q = db.IGossOrgCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);

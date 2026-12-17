@@ -64,7 +64,7 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.CallCalls.AsQueryable();
+        var q = db.CallCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(callId)) { var id = callId.Trim(); q = q.Where(x => x.CallId == id); }
         if (!string.IsNullOrWhiteSpace(remoteNumber))
         {
@@ -234,7 +234,7 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
 
     public async Task<List<CallCallBizRef>> ListBizRefsAsync(string? callId = null)
     {
-        var q = db.CallCallBizRefs.AsQueryable();
+        var q = db.CallCallBizRefs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(callId)) { var id = callId.Trim(); q = q.Where(x => x.CallId == id); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -278,7 +278,7 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
 
     public async Task<List<CcQueue>> SearchQueuesAsync(long? queueId = null, string? alias = null, bool? isActive = null)
     {
-        var q = db.CcQueues.AsQueryable();
+        var q = db.CcQueues.AsNoTracking();
         if (queueId.HasValue && queueId.Value > 0) q = q.Where(x => x.QueueId == queueId.Value);
         if (!string.IsNullOrWhiteSpace(alias))
         {

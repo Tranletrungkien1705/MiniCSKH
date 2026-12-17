@@ -49,7 +49,7 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstTicketStatuses.AsQueryable();
+        var q = db.MstTicketStatuses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.TicketStatus == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var p = MauLike(name); q = q.Where(x => EF.Functions.Like(x.AgentTicketStatusName, p) || EF.Functions.Like(x.CustomerTicketStatusName, p)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -146,7 +146,7 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstTicketPriorities.AsQueryable();
+        var q = db.MstTicketPriorities.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.TicketPriority == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var p = MauLike(name); q = q.Where(x => EF.Functions.Like(x.AgentTicketPriorityName, p) || EF.Functions.Like(x.CustomerTicketPriorityName, p)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -243,7 +243,7 @@ public class MstTicketCatalogService(AppDbContext db) : IMstTicketCatalogService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstTicketSources.AsQueryable();
+        var q = db.MstTicketSources.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.TicketSource == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var p = MauLike(name); q = q.Where(x => EF.Functions.Like(x.AgentTicketSourceName, p) || EF.Functions.Like(x.CustomerTicketSourceName, p)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }

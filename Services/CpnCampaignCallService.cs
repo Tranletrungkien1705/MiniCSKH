@@ -26,7 +26,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
 
     public async Task<List<CpnCampaignAgent>> ListAgentsAsync(string? campaignCode = null, string? agentCode = null)
     {
-        var q = db.CpnCampaignAgents.AsQueryable();
+        var q = db.CpnCampaignAgents.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var cc = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == cc); }
         if (!string.IsNullOrWhiteSpace(agentCode)) { var ac = agentCode.Trim(); q = q.Where(x => x.AgentCode == ac); }
         return await q.OrderBy(x => x.CampaignCode).ThenBy(x => x.AgentCode).ToListAsync();
@@ -75,7 +75,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.CpnCampaignCustomerCallHists.AsQueryable();
+        var q = db.CpnCampaignCustomerCallHists.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(campaignCode)) { var cc = campaignCode.Trim(); q = q.Where(x => x.CampaignCode == cc); }
         if (!string.IsNullOrWhiteSpace(agentCode)) { var ac = agentCode.Trim(); q = q.Where(x => x.AgentCode == ac); }
         if (!string.IsNullOrWhiteSpace(phone)) { var pat = MauLike(phone); q = q.Where(x => EF.Functions.Like(x.CustomerPhoneNo, pat)); }

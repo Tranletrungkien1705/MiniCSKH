@@ -155,7 +155,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<MstSvOrgInNetwork>> ListOrgInNetworksAsync(string? networkId = null, string? mst = null)
     {
-        var q = db.MstSvOrgInNetworks.AsQueryable();
+        var q = db.MstSvOrgInNetworks.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var nw = networkId.Trim(); q = q.Where(x => x.NetworkID == nw); }
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         return await q.OrderBy(x => x.NetworkID).ThenBy(x => x.SrcOrgID).ToListAsync();
@@ -202,7 +202,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<MstSvSysUser>> ListMstSvUsersAsync(string? userCode = null, string? flagActive = null)
     {
-        var q = db.MstSvSysUsers.AsQueryable();
+        var q = db.MstSvSysUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.UserCode).ToListAsync();
@@ -264,7 +264,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<SeqCommon>> ListSeqCommonsAsync(string? sequenceType = null)
     {
-        var q = db.SeqCommons.AsQueryable();
+        var q = db.SeqCommons.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(sequenceType)) { var t = sequenceType.Trim(); q = q.Where(x => x.SequenceType == t); }
         return await q.OrderBy(x => x.SequenceType).ToListAsync();
     }
@@ -304,7 +304,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<RptSvSysGroup>> ListRptGroupsAsync(string? groupCode = null)
     {
-        var q = db.RptSvSysGroups.AsQueryable();
+        var q = db.RptSvSysGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupCode)) { var g = groupCode.Trim(); q = q.Where(x => x.GroupCode == g); }
         return await q.OrderBy(x => x.GroupCode).ToListAsync();
     }
@@ -334,7 +334,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<RptSvSysObject>> ListRptObjectsAsync(string? objectCode = null)
     {
-        var q = db.RptSvSysObjects.AsQueryable();
+        var q = db.RptSvSysObjects.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(objectCode)) { var o = objectCode.Trim(); q = q.Where(x => x.ObjectCode == o); }
         return await q.OrderBy(x => x.ObjectCode).ToListAsync();
     }
@@ -375,7 +375,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<MstCountry>> ListCountriesAsync(string? countryCode = null, string? keyword = null)
     {
-        var q = db.MstCountries.AsQueryable();
+        var q = db.MstCountries.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(countryCode)) { var c = countryCode.Trim(); q = q.Where(x => x.CountryCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.CountryCode, pat, "\\") || EF.Functions.Like(x.CountryName, pat, "\\")); }
         return await q.OrderBy(x => x.CountryCode).ToListAsync();
@@ -425,7 +425,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<OsInosOrder>> ListInosOrdersAsync(string? paymentCode = null)
     {
-        var q = db.OsInosOrders.AsQueryable();
+        var q = db.OsInosOrders.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(paymentCode)) { var p = paymentCode.Trim(); q = q.Where(x => x.PaymentCode == p); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -473,7 +473,7 @@ public class NetworkSeqRptAdminService(AppDbContext db) : INetworkSeqRptAdminSer
 
     public async Task<List<OsInvoiceInvoiceTemp>> ListInvoiceTempsAsync(string? invoiceCode = null, string? invoiceStatus = null)
     {
-        var q = db.OsInvoiceInvoiceTemps.AsQueryable();
+        var q = db.OsInvoiceInvoiceTemps.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(invoiceCode)) { var c = invoiceCode.Trim(); q = q.Where(x => x.InvoiceCode == c); }
         if (!string.IsNullOrWhiteSpace(invoiceStatus)) { var s = invoiceStatus.Trim(); q = q.Where(x => x.InvoiceStatus == s); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

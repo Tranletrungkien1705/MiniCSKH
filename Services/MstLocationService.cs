@@ -43,7 +43,7 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstProvinces.AsQueryable();
+        var q = db.MstProvinces.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.ProvinceCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.ProvinceName, pat)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -115,7 +115,7 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
 
     public async Task<List<MstDistrict>> SearchDistrictsAsync(string? provinceCode = null, string? districtCode = null, string? name = null)
     {
-        var q = db.MstDistricts.AsQueryable();
+        var q = db.MstDistricts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(provinceCode)) { var p = provinceCode.Trim(); q = q.Where(x => x.ProvinceCode == p); }
         if (!string.IsNullOrWhiteSpace(districtCode)) { var d = districtCode.Trim(); q = q.Where(x => x.DistrictCode == d); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.DistrictName, pat)); }
@@ -187,7 +187,7 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
 
     public async Task<List<MstWard>> SearchWardsAsync(string? provinceCode = null, string? districtCode = null, string? wardCode = null, string? name = null)
     {
-        var q = db.MstWards.AsQueryable();
+        var q = db.MstWards.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(provinceCode)) { var p = provinceCode.Trim(); q = q.Where(x => x.ProvinceCode == p); }
         if (!string.IsNullOrWhiteSpace(districtCode)) { var d = districtCode.Trim(); q = q.Where(x => x.DistrictCode == d); }
         if (!string.IsNullOrWhiteSpace(wardCode)) { var w = wardCode.Trim(); q = q.Where(x => x.WardCode == w); }
@@ -252,7 +252,7 @@ public class MstLocationService(AppDbContext db) : IMstLocationService
 
     public async Task<List<MstArea>> SearchAreasAsync(string? areaCode = null, string? name = null)
     {
-        var q = db.MstAreas.AsQueryable();
+        var q = db.MstAreas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(areaCode)) { var c = areaCode.Trim(); q = q.Where(x => x.AreaCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.AreaName, pat)); }
         return await q.OrderBy(x => x.AreaCode).ToListAsync();

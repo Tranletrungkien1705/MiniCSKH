@@ -44,7 +44,7 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
 
     public async Task<List<MstSubmissionFormMessage>> ListFormMessagesAsync(string? subFormCode = null, string? flagActive = null)
     {
-        var q = db.MstSubmissionFormMessages.AsQueryable();
+        var q = db.MstSubmissionFormMessages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(subFormCode)) { var c = subFormCode.Trim(); q = q.Where(x => x.SubFormCode == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -173,7 +173,7 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
 
     public async Task<List<MstSubmissionFormZns>> ListFormZnsAsync(string? subFormCode = null)
     {
-        var q = db.MstSubmissionFormZnses.AsQueryable();
+        var q = db.MstSubmissionFormZnses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(subFormCode)) { var c = subFormCode.Trim(); q = q.Where(x => x.SubFormCode == c); }
         return await q.OrderBy(x => x.Id).ToListAsync();
     }
@@ -215,7 +215,7 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
 
     public async Task<List<MstOa>> ListOasAsync(string? oaid = null, string? flagActive = null)
     {
-        var q = db.MstOas.AsQueryable();
+        var q = db.MstOas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(oaid)) { var id = oaid.Trim(); q = q.Where(x => x.OAID == id); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -287,7 +287,7 @@ public class SubmissionOaNotifyService(AppDbContext db) : ISubmissionOaNotifySer
 
     public async Task<List<MstManageNotify>> ListManageNotifiesAsync(string? userCode = null)
     {
-        var q = db.MstManageNotifies.AsQueryable();
+        var q = db.MstManageNotifies.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderBy(x => x.Id).ToListAsync();
     }

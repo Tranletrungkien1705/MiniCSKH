@@ -66,7 +66,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
 
     public async Task<List<MstVatRate>> ListVatRatesAsync(string? vatRateCode = null, string? keyword = null, string? flagActive = null)
     {
-        var q = db.MstVatRates.AsQueryable();
+        var q = db.MstVatRates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(vatRateCode)) { var c = vatRateCode.Trim(); q = q.Where(x => x.VATRateCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.VATRateCode, pat, "\\") || (x.VATDesc != null && EF.Functions.Like(x.VATDesc, pat, "\\"))); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -146,7 +146,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstPaymentTerms.AsQueryable();
+        var q = db.MstPaymentTerms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(paymentTermCode)) { var c = paymentTermCode.Trim(); q = q.Where(x => x.PaymentTermCode == c); }
         if (!string.IsNullOrWhiteSpace(ptType)) { var t = ptType.Trim(); q = q.Where(x => x.PTType == t); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -240,7 +240,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
 
     public async Task<List<InosMstBizField>> ListBizFieldsAsync(string? bizFieldCode = null, string? keyword = null)
     {
-        var q = db.InosMstBizFields.AsQueryable();
+        var q = db.InosMstBizFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(bizFieldCode)) { var c = bizFieldCode.Trim(); q = q.Where(x => x.BizFieldCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.BizFieldCode, pat, "\\") || EF.Functions.Like(x.BizFieldName, pat, "\\")); }
         return await q.OrderBy(x => x.BizFieldCode).ToListAsync();
@@ -314,7 +314,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
 
     public async Task<List<MstSysConfig>> ListSysConfigsAsync(string? networkId = null)
     {
-        var q = db.MstSysConfigs.AsQueryable();
+        var q = db.MstSysConfigs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(networkId)) { var nw = networkId.Trim(); q = q.Where(x => x.NetworkID == nw); }
         return await q.OrderBy(x => x.NetworkID).ToListAsync();
     }

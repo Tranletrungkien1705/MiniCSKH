@@ -54,7 +54,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
 
     public async Task<List<OsInvoiceInvoiceTempDtl>> ListInvoiceTempDtlsAsync(string? invoiceCode = null)
     {
-        var q = db.OsInvoiceInvoiceTempDtls.AsQueryable();
+        var q = db.OsInvoiceInvoiceTempDtls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(invoiceCode)) { var c = invoiceCode.Trim(); q = q.Where(x => x.InvoiceCode == c); }
         return await q.OrderBy(x => x.InvoiceCode).ThenBy(x => x.Idx).ToListAsync();
     }
@@ -117,7 +117,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
 
     public async Task<List<InvoiceTempGroup>> ListTempGroupsAsync(string? grpCode = null)
     {
-        var q = db.InvoiceTempGroups.AsQueryable();
+        var q = db.InvoiceTempGroups.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(grpCode)) { var c = grpCode.Trim(); q = q.Where(x => x.InvoiceTGroupCode == c); }
         return await q.OrderBy(x => x.InvoiceTGroupCode).ToListAsync();
     }
@@ -207,7 +207,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
 
     public async Task<List<MstTemplate>> ListTemplatesAsync(string? catTplType = null, string? keyword = null)
     {
-        var q = db.MstTemplates.AsQueryable();
+        var q = db.MstTemplates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(catTplType)) { var t = catTplType.Trim(); q = q.Where(x => x.CatTplType == t); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -270,7 +270,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
 
     public async Task<List<MstPaymentMethod>> ListPaymentMethodsAsync(string? code = null)
     {
-        var q = db.MstPaymentMethods.AsQueryable();
+        var q = db.MstPaymentMethods.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.PaymentMethodCode == c); }
         return await q.OrderBy(x => x.PaymentMethodCode).ToListAsync();
     }
@@ -346,7 +346,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.PmtPaymentOrders.AsQueryable();
+        var q = db.PmtPaymentOrders.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(pmtStatus)) { var s = pmtStatus.Trim(); q = q.Where(x => x.PmtStatus == s); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {

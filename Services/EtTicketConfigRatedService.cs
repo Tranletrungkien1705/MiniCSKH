@@ -64,7 +64,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
 
     public async Task<List<ConfigViewETColumn>> ListViewColumnsAsync(string? colCodeSys = null, string? keyword = null)
     {
-        var q = db.ConfigViewETColumns.AsQueryable();
+        var q = db.ConfigViewETColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colCodeSys)) { var c = colCodeSys.Trim(); q = q.Where(x => x.ColCodeSys == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -140,7 +140,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
 
     public async Task<List<ConfigEmailNotiCallNoRecord>> ListEmailNotiConfigsAsync(string? srcOrgId = null)
     {
-        var q = db.ConfigEmailNotiCallNoRecords.AsQueryable();
+        var q = db.ConfigEmailNotiCallNoRecords.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var s = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == s); }
         return await q.OrderBy(x => x.SrcOrgID).ToListAsync();
     }
@@ -209,7 +209,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.EtTicketRateds.AsQueryable();
+        var q = db.EtTicketRateds.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -268,7 +268,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
 
     public async Task<List<EtTicketRemindWork>> ListRemindWorksAsync(string? ticketId = null, string? agentCode = null)
     {
-        var q = db.EtTicketRemindWorks.AsQueryable();
+        var q = db.EtTicketRemindWorks.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         if (!string.IsNullOrWhiteSpace(agentCode)) { var a = agentCode.Trim(); q = q.Where(x => x.AgentCode == a); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -323,7 +323,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
 
     public async Task<List<CpnSurveyTicketGen>> ListSurveyTicketGensAsync(string? cpnSvTicketCode = null, string? ticketId = null)
     {
-        var q = db.CpnSurveyTicketGens.AsQueryable();
+        var q = db.CpnSurveyTicketGens.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(cpnSvTicketCode)) { var c = cpnSvTicketCode.Trim(); q = q.Where(x => x.CpnSvTicketCode == c); }
         if (!string.IsNullOrWhiteSpace(ticketId)) { var t = ticketId.Trim(); q = q.Where(x => x.TicketID == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();

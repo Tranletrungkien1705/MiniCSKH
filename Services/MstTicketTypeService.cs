@@ -57,7 +57,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
-        var q = db.MstTicketTypes.AsQueryable();
+        var q = db.MstTicketTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketType))
         {
             var code = ticketType.Trim();
@@ -270,7 +270,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
 
     public async Task<List<MstTicketTypeMapCustom>> ListMapCustomsAsync(string? ticketType = null)
     {
-        var q = db.MstTicketTypeMapCustoms.AsQueryable();
+        var q = db.MstTicketTypeMapCustoms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketType))
         {
             var tt = ticketType.Trim();
@@ -323,7 +323,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
 
     public async Task<List<MapTicketTypeDepartment>> ListMapDepartmentsAsync(string? ticketType = null)
     {
-        var q = db.MapTicketTypeDepartments.AsQueryable();
+        var q = db.MapTicketTypeDepartments.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(ticketType))
         {
             var tt = ticketType.Trim();

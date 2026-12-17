@@ -50,7 +50,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<SysSolution>> ListSolutionsAsync(string? solutionCode = null)
     {
-        var q = db.SysSolutions.AsQueryable();
+        var q = db.SysSolutions.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(solutionCode)) { var s = solutionCode.Trim(); q = q.Where(x => x.SolutionCode == s); }
         return await q.OrderBy(x => x.SolutionCode).ToListAsync();
     }
@@ -111,7 +111,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<SysObjectInModules>> ListObjectInModulesAsync(string? moduleCode = null)
     {
-        var q = db.SysObjectInModules.AsQueryable();
+        var q = db.SysObjectInModules.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(moduleCode)) { var m = moduleCode.Trim(); q = q.Where(x => x.ModuleCode == m); }
         return await q.OrderBy(x => x.ModuleCode).ThenBy(x => x.ObjectCode).ToListAsync();
     }
@@ -141,7 +141,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<SysUserLicense>> ListUserLicensesAsync(string? userCode = null)
     {
-        var q = db.SysUserLicenses.AsQueryable();
+        var q = db.SysUserLicenses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userCode)) { var u = userCode.Trim(); q = q.Where(x => x.UserCode == u); }
         return await q.OrderBy(x => x.UserCode).ToListAsync();
     }
@@ -176,7 +176,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<SysAbilityViewCall>> ListAbilityViewCallsAsync(string? groupCode = null)
     {
-        var q = db.SysAbilityViewCalls.AsQueryable();
+        var q = db.SysAbilityViewCalls.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(groupCode)) { var g = groupCode.Trim(); q = q.Where(x => x.GroupCode == g); }
         return await q.OrderBy(x => x.GroupCode).ToListAsync();
     }
@@ -224,7 +224,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.OsInosOrgs.AsQueryable();
+        var q = db.OsInosOrgs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var pat = MauLike(keyword);
@@ -294,7 +294,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<OsInosUser>> ListOsUsersAsync(string? email = null)
     {
-        var q = db.OsInosUsers.AsQueryable();
+        var q = db.OsInosUsers.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(email)) { var e = email.Trim(); q = q.Where(x => x.Email == e); }
         return await q.OrderBy(x => x.Email).ToListAsync();
     }
@@ -342,7 +342,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<OsInosUserLicense>> ListOsUserLicensesAsync(string? userId = null)
     {
-        var q = db.OsInosUserLicenses.AsQueryable();
+        var q = db.OsInosUserLicenses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(userId)) { var u = userId.Trim(); q = q.Where(x => x.UserId == u); }
         return await q.OrderBy(x => x.UserId).ToListAsync();
     }
@@ -396,7 +396,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
 
     public async Task<List<OsInosOrgSolution>> ListOsOrgSolutionsAsync(string? srcOrgId = null)
     {
-        var q = db.OsInosOrgSolutions.AsQueryable();
+        var q = db.OsInosOrgSolutions.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         return await q.OrderBy(x => x.SrcOrgID).ThenBy(x => x.SolutionCode).ToListAsync();
     }

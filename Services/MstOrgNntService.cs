@@ -32,7 +32,7 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
 
     public async Task<List<MstOrg>> SearchOrgsAsync(string? orgId = null, string? flagActive = null)
     {
-        var q = db.MstOrgs.AsQueryable();
+        var q = db.MstOrgs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(orgId)) { var o = orgId.Trim(); q = q.Where(x => x.OrgID == o); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.OrgID).ToListAsync();
@@ -102,7 +102,7 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstNnts.AsQueryable();
+        var q = db.MstNnts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(mst)) { var m = mst.Trim(); q = q.Where(x => x.MST == m); }
         if (!string.IsNullOrWhiteSpace(name))
         {

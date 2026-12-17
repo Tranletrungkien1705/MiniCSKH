@@ -34,7 +34,7 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.KbCategories.AsQueryable();
+        var q = db.KbCategories.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CategoryCode == c); }
         if (!string.IsNullOrWhiteSpace(name)) { var pat = MauLike(name); q = q.Where(x => EF.Functions.Like(x.CategoryName, pat)); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
@@ -138,7 +138,7 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
 
     public async Task<List<KbPostCategory>> ListPostCategoriesAsync(string? postCode = null, string? categoryCode = null)
     {
-        var q = db.KbPostCategories.AsQueryable();
+        var q = db.KbPostCategories.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(postCode)) { var pc = postCode.Trim(); q = q.Where(x => x.PostCode == pc); }
         if (!string.IsNullOrWhiteSpace(categoryCode)) { var cc = categoryCode.Trim(); q = q.Where(x => x.CategoryCode == cc); }
         return await q.OrderBy(x => x.PostCode).ToListAsync();
@@ -182,7 +182,7 @@ public class KbCategoryService(AppDbContext db) : IKbCategoryService
 
     public async Task<List<KbPostShareType>> ListPostShareTypesAsync(string? postCode = null)
     {
-        var q = db.KbPostShareTypes.AsQueryable();
+        var q = db.KbPostShareTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(postCode)) { var pc = postCode.Trim(); q = q.Where(x => x.PostCode == pc); }
         return await q.OrderBy(x => x.PostCode).ToListAsync();
     }

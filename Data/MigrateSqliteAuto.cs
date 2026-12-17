@@ -43,9 +43,10 @@ public static partial class MigrateSqliteAuto
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = stmt;
                 try { await cmd.ExecuteNonQueryAsync(); }
-                catch
+                catch (Exception ex)
                 {
                     // Bỏ qua lỗi benign khi index/ràng buộc đã tồn tại ở DB cũ
+                    Serilog.Log.Debug(ex, "Bỏ qua câu lệnh DDL đã tồn tại khi đồng bộ schema SQLite.");
                 }
             }
 

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MiniCSKH.Data;
+using MiniCSKH.Endpoints;
 using MiniCSKH.Services;
 using Serilog;
 using VinaCore.Core;
@@ -115,6 +116,8 @@ builder.Services.AddSingleton<IVinaCopilotTool, LookupCustomer360Tool>();
 builder.Services.AddSingleton<IVinaCopilotTool, CreateEticketDraftTool>();
 builder.Services.AddSingleton<IVinaCopilotTool, LookupErrorCodeTool>();
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(new SlaAutomationStore(usePostgres ? DbUtil.ToNpgsql(conn) : conn));
+builder.Services.AddSingleton(new SkillRoutingStore(usePostgres ? DbUtil.ToNpgsql(conn) : conn));
 builder.Services.AddVinaCorePlatform(opts =>
 {
     opts.ConnectionString = usePostgres ? DbUtil.ToNpgsql(conn) : conn;
@@ -283,7 +286,7 @@ app.Use(async (ctx, next) =>
         {
             using var lookup = app.Services.CreateScope();
             var ldb = lookup.ServiceProvider.GetRequiredService<AppDbContext>();
-            var org = await ldb.Orgs.FirstOrDefaultAsync(o => o.ApiKey == key);
+            var org = await ldb.Orgs.AsNoTracking().FirstOrDefaultAsync(o => o.ApiKey == key);
             if (org != null) ctx.RequestServices.GetRequiredService<ITenantContext>().OrgId = org.Id;
         }
     }
@@ -317,6 +320,8 @@ app.MapPost("/api/orgs/register", async (RegisterOrgDto dto, AppDbContext db) =>
 }).RequireAuthorization();   // khóa: chỉ người dùng đã đăng nhập mới tạo được tổ chức
 
 app.MapControllers();
+app.MapSlaAutomationEndpoints();
+app.MapSkillRoutingEndpoints();
 app.MapVinaSsoAuthEndpoints(o =>
 {
     o.Authority = ssoAuthority;

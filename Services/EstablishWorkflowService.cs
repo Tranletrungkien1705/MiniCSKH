@@ -213,7 +213,7 @@ public class EstablishWorkflowService(AppDbContext db) : IEstablishWorkflowServi
 
     public async Task<List<SysUserAutoAssignTicket>> ListAutoAssignUsersAsync(string? departmentCode = null)
     {
-        var q = db.SysUserAutoAssignTickets.AsQueryable();
+        var q = db.SysUserAutoAssignTickets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(departmentCode))
         {
             var d = departmentCode.Trim();

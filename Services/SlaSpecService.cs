@@ -44,7 +44,7 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
 
     public async Task<List<MstSlaCustomerGroupCn>> ListSlaCustomerGroupsAsync(string? slaid = null, string? customerGrpCode = null)
     {
-        var q = db.MstSlaCustomerGroupCns.AsQueryable();
+        var q = db.MstSlaCustomerGroupCns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(slaid)) { var s = slaid.Trim(); q = q.Where(x => x.SLAID == s); }
         if (!string.IsNullOrWhiteSpace(customerGrpCode)) { var g = customerGrpCode.Trim(); q = q.Where(x => x.CustomerGrpCode == g); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -88,7 +88,7 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
 
     public async Task<List<MstSlaTicketCustomType>> ListSlaTicketCustomTypesAsync(string? slaid = null, string? ticketCustomType = null)
     {
-        var q = db.MstSlaTicketCustomTypes.AsQueryable();
+        var q = db.MstSlaTicketCustomTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(slaid)) { var s = slaid.Trim(); q = q.Where(x => x.SLAID == s); }
         if (!string.IsNullOrWhiteSpace(ticketCustomType)) { var t = ticketCustomType.Trim(); q = q.Where(x => x.TicketCustomType == t); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
@@ -132,7 +132,7 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
 
     public async Task<List<MstSpecCustomField>> ListSpecCustomFieldsAsync(string? code = null, string? flagActive = null)
     {
-        var q = db.MstSpecCustomFields.AsQueryable();
+        var q = db.MstSpecCustomFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.SpecCustomFieldCode == c); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         return await q.OrderBy(x => x.Id).ToListAsync();
@@ -198,7 +198,7 @@ public class SlaSpecService(AppDbContext db) : ISlaSpecService
 
     public async Task<List<MstSpecUnit>> ListSpecUnitsAsync(string? specCode = null, string? unitCode = null)
     {
-        var q = db.MstSpecUnits.AsQueryable();
+        var q = db.MstSpecUnits.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(specCode)) { var s = specCode.Trim(); q = q.Where(x => x.SpecCode == s); }
         if (!string.IsNullOrWhiteSpace(unitCode)) { var u = unitCode.Trim(); q = q.Where(x => x.UnitCode == u); }
         return await q.OrderBy(x => x.Id).ToListAsync();

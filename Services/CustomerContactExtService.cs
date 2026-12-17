@@ -73,7 +73,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<MstCustomerPhone>> ListPhonesAsync(string? customerCodeSys = null)
     {
-        var q = db.MstCustomerPhones.AsQueryable();
+        var q = db.MstCustomerPhones.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -109,7 +109,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<MstCustomerEmail>> ListEmailsAsync(string? customerCodeSys = null)
     {
-        var q = db.MstCustomerEmails.AsQueryable();
+        var q = db.MstCustomerEmails.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -145,7 +145,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<MstCustomerGovId>> ListGovIdsAsync(string? customerCodeSys = null)
     {
-        var q = db.MstCustomerGovIds.AsQueryable();
+        var q = db.MstCustomerGovIds.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         return await q.OrderByDescending(x => x.Id).ToListAsync();
     }
@@ -181,7 +181,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<MstCustomerGroupImage>> ListGroupImagesAsync(string? grpCode = null)
     {
-        var q = db.MstCustomerGroupImages.AsQueryable();
+        var q = db.MstCustomerGroupImages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(grpCode)) { var g = grpCode.Trim(); q = q.Where(x => x.CustomerGrpCode == g); }
         return await q.OrderBy(x => x.Idx).ToListAsync();
     }
@@ -224,7 +224,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
-        var q = db.MstCustomerNnts.AsQueryable();
+        var q = db.MstCustomerNnts.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(code)) { var c = code.Trim(); q = q.Where(x => x.CustomerNNTCode == c); }
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -327,7 +327,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<CustomerDynamicField>> ListDynamicFieldsAsync(string? srcOrgId = null)
     {
-        var q = db.CustomerDynamicFields.AsQueryable();
+        var q = db.CustomerDynamicFields.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(srcOrgId)) { var o = srcOrgId.Trim(); q = q.Where(x => x.SrcOrgID == o); }
         return await q.OrderBy(x => x.SrcOrgID).ToListAsync();
     }
@@ -371,7 +371,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<CustomerSales>> ListCustomerSalesAsync(string? month = null, string? customerCodeSys = null)
     {
-        var q = db.CustomerSaleses.AsQueryable();
+        var q = db.CustomerSaleses.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(month)) { var m = month.Trim(); q = q.Where(x => x.Month == m); }
         if (!string.IsNullOrWhiteSpace(customerCodeSys)) { var c = customerCodeSys.Trim(); q = q.Where(x => x.CustomerCodeSys == c); }
         return await q.OrderByDescending(x => x.Month).ToListAsync();
@@ -396,7 +396,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
 
     public async Task<List<MdMetaColumn>> ListMdMetaColumnsAsync(string? colCodeSys = null)
     {
-        var q = db.MdMetaColumns.AsQueryable();
+        var q = db.MdMetaColumns.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(colCodeSys)) { var c = colCodeSys.Trim(); q = q.Where(x => x.ColCodeSys == c); }
         return await q.OrderBy(x => x.ColCodeSys).ToListAsync();
     }
