@@ -232,7 +232,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .ToList();
         var cars = roPlates.Count > 0
             ? await db.CarCars.Where(car => roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo)).OrderByDescending(car => car.Id).Take(30).ToListAsync()
-            : await db.CarCars.OrderByDescending(car => car.Id).Take(10).ToListAsync();
+            : [];
         var custName = c.CustomerName.Trim();
         var productIds = await db.PrdProductIds
             .Where(p => (p.Buyer != null && (p.Buyer == custName || p.Buyer == c.CustomerCode))
@@ -254,7 +254,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .ToList();
         var invoices = orderCodes.Count > 0
             ? await db.OsInvoiceInvoiceTempDtls.Where(i => orderCodes.Contains(i.InvoiceCode)).OrderByDescending(i => i.Id).Take(50).ToListAsync()
-            : await db.OsInvoiceInvoiceTempDtls.OrderByDescending(i => i.Id).Take(10).ToListAsync();
+            : [];
 
         var etTicketIds = etTickets.Select(t => t.TicketID).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
         var surveys = etTicketIds.Count == 0

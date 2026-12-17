@@ -148,7 +148,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.RequireHttpsMetadata = ssoAuthority.StartsWith("https");
     o.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true, ValidIssuer = ssoAuthority,
+        ValidateIssuer = true,
+        ValidIssuers = new[] { ssoAuthority, "https://vinacore-minisso.vercel.app", "https://minisso-pw2f.onrender.com" },
         ValidateAudience = false, ValidateLifetime = true, NameClaimType = "name", RoleClaimType = "role"
     };
     o.Events = new JwtBearerEvents
@@ -339,7 +340,7 @@ sealed class AuthenticatedOrPublicPathHandler(IHttpContextAccessor accessor)
     : AuthorizationHandler<AuthenticatedOrPublicPathRequirement>
 {
     private static readonly string[] PublicPrefixes =
-        ["/health", "/healthz", "/api/auth", "/api/v1/auth", "/api/v1/consent", "/api/v1/copilot", "/favicon.ico"];
+        ["/health", "/healthz", "/api/auth", "/api/v1/auth", "/api/v1/consent", "/api/v1/copilot", "/api/v1/portal", "/api/v1/public/surveys", "/favicon.ico"];
 
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, AuthenticatedOrPublicPathRequirement requirement)
     {
