@@ -10756,7 +10756,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "productImagePath",
         "csName": "ProductImagePath",
-        "label": "ProductImagePath",
+        "label": "Đường dẫn / URL Ảnh (PNG/SVG/data:)",
         "type": "text",
         "required": false
       },
@@ -11553,7 +11553,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "specFilePath",
         "csName": "SpecFilePath",
-        "label": "SpecFilePath",
+        "label": "Đường dẫn / URL Tài liệu (PDF/Video MP4)",
         "type": "text",
         "required": false
       },
@@ -11610,7 +11610,7 @@ export const CATALOG_REGISTRY = [
       {
         "name": "specImagePath",
         "csName": "SpecImagePath",
-        "label": "SpecImagePath",
+        "label": "Đường dẫn / URL Ảnh Spec (PNG/SVG/data:)",
         "type": "text",
         "required": false
       },

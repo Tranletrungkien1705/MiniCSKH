@@ -117,6 +117,10 @@ export default function DashboardPage() {
         count: openCount,
         status: openCount > 0 ? 'warn' : 'ok',
         to: '/etickets?status=OPEN',
+        passLabel: 'Đủ kỹ năng → Xử lý eTicket',
+        passRoute: '/etickets?status=PROCESSING',
+        failLabel: 'Điều chỉnh Phân bổ Kỹ năng',
+        failRoute: '/skill-routing',
       },
       {
         id: 'b3',
@@ -128,6 +132,10 @@ export default function DashboardPage() {
         count: processingCount,
         status: 'ok',
         to: '/etickets?status=PROCESSING',
+        passLabel: 'Hoàn tất → Giải quyết & Đóng',
+        passRoute: '/etickets?status=SOLVED',
+        failLabel: 'Chạm ngưỡng SLA → Giám sát',
+        failRoute: '/etickets?sla=breached',
       },
       {
         id: 'b4',
@@ -139,6 +147,10 @@ export default function DashboardPage() {
         count: slaBreachTotal,
         status: slaBreachTotal > 0 ? 'danger' : 'ok',
         to: '/etickets?sla=breached',
+        passLabel: 'Đạt SLA → Kho Tri thức KB',
+        passRoute: '/kb',
+        failLabel: 'Vi phạm SLA → Luật Leo thang',
+        failRoute: '/sla-automation',
       },
       {
         id: 'b5',
@@ -150,6 +162,10 @@ export default function DashboardPage() {
         count: closedCount,
         status: 'ok',
         to: '/etickets?status=SOLVED',
+        passLabel: 'Gửi Khảo sát CSAT',
+        passRoute: '/campaigns?tab=forms',
+        failLabel: 'Mở lại Phiếu cần xử lý thêm',
+        failRoute: '/etickets?status=OPEN',
       },
       {
         id: 'b6',
@@ -284,7 +300,10 @@ export default function DashboardPage() {
         subtitle="Tiếp nhận đa kênh → Phân bổ Agent → Xử lý → Giám sát SLA → Đóng phiếu → Khảo sát CSAT → Khách hàng 360°."
         steps={workflowSteps}
         activeStepId={slaBreachTotal > 0 ? 'b4' : (et?.open ?? 0) > 0 ? 'b2' : 'b1'}
-        onSelectStep={(step) => step?.to && nav(step.to)}
+        onSelectStep={(step) => {
+          const target = step?.route || step?.to
+          if (target) nav(target)
+        }}
         defaultCollapsed={true}
         compact={true}
       />

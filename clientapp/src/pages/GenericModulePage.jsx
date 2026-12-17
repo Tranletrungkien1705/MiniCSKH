@@ -11,6 +11,27 @@ import { formatFriendlyCatalogTitle } from '../utils/friendlyTitles'
 import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
+const MEDIA_SPLIT_RX = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+
+function splitMediaUrls(raw) {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.map(x => String(x || '').trim()).filter(Boolean)
+  return String(raw).split(MEDIA_SPLIT_RX).map(x => x.trim()).filter(Boolean)
+}
+
+function buildCskhSvgFallback(row, mod) {
+  const title = String(
+    row?.specName || row?.productName || row?.specImageName || row?.productImageName ||
+    row?.imageName || mod?.title || 'VinaCore CSKH'
+  ).replace(/[<>&"']/g, '').slice(0, 26)
+  const code = String(
+    row?.specCode || row?.productCode || row?.customerSourceCode || row?.customerGrpCode ||
+    row?.customerType || mod?.code || 'CSKH'
+  ).replace(/[<>&"']/g, '').slice(0, 20)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150" viewBox="0 0 240 150"><rect width="240" height="150" rx="10" fill="#00703c"/><text x="50%" y="44%" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle">${code}</text><text x="50%" y="66%" fill="#dcfce7" font-family="sans-serif" font-size="11" text-anchor="middle">${title}</text></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
 /** Xác định loại Popup Picker tương ứng với tên trường dữ liệu */
 function detectPickerType(fieldName = '') {
   const n = fieldName.toLowerCase()
@@ -40,7 +61,7 @@ const FILE_NAME_KEYS = [
   'specimagename', 'specfilename', 'recordfilename', 'audioname'
 ]
 
-function extractRowFileInfo(row) {
+function extractRowFileInfo(row, mod = null) {
   if (!row || typeof row !== 'object') return null
   let rawPath = ''
   let rawName = ''
@@ -56,30 +77,49 @@ function extractRowFileInfo(row) {
     if (!fileType && (kl === 'filetype' || kl === 'contenttype')) fileType = s
     if (!md5 && (kl === 'filemd5hash' || kl === 'md5hash')) md5 = s
   }
-  if (!rawPath && !rawName) return null
-  if (!rawPath && rawName && !/\.[a-z0-9]{2,5}$/i.test(rawName)) return null
-
-  const displayName = rawName || rawPath.split('/').pop() || 'tep-dinh-kem'
-  let viewUrl = rawPath
-  if (!viewUrl && rawName) {
-    viewUrl = `/api/v1/files/by-path?name=${encodeURIComponent(rawName)}`
-  } else if (viewUrl.startsWith('/uploads/') || viewUrl.startsWith('/files/')) {
-    viewUrl = `/api/v1/files/by-path?path=${encodeURIComponent(viewUrl)}&name=${encodeURIComponent(displayName)}`
+  const isImageMod = Boolean(mod?.id && (mod.id.includes('image') || mod.id === 'mst-spec'))
+  const fallbackSvg = buildCskhSvgFallback(row, mod)
+  if (!rawPath && !rawName) {
+    if (!isImageMod) return null
+    rawPath = fallbackSvg
   }
+  if (!rawPath && rawName && !/\.[a-z0-9]{2,5}$/i.test(rawName)) {
+    if (!isImageMod) return null
+    rawPath = fallbackSvg
+  }
+
+  const rawUrls = splitMediaUrls(rawPath)
+  const primaryRaw = rawUrls[0] || rawPath
+  const isDataUrl = primaryRaw.startsWith('data:')
+  const displayName = rawName || (
+    isDataUrl
+      ? (primaryRaw.startsWith('data:video/') ? 'video-dinh-kem.mp4' : primaryRaw.startsWith('data:application/pdf') ? 'tai-lieu.pdf' : 'hinh-anh.svg')
+      : (primaryRaw.split('/').pop()?.split('?')[0] || 'tep-dinh-kem')
+  )
+  const normalizeUrl = (u) => {
+    if (!u) return ''
+    if (u.startsWith('data:') || u.startsWith('http://') || u.startsWith('https://')) return u
+    if (u.startsWith('/uploads/') || u.startsWith('/files/') || u.startsWith('/img/') || u === '/assets/spec-pro.png' || u === '/assets/spec-pro-guide.pdf') {
+      return `/api/v1/files/by-path?path=${encodeURIComponent(u)}&name=${encodeURIComponent(displayName)}`
+    }
+    return u
+  }
+  let viewUrl = primaryRaw ? normalizeUrl(primaryRaw) : `/api/v1/files/by-path?name=${encodeURIComponent(rawName)}`
+  const urls = rawUrls.length > 0 ? rawUrls.map(normalizeUrl) : [viewUrl]
   const isCloudflareR2 = viewUrl.includes('/edge/media/')
   const dlQuery = `download=1&name=${encodeURIComponent(displayName)}`
   const downloadUrl = viewUrl.startsWith('data:')
     ? viewUrl
     : (viewUrl.includes('?') ? `${viewUrl}&${dlQuery}` : `${viewUrl}?${dlQuery}`)
 
-  const probe = `${displayName} ${rawPath} ${fileType}`.toLowerCase()
+  const probe = `${displayName} ${primaryRaw} ${fileType}`.toLowerCase()
   let kind = 'file'
   if (/\.(png|jpe?g|webp|gif|svg|bmp)(\?|\s|$)/i.test(probe) || probe.includes('image/')) kind = 'image'
   else if (/\.pdf(\?|\s|$)/i.test(probe) || probe.includes('application/pdf')) kind = 'pdf'
   else if (/\.(mp3|wav|ogg|m4a)(\?|\s|$)/i.test(probe) || probe.includes('audio/')) kind = 'audio'
   else if (/\.(mp4|webm)(\?|\s|$)/i.test(probe) || probe.includes('video/')) kind = 'video'
 
-  return { rawPath, displayName, fileType, md5, viewUrl, downloadUrl, kind, isCloudflareR2 }
+  return { rawPath: primaryRaw, urls, fallbackSvg, displayName, fileType, md5, viewUrl, downloadUrl, kind, isCloudflareR2 }
 }
 
 function FilePreviewPanel({ fileInfo }) {
@@ -151,20 +191,26 @@ function FilePreviewPanel({ fileInfo }) {
       </div>
 
       <div className="sky-file-preview-stage">
-        {fileInfo.kind === 'image' && !imgFailed ? (
-          <button
-            type="button"
-            className="sky-file-img-btn"
-            onClick={openLightbox}
-            title="Nhấp để phóng to ảnh"
-          >
-            <img
-              src={fileInfo.viewUrl}
-              alt={fileInfo.displayName}
-              className="sky-file-img"
-              onError={() => setImgFailed(true)}
-            />
-          </button>
+        {fileInfo.kind === 'image' ? (
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            {(fileInfo.urls?.length ? fileInfo.urls : [fileInfo.viewUrl]).map((u, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className="sky-file-img-btn"
+                onClick={openLightbox}
+                title="Nhấp để phóng to ảnh"
+              >
+                <img
+                  src={imgFailed ? fileInfo.fallbackSvg : u}
+                  alt={fileInfo.displayName}
+                  data-zoomable="1"
+                  className="sky-file-img"
+                  onError={() => { if (!imgFailed) setImgFailed(true) }}
+                />
+              </button>
+            ))}
+          </div>
         ) : fileInfo.kind === 'pdf' ? (
           <embed
             type="application/pdf"
@@ -177,7 +223,7 @@ function FilePreviewPanel({ fileInfo }) {
             Trình duyệt không hỗ trợ phát âm thanh trực tiếp.
           </audio>
         ) : fileInfo.kind === 'video' ? (
-          <video controls src={fileInfo.viewUrl} style={{ width: '100%', maxHeight: 360, borderRadius: 10 }} />
+          <video controls preload="metadata" src={fileInfo.viewUrl} style={{ width: '100%', maxHeight: 360, borderRadius: 10 }} />
         ) : (
           <div className="sky-file-fallback">
             <Paperclip size={20} />
@@ -289,10 +335,10 @@ export default function GenericModulePage() {
     for (const r of rows) {
       const fa = r.flagActive ?? r.FlagActive ?? r.isActive ?? r.IsActive
       if (fa === '1' || fa === 1 || fa === true || fa === undefined) activeCount++
-      if (extractRowFileInfo(r)) fileCount++
+      if (extractRowFileInfo(r, mod)) fileCount++
     }
     return { activeCount, fileCount }
-  }, [rows])
+  }, [rows, mod])
 
   useVinaPageExport({
     label: friendlyTitle,
@@ -313,7 +359,7 @@ export default function GenericModulePage() {
     })
   }, [mod.id, friendlyTitle, mod.code, exportColumns, rows])
 
-  const detailFileInfo = useMemo(() => extractRowFileInfo(detailRow), [detailRow])
+  const detailFileInfo = useMemo(() => extractRowFileInfo(detailRow, mod), [detailRow, mod])
 
   return (
     <div className="sky-catalog-page">
@@ -398,7 +444,7 @@ export default function GenericModulePage() {
               {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 24 }}>Đang tải dữ liệu...</td></tr>}
               {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 24 }}>Chưa có dữ liệu.</td></tr>}
               {!loading && rows.map((row, idx) => {
-                const rowFile = extractRowFileInfo(row)
+                const rowFile = extractRowFileInfo(row, mod)
                 return (
                   <tr key={getRowKey(row) + '_' + idx} {...clickableRowProps(() => setDetailRow(row), `Xem chi tiết ${getRowKey(row)}`)}>
                     {cols.map(c => {
@@ -409,6 +455,30 @@ export default function GenericModulePage() {
                         return <td key={c}><StatusBadge value={val} /></td>
                       }
                       if (FILE_PATH_KEYS.includes(cl) && rowFile) {
+                        if (rowFile.kind === 'image') {
+                          return (
+                            <td key={c} onClick={e => e.stopPropagation()}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <img
+                                  src={rowFile.viewUrl || rowFile.fallbackSvg}
+                                  alt={rowFile.displayName}
+                                  data-zoomable="1"
+                                  data-zoom-title={rowFile.displayName}
+                                  onError={e => { if (e.currentTarget.src !== rowFile.fallbackSvg) e.currentTarget.src = rowFile.fallbackSvg }}
+                                  style={{ width: 42, height: 30, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1', cursor: 'zoom-in', background: '#f8fafc' }}
+                                />
+                                <button
+                                  type="button"
+                                  className="sky-inline-file-chip"
+                                  onClick={() => setDetailRow(row)}
+                                  title={`Xem trước tệp ${rowFile.displayName}`}
+                                >
+                                  <Eye size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          )
+                        }
                         return (
                           <td key={c}>
                             <button
@@ -541,6 +611,35 @@ function GenericEditModal({ mod, friendlyTitle, mode, initialRow, editKey, onClo
     [fields]
   )
 
+  const handleLocalDataPick = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : ''
+      if (!dataUrl) return
+      setForm(prev => {
+        const next = { ...prev }
+        for (const f of fields) {
+          const fl = f.name.toLowerCase()
+          if (FILE_PATH_KEYS.includes(fl)) next[f.name] = dataUrl
+          else if (FILE_NAME_KEYS.includes(fl)) next[f.name] = file.name
+          else if (fl === 'filesize') next[f.name] = String(file.size || 0)
+          else if (fl === 'filetype' || fl === 'contenttype') next[f.name] = file.type || 'application/octet-stream'
+        }
+        return next
+      })
+      setUploadedPreview(extractRowFileInfo({ filePath: dataUrl, fileName: file.name, fileType: file.type }, mod))
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const liveFormPreview = useMemo(() => {
+    if (uploadedPreview) return uploadedPreview
+    return extractRowFileInfo(form, mod)
+  }, [uploadedPreview, form])
+
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -622,13 +721,19 @@ function GenericEditModal({ mod, friendlyTitle, mode, initialRow, editKey, onClo
         {err && <Flash msg={{ ok: false, text: err }} onClose={() => setErr('')} />}
 
         {hasFileField && (
-          <div className="sky-upload-box">
-            <label className="sky-upload-trigger">
-              <Upload size={16} />
-              <span>{uploading ? 'Đang tải tệp lên Cloudflare R2 Free...' : 'Chọn tệp từ máy tính để lưu lên Cloudflare R2 Free (Ảnh, PDF, Office, Âm thanh · tối đa 15 MB)'}</span>
-              <input type="file" onChange={handleFileUpload} disabled={uploading} style={{ display: 'none' }} />
-            </label>
-            {uploadedPreview && <FilePreviewPanel fileInfo={uploadedPreview} />}
+          <div className="sky-upload-box" style={{ display: 'grid', gap: 8 }}>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <label className="sky-upload-trigger" style={{ flex: 1 }}>
+                <Upload size={16} />
+                <span>{uploading ? 'Đang tải tệp lên Cloudflare R2 Free...' : 'Tải tệp lên Cloudflare R2 Free (Ảnh, PDF, Video MP4, Âm thanh)'}</span>
+                <input type="file" onChange={handleFileUpload} disabled={uploading} style={{ display: 'none' }} />
+              </label>
+              <label className="btn ghost sm" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                Chọn Ảnh / MP4 / PDF (data:)
+                <input type="file" accept="image/*,video/mp4,video/webm,application/pdf,.pdf" onChange={handleLocalDataPick} style={{ display: 'none' }} />
+              </label>
+            </div>
+            {liveFormPreview && <FilePreviewPanel fileInfo={liveFormPreview} />}
           </div>
         )}
 

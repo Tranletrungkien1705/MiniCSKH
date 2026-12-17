@@ -2531,12 +2531,12 @@ public static partial class Seeder
 
         if (!await db.MstCustomerSourceImages.AnyAsync())
         {
-            db.MstCustomerSourceImages.Add(new MstCustomerSourceImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", CustomerSourceCode = "FACEBOOK", NetworkID = "NW_DEFAULT", ImagePath = "/img/sources/fb.png", ImageName = "fb.png", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstCustomerSourceImages.Add(new MstCustomerSourceImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", CustomerSourceCode = "FACEBOOK", NetworkID = "NW_DEFAULT", ImagePath = BuildSeedSvgDataUri("FACEBOOK", "Nguồn Facebook OA", "#1d4ed8"), ImageName = "fb.svg", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         if (!await db.MstCustomerTypeImages.AnyAsync())
         {
-            db.MstCustomerTypeImages.Add(new MstCustomerTypeImage { AutoID = 1, Idx = 1, CustomerType = "TOCHUC", NetworkID = "NW_DEFAULT", ImagePath = "/img/types/org.png", ImageName = "org.png", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstCustomerTypeImages.Add(new MstCustomerTypeImage { AutoID = 1, Idx = 1, CustomerType = "TOCHUC", NetworkID = "NW_DEFAULT", ImagePath = BuildSeedSvgDataUri("TOCHUC", "Khách hàng Doanh nghiệp", "#0f766e"), ImageName = "org.svg", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         if (!await db.MstSvMstOas.AnyAsync())
@@ -2596,7 +2596,7 @@ public static partial class Seeder
 
         if (!await db.MstProductImages.AnyAsync())
         {
-            db.MstProductImages.Add(new MstProductImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", ProductCode = "COMBO_CSKH_PRO", NetworkID = "NW_DEFAULT", ProductImagePath = "/img/prd/combo-pro.png", ProductImageName = "combo-pro.png", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstProductImages.Add(new MstProductImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", ProductCode = "COMBO_CSKH_PRO", NetworkID = "NW_DEFAULT", ProductImagePath = BuildSeedSvgDataUri("COMBO_CSKH_PRO", "Gói Combo CSKH Pro", "#00703c"), ProductImageName = "combo-pro.svg", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         if (!await db.SerRoProductParts.AnyAsync())
@@ -2785,7 +2785,7 @@ public static partial class Seeder
         }
         if (!await db.MstCustomerGroupImages.AnyAsync())
         {
-            db.MstCustomerGroupImages.Add(new MstCustomerGroupImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", CustomerGrpCode = "VIP", NetworkID = "NW_DEFAULT", ImagePath = "/img/groups/vip.png", ImageName = "vip.png", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstCustomerGroupImages.Add(new MstCustomerGroupImage { AutoID = 1, Idx = 1, SrcOrgID = "ORG_DEFAULT", CustomerGrpCode = "VIP", NetworkID = "NW_DEFAULT", ImagePath = BuildSeedSvgDataUri("VIP", "Nhóm Khách hàng VIP", "#7c3aed"), ImageName = "vip.svg", FlagPrimaryImage = "1", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
         if (!await db.MstCustomerNnts.AnyAsync())
         {
@@ -2955,9 +2955,9 @@ public static partial class Seeder
         if (!await db.MstSpecType2s.AnyAsync())
             db.MstSpecType2s.Add(new MstSpecType2 { SrcOrgID = "ORG_DEFAULT", SpecType2 = "CSKH", NetworkID = "NW_DEFAULT", SpecType2Name = "Giải pháp CSKH", Remark = "Phân loại cấp 2", FlagActive = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         if (!await db.MstSpecImages.AnyAsync())
-            db.MstSpecImages.Add(new MstSpecImage { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecImagePath = "/assets/spec-pro.png", SpecImageName = "spec-pro.png", SpecImageDesc = "Ảnh gói SkyCS Pro", FlagPrimaryImage = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstSpecImages.Add(new MstSpecImage { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecImagePath = BuildSeedSvgDataUri("SPEC_SKYCS_PRO", "Ảnh gói SkyCS Pro", "#059669"), SpecImageName = "spec-pro.svg", SpecImageDesc = "Ảnh gói SkyCS Pro", FlagPrimaryImage = "1", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         if (!await db.MstSpecFiles.AnyAsync())
-            db.MstSpecFiles.Add(new MstSpecFile { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecFilePath = "/assets/spec-pro-guide.pdf", SpecFileName = "spec-pro-guide.pdf", SpecFileDesc = "Tài liệu hướng dẫn", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
+            db.MstSpecFiles.Add(new MstSpecFile { AutoID = 1, NetworkID = "NW_DEFAULT", SpecCode = "SPEC_SKYCS_PRO", SpecFilePath = "/api/v1/files/by-path?path=%2Fassets%2Fspec-pro-guide.pdf&name=spec-pro-guide.pdf", SpecFileName = "spec-pro-guide.pdf", SpecFileDesc = "Tài liệu hướng dẫn", LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         if (!await db.MstProductGroups.AnyAsync())
             db.MstProductGroups.Add(new MstProductGroup { SrcOrgID = "ORG_DEFAULT", ProductGrpCode = "GRP_CLOUD", NetworkID = "NW_DEFAULT", ProductGrpBUCode = "BU01", ProductGrpBUPattern = "BU01.", ProductGrpName = "Nhóm sản phẩm Cloud", ProductGrpLevel = 1, FlagActive = "1" });
         if (!await db.MstAttributes.AnyAsync())
@@ -3930,5 +3930,13 @@ public static partial class Seeder
         }
 
         await db.SaveChangesAsync();
+    }
+
+    private static string BuildSeedSvgDataUri(string code, string title, string accentHex)
+    {
+        var c = System.Net.WebUtility.HtmlEncode(code.Length > 20 ? code[..20] : code);
+        var t = System.Net.WebUtility.HtmlEncode(title.Length > 28 ? title[..28] : title);
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='240' height='150' viewBox='0 0 240 150'><rect width='240' height='150' rx='10' fill='{accentHex}'/><text x='50%25' y='44%25' fill='#ffffff' font-family='sans-serif' font-size='14' font-weight='700' text-anchor='middle'>{c}</text><text x='50%25' y='66%25' fill='#e2e8f0' font-family='sans-serif' font-size='11' text-anchor='middle'>{t}</text></svg>";
+        return "data:image/svg+xml;utf8," + Uri.EscapeDataString(svg);
     }
 }

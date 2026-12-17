@@ -47,7 +47,6 @@ import {
   VinaRowDetailHost,
   VinaScreenAccessOverlay,
   VinaScreenRbacButton,
-  VinaUniversalMediaButton,
   canUserAccessScreen,
   useVinaI18n,
   useVinaPageExportContext,
@@ -795,7 +794,6 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
             <Search size={16} strokeWidth={1.9} />
           </button>
 
-          <VinaUniversalMediaButton brandName="MiniCSKH" />
           <VinaCrossAppIntegrationsButton brandName="MiniCSKH" />
           <VinaScreenRbacButton perms={rbacPerms} brandName="MiniCSKH" allGroups={allResolvedNavGroups} />
           <VinaNotifBell />
