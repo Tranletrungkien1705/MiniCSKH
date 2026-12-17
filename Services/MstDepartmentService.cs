@@ -73,7 +73,7 @@ public class MstDepartmentService(AppDbContext db) : IMstDepartmentService
             .ThenBy(x => x.DepartmentCode)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         var agentCounts = await db.Agents
             .Where(a => a.DepartmentCode != null && a.DepartmentCode != "")
@@ -95,7 +95,7 @@ public class MstDepartmentService(AppDbContext db) : IMstDepartmentService
     }
 
     public Task<List<MstDepartment>> ListAllAsync() =>
-        db.MstDepartments.OrderBy(x => x.DepartmentCode).ToListAsync();
+        db.MstDepartments.OrderBy(x => x.DepartmentCode).AsNoTracking().ToListAsync();
 
     public Task<int> CountUsersInDepartmentAsync(string departmentCode)
     {

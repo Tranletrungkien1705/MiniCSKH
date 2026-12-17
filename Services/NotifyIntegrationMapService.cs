@@ -115,7 +115,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
         }
 
         await db.SaveChangesAsync();
-        var total = await db.MapUserInNotifyTypes.Where(x => x.UserCode == uc).OrderBy(x => x.NotifyType).ToListAsync();
+        var total = await db.MapUserInNotifyTypes.Where(x => x.UserCode == uc).OrderBy(x => x.NotifyType).AsNoTracking().ToListAsync();
         return (true, 200, null, $"Đã cập nhật cấu hình thông báo cho '{uc}' (tổng {total.Count} mục bật).", total);
     }
 

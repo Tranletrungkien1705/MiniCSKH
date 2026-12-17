@@ -80,7 +80,7 @@ public class WebhookOmniSendExtService(AppDbContext db) : IWebhookOmniSendExtSer
             q = q.Where(x => EF.Functions.Like(x.PostCode, pat, "\\") || EF.Functions.Like(x.Title, pat, "\\") || (x.TagList != null && EF.Functions.Like(x.TagList, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

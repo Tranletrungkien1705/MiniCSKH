@@ -55,7 +55,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.ScrTplCodeSys, pat, "\\") || EF.Functions.Like(x.ScrTplName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.ScrTplCodeSys).ToListAsync();
+        return await q.OrderBy(x => x.ScrTplCodeSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MdMetaScreenTemplate? Data)> CreateScreenTemplateAsync(MdMetaScreenTemplate model, string user)
@@ -186,7 +186,7 @@ public class MdScreenMetaExtService(AppDbContext db) : IMdScreenMetaExtService
             q = q.Where(x => EF.Functions.Like(x.TicketColCfgCodeSys, pat, "\\") || EF.Functions.Like(x.ColCode, pat, "\\") || EF.Functions.Like(x.ColCaption, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.TicketColCfgCodeSys).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.TicketColCfgCodeSys).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

@@ -71,7 +71,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.ColCodeSys, pat, "\\") || EF.Functions.Like(x.ColCode, pat, "\\") || EF.Functions.Like(x.ColCaption, pat, "\\"));
         }
-        return await q.OrderBy(x => x.OrderIdx).ThenBy(x => x.ColCodeSys).ToListAsync();
+        return await q.OrderBy(x => x.OrderIdx).ThenBy(x => x.ColCodeSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, ConfigViewETColumn? Data)> UpsertViewColumnAsync(ConfigViewETColumn model, string user)
@@ -217,7 +217,7 @@ public class EtTicketConfigRatedService(AppDbContext db) : IEtTicketConfigRatedS
             q = q.Where(x => EF.Functions.Like(x.TicketID, pat, "\\") || (x.RatedJsonInfo != null && EF.Functions.Like(x.RatedJsonInfo, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

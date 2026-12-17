@@ -94,7 +94,7 @@ public class CpnCampaignService(AppDbContext db) : ICpnCampaignService
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new CpnCampaignPage(items, total, page, pageSize);
     }
@@ -114,7 +114,7 @@ public class CpnCampaignService(AppDbContext db) : ICpnCampaignService
             .Where(x => x.CampaignCode == c.CampaignCode)
             .OrderByDescending(x => x.AssignedDate)
             .ThenByDescending(x => x.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         var stats = BuildStats(c.CampaignCode, customers);
         return new CpnCampaignDetailView(c, customers, stats);
     }
@@ -320,7 +320,7 @@ public class CpnCampaignService(AppDbContext db) : ICpnCampaignService
         if (c == null)
             return (false, 404, CpnCampaignErr.Campaign_NotFound, $"Không tìm thấy chiến dịch '{campaignCode}'.", null);
 
-        var rows = await db.CpnCampaignCustomers.Where(x => x.CampaignCode == c.CampaignCode).ToListAsync();
+        var rows = await db.CpnCampaignCustomers.Where(x => x.CampaignCode == c.CampaignCode).AsNoTracking().ToListAsync();
         return (true, 200, null, "OK", BuildStats(c.CampaignCode, rows));
     }
 }

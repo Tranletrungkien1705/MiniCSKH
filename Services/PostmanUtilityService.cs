@@ -417,7 +417,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 (x.Email != null && EF.Functions.Like(x.Email, pat, "\\")));
         }
 
-        var items = await q.OrderBy(x => x.CustomerCode).ToListAsync();
+        var items = await q.OrderBy(x => x.CustomerCode).AsNoTracking().ToListAsync();
         var sb = new StringBuilder();
         sb.AppendLine("CustomerCode,CustomerName,Phone,Email,Address,Status,CreatedBy,CreatedDate");
         foreach (var c in items)
@@ -518,13 +518,13 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
         var orgs = SplitCond(req.OrgIDConditionList);
         if (orgs.Count > 0) q = q.Where(x => x.OrgIDCreate != null && orgs.Contains(x.OrgIDCreate));
 
-        var rawTickets = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var rawTickets = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         if (fromDt.HasValue)
             rawTickets = rawTickets.Where(t => !DateTime.TryParse(t.CreateDTimeUTC, out var dt) || dt.Date >= fromDt.Value).ToList();
         if (toDt.HasValue)
             rawTickets = rawTickets.Where(t => !DateTime.TryParse(t.CreateDTimeUTC, out var dt) || dt.Date <= toDt.Value).ToList();
 
-        var slaMap = (await db.Slas.ToListAsync()).ToDictionary(
+        var slaMap = (await db.Slas.AsNoTracking().ToListAsync()).ToDictionary(
             s => s.Id,
             s => string.IsNullOrWhiteSpace(s.Description) ? s.Level : $"{s.Level} - {s.Description}");
 
@@ -643,7 +643,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 (x.AgentName != null && EF.Functions.Like(x.AgentName, pat, "\\")));
         }
 
-        var items = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         if (fromDt.HasValue)
             items = items.Where(x => !DateTime.TryParse(x.StartDTime, out var d) || d.Date >= fromDt.Value).ToList();
         if (toDt.HasValue)
@@ -720,7 +720,7 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 (x.AgentName != null && EF.Functions.Like(x.AgentName, pat, "\\")));
         }
 
-        var tickets = await q.OrderByDescending(x => x.Id).ToListAsync();
+        var tickets = await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
         if (fromDt.HasValue)
             tickets = tickets.Where(t => !DateTime.TryParse(t.CreateDTimeUTC, out var d) || d.Date >= fromDt.Value).ToList();
         if (toDt.HasValue)
@@ -825,8 +825,8 @@ public partial class PostmanUtilityService(AppDbContext db) : IPostmanUtilitySer
                 (x.mcc_CustomerPhoneJson != null && EF.Functions.Like(x.mcc_CustomerPhoneJson, pat, "\\")));
         }
 
-        var custs = await cq.OrderBy(x => x.CustomerCode).ToListAsync();
-        var contacts = await ctq.OrderBy(x => x.CustomerCodeSysContact).ToListAsync();
+        var custs = await cq.OrderBy(x => x.CustomerCode).AsNoTracking().ToListAsync();
+        var contacts = await ctq.OrderBy(x => x.CustomerCodeSysContact).AsNoTracking().ToListAsync();
 
         var combined = custs.Select(c => new GuestItemDto(
             c.CustomerCode,

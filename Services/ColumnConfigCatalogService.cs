@@ -77,7 +77,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
             q = q.Where(x => EF.Functions.Like(x.CampaignColCfgCodeSys, pat, "\\") || EF.Functions.Like(x.CampaignColCfgName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CampaignColCfgCodeSys).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CampaignColCfgCodeSys).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -151,7 +151,7 @@ public class ColumnConfigCatalogService(AppDbContext db) : IColumnConfigCatalogS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.TicketColCfgCodeSys, pat, "\\") || EF.Functions.Like(x.TicketColCfgName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.TicketColCfgCodeSys).ToListAsync();
+        return await q.OrderBy(x => x.TicketColCfgCodeSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstTicketColumnConfig? Data)> CreateTicketColAsync(MstTicketColumnConfig model, string user)

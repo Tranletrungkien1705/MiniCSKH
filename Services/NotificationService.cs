@@ -113,7 +113,7 @@ public partial class NotificationService(AppDbContext db) : INotificationService
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new NotificationPage(items, total, page, pageSize, unreadCount);
     }

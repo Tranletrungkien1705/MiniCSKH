@@ -89,9 +89,9 @@ function CallsPanel({ initialPhone = '', initialName = '', activeTab = 'calls', 
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 5000) }
   const load = () => {
-    api.calls({}).then(r => setRows(r.items || [])).catch(() => {})
-    api.callStats().then(setStats).catch(() => {})
-    api.callCalls({ page: 1, pageSize: 20 }).then(r => setCallCalls(r.items || [])).catch(() => {})
+    api.calls({}).then(r => setRows(r.items || [])).catch((e) => flash(false, e?.message || 'Không tải được lịch sử cuộc gọi.'))
+    api.callStats().then(setStats).catch((e) => flash(false, e?.message || 'Không tải được thống kê cuộc gọi.'))
+    api.callCalls({ page: 1, pageSize: 20 }).then(r => setCallCalls(r.items || [])).catch((e) => flash(false, e?.message || 'Không tải được nhật ký Call_Call.'))
   }
   useEffect(() => { load() }, [])
 
@@ -444,9 +444,13 @@ function ConversationsPanel() {
   const loadList = () => api.conversations({}).then(r => {
     setRows(r.items)
     if (!activeId && r.items[0]) setActiveId(r.items[0].id)
-  }).catch(() => {})
+  }).catch((e) => setMsg({ ok: false, text: e?.message || 'Không tải được danh sách hội thoại.' }))
   useEffect(() => { loadList() }, [])
-  useEffect(() => { if (activeId) api.conversationGet(activeId).then(setDetail).catch(() => {}) }, [activeId])
+  useEffect(() => {
+    if (activeId) {
+      api.conversationGet(activeId).then(setDetail).catch((e) => setMsg({ ok: false, text: e?.message || 'Không tải được chi tiết hội thoại.' }))
+    }
+  }, [activeId])
 
   useVinaPageExport({
     label: 'Hội thoại Đa kênh',
@@ -654,8 +658,8 @@ function WorksSlaPanel() {
   const [selectedWork, setSelectedWork] = useState(null)
   const [selectedSla, setSelectedSla] = useState(null)
   useEffect(() => {
-    api.works({}).then(r => setWorks(r.items)).catch(() => {})
-    api.slas().then(r => setSlas(r.items)).catch(() => {})
+    api.works({}).then(r => setWorks(r.items)).catch((e) => console.warn('Không tải được danh sách công việc:', e?.message || e))
+    api.slas().then(r => setSlas(r.items)).catch((e) => console.warn('Không tải được cấu hình SLA:', e?.message || e))
   }, [])
 
   useVinaPageExport({

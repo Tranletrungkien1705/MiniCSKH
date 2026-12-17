@@ -83,7 +83,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     public Task<List<BizHour>> BizHoursAsync() => db.BizHours.AsNoTracking().Where(h => h.IsActive).ToListAsync();
 
     /// <summary>
-    /// Port 1:1 <c>WorkSettingController.cs:602</c> <c>EditSLA(SLA model)</c> [HttpPost].
+    /// Port 1:1 <c>WorkSettingController.cs:602</c> <c>EditSLA(SLA model)</c> HTTP POST.
     /// Sửa: nguồn nạp bản cũ rồi gán ĐÚNG 9 trường (WorkSettingController.cs:612-620) —
     /// KHÔNG ghi đè cả bản ghi. Giữ nguyên danh sách 9 trường đó.
     /// Nguồn có 2 dòng bị comment (<c>old.Ranks</c>, <c>old.UpdateDetailJson()</c> :621-622) ⇒ KHÔNG port.
@@ -153,7 +153,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
                                   || EF.Functions.Like(c.Tags ?? "", mau)
                                   || EF.Functions.Like(c.LastMessageSumary ?? "", mau));
         }
-        var list = await query.ToListAsync();
+        var list = await query.AsNoTracking().ToListAsync();
 
         // Nạp đối tượng liên quan bằng lệnh RIÊNG (không Include): cột *Id của nguồn không có
         // khóa ngoại thật và dùng 0 = "không chọn" — xem ghi chú ở Data/AppDbContext.cs.
@@ -256,7 +256,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     }
 
     /// <summary>
-    /// Port 1:1 <c>ConversationController.cs:1134</c> <c>ConvEdit(Conversation model)</c> [HttpPost]
+    /// Port 1:1 <c>ConversationController.cs:1134</c> <c>ConvEdit(Conversation model)</c> HTTP POST
     /// + <c>ConversationManager.Add</c> (ConversationManager.cs:909) / <c>UpdateDetail</c> (:650).
     ///
     /// Điểm dễ port sai — đã bám đúng nguồn:
@@ -645,7 +645,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
             var mau = MauLike(q);
             query = query.Where(w => EF.Functions.Like(w.Name, mau) || EF.Functions.Like(w.WorkPlace ?? "", mau));
         }
-        var list = await query.ToListAsync();
+        var list = await query.AsNoTracking().ToListAsync();
 
         // nguồn WorkManager.cs:GetDetail nạp WorkType / WorkUnit bằng lệnh Get riêng, không join sẵn
         var loai = await db.WorkTypes.AsNoTracking().ToDictionaryAsync(x => x.Id);
@@ -716,7 +716,7 @@ public class SkyCsService(AppDbContext db) : ISkyCsService
     }
 
     /// <summary>
-    /// Port 1:1 <c>WorkController.cs:410</c> <c>AddWork(Work model, bool confirm)</c> [HttpPost]
+    /// Port 1:1 <c>WorkController.cs:410</c> <c>AddWork(Work model, bool confirm)</c> HTTP POST
     /// + <c>WorkManager.cs:63</c> <c>AddWithDetail</c>.
     ///
     /// Thứ tự nguồn (giữ nguyên):

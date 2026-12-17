@@ -112,7 +112,7 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
         if (!string.IsNullOrWhiteSpace(nntType)) { var nt = nntType.Trim(); q = q.Where(x => x.NNTType == nt); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -245,7 +245,7 @@ public class MstOrgNntService(AppDbContext db) : IMstOrgNntService
         return (true, 200, null, $"Đã xóa MST '{m}'.");
     }
 
-    public Task<List<MstNntType>> ListNntTypesAsync() => db.MstNntTypes.OrderBy(x => x.NNTType).ToListAsync();
+    public Task<List<MstNntType>> ListNntTypesAsync() => db.MstNntTypes.OrderBy(x => x.NNTType).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstNntType? Data)> CreateNntTypeAsync(MstNntType model, string user)
     {

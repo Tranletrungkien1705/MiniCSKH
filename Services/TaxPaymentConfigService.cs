@@ -152,7 +152,7 @@ public class TaxPaymentConfigService(AppDbContext db) : ITaxPaymentConfigService
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         if (!string.IsNullOrWhiteSpace(keyword)) { var pat = MauLike(keyword); q = q.Where(x => EF.Functions.Like(x.PaymentTermCode, pat, "\\") || EF.Functions.Like(x.PaymentTermName, pat, "\\")); }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.PaymentTermCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.PaymentTermCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

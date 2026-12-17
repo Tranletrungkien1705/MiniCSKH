@@ -75,7 +75,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new MstTicketTypePage(items, total, page, pageSize);
     }
 
@@ -184,7 +184,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
     }
 
     public Task<List<MstTicketCustomType>> ListCustomTypesAsync() =>
-        db.MstTicketCustomTypes.OrderBy(x => x.TicketCustomType).ToListAsync();
+        db.MstTicketCustomTypes.OrderBy(x => x.TicketCustomType).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstTicketCustomType? Data)> CreateCustomTypeAsync(MstTicketCustomType model, string currentUser)
     {
@@ -276,7 +276,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
             var tt = ticketType.Trim();
             q = q.Where(x => x.TicketType == tt);
         }
-        return await q.OrderBy(x => x.TicketType).ThenBy(x => x.TicketCustomType).ToListAsync();
+        return await q.OrderBy(x => x.TicketType).ThenBy(x => x.TicketCustomType).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstTicketTypeMapCustom? Data)> AddMapCustomAsync(string ticketType, string ticketCustomType)
@@ -329,7 +329,7 @@ public class MstTicketTypeService(AppDbContext db) : IMstTicketTypeService
             var tt = ticketType.Trim();
             q = q.Where(x => x.TicketType == tt);
         }
-        return await q.OrderBy(x => x.Idx).ThenBy(x => x.DepartmentCode).ToListAsync();
+        return await q.OrderBy(x => x.Idx).ThenBy(x => x.DepartmentCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MapTicketTypeDepartment? Data)> AddMapDepartmentAsync(

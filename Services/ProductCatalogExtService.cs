@@ -95,7 +95,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.ModelCode, pat, "\\") || EF.Functions.Like(x.ModelName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.ModelCode).ToListAsync();
+        return await q.OrderBy(x => x.ModelCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstModel? Data)> CreateModelAsync(MstModel model, string user)
@@ -266,7 +266,7 @@ public class ProductCatalogExtService(AppDbContext db) : IProductCatalogExtServi
             q = q.Where(x => EF.Functions.Like(x.SpecCode, pat, "\\") || EF.Functions.Like(x.SpecName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SpecCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SpecCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

@@ -125,7 +125,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new CpnSurveyTicketPage(items, total, page, pageSize);
     }
@@ -139,7 +139,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
         var rows = await db.EtTicketCpnSurveys
             .Where(x => x.CpnSvTicketCode == c)
             .OrderByDescending(x => x.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new CpnSurveyTicketDetailView(item, rows);
     }
 
@@ -416,7 +416,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new CpnZaloCampaignPage(items, total, page, pageSize);
     }
@@ -431,7 +431,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
             .Where(x => x.ZaloCpnCode == c)
             .OrderBy(x => x.Idx)
             .ThenBy(x => x.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         return new CpnZaloCampaignDetailView(item, details);
     }
 

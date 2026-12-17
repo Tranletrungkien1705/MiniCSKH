@@ -197,7 +197,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
                 EF.Functions.Like(x.Tags ?? "", m));
         }
 
-        var list = await query.OrderByDescending(x => x.Id).ToListAsync();
+        var list = await query.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
 
         // Lọc khoảng thời gian & cờ tính toán trong bộ nhớ để tránh lệch collation SQLite
         if (!string.IsNullOrWhiteSpace(f.CreateDTimeUTCFrom))
@@ -239,19 +239,19 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         t.Messages = await db.EtTicketMessages
             .Where(m => m.TicketID == t.TicketID)
             .OrderByDescending(m => m.IsPin).ThenBy(m => m.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         t.Followers = await db.EtTicketFollowers
             .Where(f => f.TicketID == t.TicketID)
             .OrderBy(f => f.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         t.AttachFiles = await db.EtTicketAttachFiles
             .Where(a => a.TicketID == t.TicketID)
             .OrderBy(a => a.Idx).ThenBy(a => a.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
         t.Customers = await db.EtTicketCustomers
             .Where(c => c.TicketID == t.TicketID)
             .OrderBy(c => c.Id)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
     }
 
     /// <summary>Port 1:1 ETTicketController.cs:42-298 (Create) với đủ 7 chốt kiểm dữ liệu đầu vào.</summary>
@@ -1258,7 +1258,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
 
     public async Task<EtTicketSummary> SummaryAsync()
     {
-        var all = await db.EtTickets.ToListAsync();
+        var all = await db.EtTickets.AsNoTracking().ToListAsync();
         return new EtTicketSummary(
             all.Count,
             all.Count(x => x.TicketStatus is EtTicketConst.STATUS_OPEN or EtTicketConst.STATUS_NEW),

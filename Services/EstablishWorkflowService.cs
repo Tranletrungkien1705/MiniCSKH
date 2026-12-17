@@ -99,7 +99,7 @@ public class EstablishWorkflowService(AppDbContext db) : IEstablishWorkflowServi
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new EstablishAllocatePage(items, total, page, pageSize);
     }
@@ -219,7 +219,7 @@ public class EstablishWorkflowService(AppDbContext db) : IEstablishWorkflowServi
             var d = departmentCode.Trim();
             q = q.Where(x => x.DepartmentCode == d);
         }
-        return await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.UserCode).ToListAsync();
+        return await q.OrderBy(x => x.DepartmentCode).ThenBy(x => x.UserCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SysUserAutoAssignTicket? Data)> AddAutoAssignUserAsync(
@@ -295,7 +295,7 @@ public class EstablishWorkflowService(AppDbContext db) : IEstablishWorkflowServi
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new EstablishRemindPage(items, total, page, pageSize);
     }
@@ -385,7 +385,7 @@ public class EstablishWorkflowService(AppDbContext db) : IEstablishWorkflowServi
     }
 
     public Task<List<MstEstablishReceiveNotifyETicket>> ListReceiveNotifyAsync() =>
-        db.MstEstablishReceiveNotifyETickets.OrderBy(x => x.AgentCode).ToListAsync();
+        db.MstEstablishReceiveNotifyETickets.OrderBy(x => x.AgentCode).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstEstablishReceiveNotifyETicket? Data)> AddReceiveNotifyAsync(
         string agentCode, string? remark, string currentUser)

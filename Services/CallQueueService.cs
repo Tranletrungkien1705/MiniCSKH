@@ -75,7 +75,7 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
         if (!string.IsNullOrWhiteSpace(callType)) { var ct = callType.Trim(); q = q.Where(x => x.CallType == ct); }
         if (!string.IsNullOrWhiteSpace(state)) { var st = state.Trim(); q = q.Where(x => x.State == st); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -286,7 +286,7 @@ public class CallQueueService(AppDbContext db) : ICallQueueService
             q = q.Where(x => EF.Functions.Like(x.Alias, pat) || (x.Description != null && EF.Functions.Like(x.Description, pat)));
         }
         if (isActive.HasValue) q = q.Where(x => x.IsActive == isActive.Value);
-        return await q.OrderBy(x => x.QueueId).ToListAsync();
+        return await q.OrderBy(x => x.QueueId).AsNoTracking().ToListAsync();
     }
 
     public Task<CcQueue?> GetQueueByIdAsync(long queueId) =>

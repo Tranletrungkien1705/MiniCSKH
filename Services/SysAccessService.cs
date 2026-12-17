@@ -37,7 +37,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
     private static string NowStr() => DateTime.Now.ToString(SkyCsService.DangThoiGian);
 
     public Task<List<SysModule>> ListModulesAsync() =>
-        db.SysModules.OrderBy(x => x.ModuleCode).ToListAsync();
+        db.SysModules.OrderBy(x => x.ModuleCode).AsNoTracking().ToListAsync();
 
     public async Task<SysObjectPage> SearchObjectsAsync(string? objectCode = null, string? objectName = null, string? serviceCode = null, int page = 1, int pageSize = 50)
     {

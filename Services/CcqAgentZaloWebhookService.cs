@@ -53,7 +53,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.Name, pat, "\\") || (x.PhoneNumber != null && EF.Functions.Like(x.PhoneNumber, pat, "\\")));
         }
-        return await q.OrderBy(x => x.Name).ToListAsync();
+        return await q.OrderBy(x => x.Name).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, CcqAgent? Data)> CreateCcqAgentAsync(CcqAgent model)
@@ -179,7 +179,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.display_name, pat, "\\"));
         }
-        return await q.OrderBy(x => x.display_name).ToListAsync();
+        return await q.OrderBy(x => x.display_name).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, ZaloUser? Data)> UpsertZaloUserAsync(ZaloUser model)
@@ -216,7 +216,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
             q = q.Where(x => EF.Functions.Like(x.message, pat, "\\") || EF.Functions.Like(x.message_id, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.time).ThenByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.time).ThenByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -299,7 +299,7 @@ public class CcqAgentZaloWebhookService(AppDbContext db) : ICcqAgentZaloWebhookS
     }
 
     public async Task<List<SeqMsgId>> ListSeqMsgIdsAsync() =>
-        await db.SeqMsgIds.OrderBy(x => x.MsgPrefix).ToListAsync();
+        await db.SeqMsgIds.OrderBy(x => x.MsgPrefix).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, string? MsgId, SeqMsgId? Data)> NextMsgIdAsync(string msgPrefix)
     {

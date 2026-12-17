@@ -70,7 +70,7 @@ public class MstSlaService(AppDbContext db) : IMstSlaService
         }
 
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new MstSlaPage(items, total, page, pageSize);
     }
 
@@ -80,8 +80,8 @@ public class MstSlaService(AppDbContext db) : IMstSlaService
         var id = slaId.Trim();
         var sla = await db.MstSlas.FirstOrDefaultAsync(x => x.SLAID == id);
         if (sla == null) return null;
-        var types = await db.MstSlaTicketTypes.Where(x => x.SLAID == id).OrderBy(x => x.TicketType).ToListAsync();
-        var days = await db.MstSlaWorkingDays.Where(x => x.SLAID == id).OrderBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
+        var types = await db.MstSlaTicketTypes.Where(x => x.SLAID == id).OrderBy(x => x.TicketType).AsNoTracking().ToListAsync();
+        var days = await db.MstSlaWorkingDays.Where(x => x.SLAID == id).OrderBy(x => x.Idx).ThenBy(x => x.Id).AsNoTracking().ToListAsync();
         return new MstSlaDetail(sla, types, days);
     }
 

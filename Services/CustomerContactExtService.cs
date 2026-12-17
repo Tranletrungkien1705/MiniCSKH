@@ -232,7 +232,7 @@ public class CustomerContactExtService(AppDbContext db) : ICustomerContactExtSer
             q = q.Where(x => EF.Functions.Like(x.CustomerNNTCode, pat, "\\") || EF.Functions.Like(x.CustomerNNTName, pat, "\\") || (x.MST != null && EF.Functions.Like(x.MST, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.CustomerNNTCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.CustomerNNTCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

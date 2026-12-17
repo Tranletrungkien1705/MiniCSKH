@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Services;
 
@@ -7,6 +8,7 @@ namespace MiniCSKH.Controllers;
 /// API JSON Tra cứu Danh mục Mã lỗi CSKH / SkyCS (<c>CskhErrorCodeRegistry</c>).
 /// Phủ toàn bộ 493 mã lỗi nghiệp vụ từ <c>ERRCODE_KHONG_DAUVET.tsv</c> và toàn bộ hằng số <c>ErridnSkyCS.*</c>.
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/v1/error-codes")]
 [Produces("application/json")]

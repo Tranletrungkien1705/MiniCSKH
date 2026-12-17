@@ -71,7 +71,7 @@ public class KbPostService(AppDbContext db) : IKbPostService
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new KbPostPage(items, total, page, pageSize);
     }

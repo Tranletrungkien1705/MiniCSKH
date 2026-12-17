@@ -121,7 +121,7 @@ public class StSurveyFormService(AppDbContext db) : IStSurveyFormService
         return (true, 200, null, $"Đã xóa mẫu khảo sát '{c}'.");
     }
 
-    public Task<List<ConfigSurveyFormET>> ListConfigsAsync() => db.ConfigSurveyFormEts.OrderByDescending(x => x.Id).ToListAsync();
+    public Task<List<ConfigSurveyFormET>> ListConfigsAsync() => db.ConfigSurveyFormEts.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, ConfigSurveyFormET? Data)> SetConfigEtAsync(string frmSurveyCode, string user)
     {

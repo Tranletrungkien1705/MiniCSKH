@@ -103,7 +103,7 @@ public class ProductServiceOrderService(AppDbContext db) : IProductServiceOrderS
             q = q.Where(x => EF.Functions.Like(x.ProductID, pat, "\\") || (x.Buyer != null && EF.Functions.Like(x.Buyer, pat, "\\")) || (x.LOTNo != null && EF.Functions.Like(x.LOTNo, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

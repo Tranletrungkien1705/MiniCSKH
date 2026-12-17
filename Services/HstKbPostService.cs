@@ -46,7 +46,7 @@ public class HstKbPostService(AppDbContext db) : IHstKbPostService
             q = q.Where(x => EF.Functions.Like(x.Title, pat));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -56,8 +56,8 @@ public class HstKbPostService(AppDbContext db) : IHstKbPostService
         var h = hstPostNo.Trim();
         var post = await db.HstKbPosts.FirstOrDefaultAsync(x => x.HstPostNo == h);
         if (post == null) return null;
-        var cats = await db.HstKbPostCategories.Where(x => x.HstPostNo == h).OrderBy(x => x.Id).ToListAsync();
-        var tags = await db.HstKbPostTags.Where(x => x.HstPostNo == h).OrderBy(x => x.Id).ToListAsync();
+        var cats = await db.HstKbPostCategories.Where(x => x.HstPostNo == h).OrderBy(x => x.Id).AsNoTracking().ToListAsync();
+        var tags = await db.HstKbPostTags.Where(x => x.HstPostNo == h).OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         return new(post, cats, tags);
     }
 

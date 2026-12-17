@@ -835,7 +835,7 @@ function LegacyTicketCreateModal({ onClose, onSaved }) {
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    api.categories().then(setCats).catch(() => {})
+    api.categories().then(setCats).catch((e) => setErr(e?.message || 'Không tải được danh mục phiếu.'))
   }, [])
 
   const save = async (e) => {
@@ -946,7 +946,7 @@ function LegacyTicketDetailModal({ id, onClose, onChanged }) {
   const load = () => api.ticketGet(id).then(setT)
   useEffect(() => {
     load()
-    api.agents().then(setAgents).catch(() => {})
+    api.agents().then(setAgents).catch((e) => setMsg({ ok: false, text: e?.message || 'Không tải được danh sách tổng đài viên.' }))
   }, [id])
 
   const act = async (fn) => {

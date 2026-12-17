@@ -81,7 +81,7 @@ public class CpnCampaignCallService(AppDbContext db) : ICpnCampaignCallService
         if (!string.IsNullOrWhiteSpace(phone)) { var pat = MauLike(phone); q = q.Where(x => EF.Functions.Like(x.CustomerPhoneNo, pat)); }
         if (!string.IsNullOrWhiteSpace(status)) { var st = status.Trim(); q = q.Where(x => x.CampaignCustomerCallStatus == st); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 

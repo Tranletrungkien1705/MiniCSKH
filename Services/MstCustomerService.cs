@@ -135,7 +135,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new MstCustomerPage(items, total, page, pageSize);
     }
@@ -164,7 +164,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         var etQuery = db.EtTickets.Where(t => t.CustomerCode == c.CustomerCode);
         if (!string.IsNullOrWhiteSpace(phone))
             etQuery = db.EtTickets.Where(t => t.CustomerCode == c.CustomerCode || t.CustomerPhoneNo == phone);
-        var etTickets = await etQuery.OrderByDescending(t => t.Id).Take(50).ToListAsync();
+        var etTickets = await etQuery.OrderByDescending(t => t.Id).Take(50).AsNoTracking().ToListAsync();
 
         var tkQuery = db.Tickets.Include(t => t.Category).Include(t => t.AssignedAgent).AsQueryable();
         if (!string.IsNullOrWhiteSpace(phone) && !string.IsNullOrWhiteSpace(email))
@@ -175,11 +175,11 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             tkQuery = tkQuery.Where(t => t.CustomerEmail == email);
         else
             tkQuery = tkQuery.Where(_ => false);
-        var tickets = await tkQuery.OrderByDescending(t => t.Id).Take(50).ToListAsync();
+        var tickets = await tkQuery.OrderByDescending(t => t.Id).Take(50).AsNoTracking().ToListAsync();
 
         var calls = string.IsNullOrWhiteSpace(phone)
             ? []
-            : await db.Calls.Include(x => x.Agent).Where(x => x.PhoneNumber == phone).OrderByDescending(x => x.Id).Take(50).ToListAsync();
+            : await db.Calls.Include(x => x.Agent).Where(x => x.PhoneNumber == phone).OrderByDescending(x => x.Id).Take(50).AsNoTracking().ToListAsync();
 
         var csIds = await db.CsCustomers
             .Where(cs => cs.Code == c.CustomerCode || (!string.IsNullOrWhiteSpace(phone) && cs.PhoneNo == phone))
@@ -207,24 +207,24 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         // 1. Liên hệ mở rộng (CustomerContactExt)
         var phones = await db.MstCustomerPhones
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).ToListAsync();
+            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).AsNoTracking().ToListAsync();
         var emails = await db.MstCustomerEmails
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).ToListAsync();
+            .OrderByDescending(x => x.FlagDefault).ThenBy(x => x.Id).Take(50).AsNoTracking().ToListAsync();
         var govIds = await db.MstCustomerGovIds
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
         var contacts = await db.MstCustomerContacts
             .Where(x => keyList.Contains(x.CustomerCodeSys) || keyList.Contains(x.CustomerCodeSysContact))
-            .OrderByDescending(x => x.Id).Take(50).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(50).AsNoTracking().ToListAsync();
         var sales = await db.CustomerSaleses
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Month).Take(24).ToListAsync();
+            .OrderByDescending(x => x.Month).Take(24).AsNoTracking().ToListAsync();
 
         // 2. Xe (CarCustomerV20) & Đơn dịch vụ (SerRo + ProductServiceOrder)
         var serviceOrders = await db.SerRos
             .Where(x => x.CustomerCodeSys != null && keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(50).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(50).AsNoTracking().ToListAsync();
         var roPlates = serviceOrders
             .Select(x => x.PlateNoSys)
             .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -237,7 +237,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         var productIds = await db.PrdProductIds
             .Where(p => (p.Buyer != null && (p.Buyer == custName || p.Buyer == c.CustomerCode))
                         || (p.RefNo1 != null && keyList.Contains(p.RefNo1)))
-            .OrderByDescending(p => p.Id).Take(50).ToListAsync();
+            .OrderByDescending(p => p.Id).Take(50).AsNoTracking().ToListAsync();
 
         // 3. Hóa đơn & Thanh toán (InvoiceTempPaymentExt) + Khảo sát (CpnSurveyTicket / EtTicketCpnSurvey / CSAT)
         var paymentOrders = await db.PmtPaymentOrders
@@ -246,7 +246,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
                         || (p.ct_CustomerCode != null && keyList.Contains(p.ct_CustomerCode))
                         || (p.CustomerNameUser != null && p.CustomerNameUser == custName)
                         || (p.ct_CustomerName != null && p.ct_CustomerName == custName))
-            .OrderByDescending(p => p.Id).Take(50).ToListAsync();
+            .OrderByDescending(p => p.Id).Take(50).AsNoTracking().ToListAsync();
         var orderCodes = paymentOrders
             .Select(p => p.OrderNoSys)
             .Where(o => !string.IsNullOrWhiteSpace(o))
@@ -268,19 +268,19 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
         // 4. Quan hệ khách hàng (CustomerRelation + CustomerInCustomerV20)
         var groups = await db.MstCustomerInCustomerGroups
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
         var areas = await db.MstCustomerInAreas
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
         var partnerTypes = await db.MstCustomerInPartnerTypes
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
         var orgLinks = await db.CustomerInCustomerV20s
             .Where(x => keyList.Contains(x.CustomerCodeSysOrg) || keyList.Contains(x.CustomerCodeSysPerson))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
         var history = await db.MstCustomerHists
             .Where(x => keyList.Contains(x.CustomerCodeSys))
-            .OrderByDescending(x => x.Id).Take(30).ToListAsync();
+            .OrderByDescending(x => x.Id).Take(30).AsNoTracking().ToListAsync();
 
         return new MstCustomer360View(
             c, etTickets, tickets, calls, convs,

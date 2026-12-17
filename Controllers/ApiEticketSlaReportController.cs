@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -5,6 +6,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>API JSON Bộ Báo cáo eTicket, SLA, Biến động &amp; Tiêu chí QTD — port 1:1 <c>Rpt_ET_*</c>, <c>Rpt_Criteria*</c>, <c>Rpt_TicketReceptionStatus</c>.</summary>
+[Authorize]
 [ApiController]
 [Produces("application/json")]
 public class ApiEticketSlaReportController(IEticketSlaReportService svc) : ControllerBase

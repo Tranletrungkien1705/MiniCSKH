@@ -168,7 +168,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
     }
 
     public async Task<List<InvoiceCustomField>> ListInvoiceCustomFieldsAsync() =>
-        await db.InvoiceCustomFields.OrderBy(x => x.InvoiceCustomFieldCode).ToListAsync();
+        await db.InvoiceCustomFields.OrderBy(x => x.InvoiceCustomFieldCode).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, InvoiceCustomField? Data)> CreateInvoiceCustomFieldAsync(InvoiceCustomField model)
     {
@@ -187,7 +187,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
     }
 
     public async Task<List<InvoiceDtlCustomField>> ListInvoiceDtlCustomFieldsAsync() =>
-        await db.InvoiceDtlCustomFields.OrderBy(x => x.InvoiceDtlCustomFieldCode).ToListAsync();
+        await db.InvoiceDtlCustomFields.OrderBy(x => x.InvoiceDtlCustomFieldCode).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, InvoiceDtlCustomField? Data)> CreateInvoiceDtlCustomFieldAsync(InvoiceDtlCustomField model)
     {
@@ -214,7 +214,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.TplCodeSys, pat, "\\") || EF.Functions.Like(x.TplName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.TplCodeSys).ToListAsync();
+        return await q.OrderBy(x => x.TplCodeSys).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstTemplate? Data)> CreateTemplateAsync(MstTemplate model, string user)
@@ -324,7 +324,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
     }
 
     public async Task<List<MstPmtMethodType>> ListPmtMethodTypesAsync() =>
-        await db.MstPmtMethodTypes.OrderBy(x => x.PmtMethodType).ToListAsync();
+        await db.MstPmtMethodTypes.OrderBy(x => x.PmtMethodType).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstPmtMethodType? Data)> CreatePmtMethodTypeAsync(MstPmtMethodType model)
     {
@@ -354,7 +354,7 @@ public class InvoiceTempPaymentExtService(AppDbContext db) : IInvoiceTempPayment
             q = q.Where(x => EF.Functions.Like(x.PmtOrdNoSys, pat, "\\") || (x.CustomerNameUser != null && EF.Functions.Like(x.CustomerNameUser, pat, "\\")) || (x.OrderNoSys != null && EF.Functions.Like(x.OrderNoSys, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

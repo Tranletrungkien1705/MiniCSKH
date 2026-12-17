@@ -48,7 +48,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
             q = q.Where(x => EF.Functions.Like(x.TicketID, pat, "\\") || EF.Functions.Like(x.TicketName, pat, "\\") || (x.CustomerName != null && EF.Functions.Like(x.CustomerName, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -65,7 +65,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
     }
 
     public async Task<List<RptEtTicketSendOrg>> ListSendOrgsAsync() =>
-        await db.RptEtTicketSendOrgs.OrderBy(x => x.Idx).ToListAsync();
+        await db.RptEtTicketSendOrgs.OrderBy(x => x.Idx).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptEtTicketSendOrg? Data)> CreateSendOrgAsync(RptEtTicketSendOrg model)
     {
@@ -174,7 +174,7 @@ public class ExtendedAnalyticsRptService(AppDbContext db) : IExtendedAnalyticsRp
     }
 
     public async Task<List<RptCriteriaEticket>> ListCriteriaEticketsAsync() =>
-        await db.RptCriteriaEtickets.OrderBy(x => x.Idx).ToListAsync();
+        await db.RptCriteriaEtickets.OrderBy(x => x.Idx).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptCriteriaEticket? Data)> CreateCriteriaEticketAsync(RptCriteriaEticket model)
     {

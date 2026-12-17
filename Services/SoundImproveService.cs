@@ -42,7 +42,7 @@ public class SoundImproveService(AppDbContext db) : ISoundImproveService
     private static string NowStr() => DateTime.Now.ToString(SkyCsService.DangThoiGian);
 
     public async Task<List<OrgCallConfig>> ListOrgCallsAsync() =>
-        await db.OrgCallConfigs.OrderBy(x => x.Id).ToListAsync();
+        await db.OrgCallConfigs.OrderBy(x => x.Id).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, OrgCallConfig? Data)> CreateOrgCallAsync(OrgCallConfig model)
     {

@@ -58,7 +58,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.SpecType1, pat, "\\") || EF.Functions.Like(x.SpecType1Name, pat, "\\"));
         }
-        return await q.OrderBy(x => x.SpecType1).ToListAsync();
+        return await q.OrderBy(x => x.SpecType1).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstSpecType1? Data)> CreateSpecType1Async(MstSpecType1 model, string user)
@@ -115,7 +115,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.SpecType2, pat, "\\") || EF.Functions.Like(x.SpecType2Name, pat, "\\"));
         }
-        return await q.OrderBy(x => x.SpecType2).ToListAsync();
+        return await q.OrderBy(x => x.SpecType2).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstSpecType2? Data)> CreateSpecType2Async(MstSpecType2 model, string user)
@@ -236,7 +236,7 @@ public class PrdSpecMediaCatalogService(AppDbContext db) : IPrdSpecMediaCatalogS
             q = q.Where(x => EF.Functions.Like(x.ProductGrpCode, pat, "\\") || EF.Functions.Like(x.ProductGrpName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ProductGrpLevel).ThenBy(x => x.ProductGrpCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ProductGrpLevel).ThenBy(x => x.ProductGrpCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

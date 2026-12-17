@@ -42,7 +42,7 @@ public class EmailBatchService(AppDbContext db) : IEmailBatchService
         }
         if (!string.IsNullOrWhiteSpace(status)) { var st = status.Trim(); q = q.Where(x => x.Status == st); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -52,8 +52,8 @@ public class EmailBatchService(AppDbContext db) : IEmailBatchService
         var c = batchCode.Trim();
         var batch = await db.EmailBatchSendEmails.FirstOrDefaultAsync(x => x.BatchCode == c);
         if (batch == null) return null;
-        var toList = await db.EmailBatchSendEmailTos.Where(x => x.BatchCode == c).OrderBy(x => x.Id).ToListAsync();
-        var bccList = await db.EmailBatchSendEmailBccs.Where(x => x.BatchCode == c).OrderBy(x => x.Id).ToListAsync();
+        var toList = await db.EmailBatchSendEmailTos.Where(x => x.BatchCode == c).OrderBy(x => x.Id).AsNoTracking().ToListAsync();
+        var bccList = await db.EmailBatchSendEmailBccs.Where(x => x.BatchCode == c).OrderBy(x => x.Id).AsNoTracking().ToListAsync();
         return new(batch, toList, bccList);
     }
 

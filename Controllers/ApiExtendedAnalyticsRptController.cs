@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -5,6 +6,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>API JSON Báo cáo mở rộng (Chi tiết ET, Đơn vị gửi, Rủi ro phối hợp, Cuộc gọi thiếu ghi âm, Phản hồi Chiến dịch &amp; Khảo sát) — port 1:1 <c>Rpt_ET_Ticket_Detail</c>, <c>Rpt_ET_Ticket_SendOrg</c>, <c>Rpt_eTicketRiskCoordinateOrg</c>, <c>Rpt_CallWithoutRecordFile</c>, <c>Rpt_Cpn_*</c>, <c>Rpt_CriteriaETicket</c>.</summary>
+[Authorize]
 [ApiController]
 [Produces("application/json")]
 public class ApiExtendedAnalyticsRptController(IExtendedAnalyticsRptService svc) : ControllerBase

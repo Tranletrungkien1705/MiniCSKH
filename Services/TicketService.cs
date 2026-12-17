@@ -64,7 +64,7 @@ public class TicketService(AppDbContext db) : ITicketService
             else
                 query = query.Where(t => EF.Functions.Like(t.Subject, m, "\\") || EF.Functions.Like(t.Code, m, "\\") || EF.Functions.Like(t.CustomerName, m, "\\"));
         }
-        var list = await query.ToListAsync();
+        var list = await query.AsNoTracking().ToListAsync();
         return list.OrderByDescending(t => t.CreatedAt).ToList();
     }
 
@@ -134,17 +134,17 @@ public class TicketService(AppDbContext db) : ITicketService
     }
 
     public Task<List<SurveyResponse>> SurveysAsync() =>
-        db.Surveys.OrderByDescending(s => s.CreatedAt).Take(200).ToListAsync();
+        db.Surveys.OrderByDescending(s => s.CreatedAt).Take(200).AsNoTracking().ToListAsync();
 
     public async Task<(int sent, int responded, double avgScore)> CsatAsync()
     {
-        var all = await db.Surveys.ToListAsync();
+        var all = await db.Surveys.AsNoTracking().ToListAsync();
         var done = all.Where(s => s.Responded).ToList();
         return (all.Count, done.Count, done.Count > 0 ? Math.Round(done.Average(s => s.Score), 2) : 0);
     }
 
     public Task<List<Campaign>> CampaignsAsync() =>
-        db.Campaigns.Include(c => c.Targets).OrderByDescending(c => c.CreatedAt).ToListAsync();
+        db.Campaigns.Include(c => c.Targets).OrderByDescending(c => c.CreatedAt).AsNoTracking().ToListAsync();
 
     public async Task<int> CreateCampaignAsync(Campaign c, List<CampaignTarget> targets)
     {
@@ -179,12 +179,12 @@ public class TicketService(AppDbContext db) : ITicketService
         await db.SaveChangesAsync();
     }
 
-    public Task<List<Agent>> AgentsAsync() => db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).ToListAsync();
-    public Task<List<TicketCategory>> CategoriesAsync() => db.Categories.OrderBy(c => c.Name).ToListAsync();
+    public Task<List<Agent>> AgentsAsync() => db.Agents.Where(a => a.IsActive).OrderBy(a => a.Name).AsNoTracking().ToListAsync();
+    public Task<List<TicketCategory>> CategoriesAsync() => db.Categories.OrderBy(c => c.Name).AsNoTracking().ToListAsync();
 
     public async Task<DashStats> DashboardAsync()
     {
-        var all = await db.Tickets.Include(t => t.AssignedAgent).ToListAsync();
+        var all = await db.Tickets.Include(t => t.AssignedAgent).AsNoTracking().ToListAsync();
         var open = all.Where(t => t.IsOpen).ToList();
         var byStatus = all.GroupBy(t => t.Status).ToDictionary(g => g.Key, g => g.Count());
         var byAgent = open.Where(t => t.AssignedAgent != null)
@@ -211,7 +211,7 @@ public class TicketService(AppDbContext db) : ITicketService
             else
                 query = query.Where(a => EF.Functions.Like(a.Title, m, "\\") || EF.Functions.Like(a.Body, m, "\\"));
         }
-        var list = await query.ToListAsync();
+        var list = await query.AsNoTracking().ToListAsync();
         return list.OrderByDescending(a => a.Views).ToList();
     }
 
@@ -239,7 +239,7 @@ public class TicketService(AppDbContext db) : ITicketService
             else
                 query = query.Where(c => EF.Functions.Like(c.PhoneNumber, m, "\\") || (c.CustomerName != null && EF.Functions.Like(c.CustomerName, m, "\\")));
         }
-        var list = await query.ToListAsync();
+        var list = await query.AsNoTracking().ToListAsync();
         return list.OrderByDescending(c => c.StartedAt).ToList();
     }
 
@@ -252,7 +252,7 @@ public class TicketService(AppDbContext db) : ITicketService
 
     public async Task<(int todayTotal, int missed, int avgSeconds)> CallStatsAsync()
     {
-        var calls = await db.Calls.ToListAsync();
+        var calls = await db.Calls.AsNoTracking().ToListAsync();
         var today = calls.Where(c => c.StartedAt.Date == DateTime.Today).ToList();
         var answered = today.Where(c => c.Outcome == CallOutcome.Answered && c.DurationSeconds > 0).ToList();
         var avg = answered.Count > 0 ? (int)answered.Average(c => c.DurationSeconds) : 0;

@@ -33,7 +33,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
     private static string MauLike(string q) => "%" + q.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
     public async Task<List<MstSlaWorkDay>> ListSlaWorkDaysAsync() =>
-        await db.MstSlaWorkDays.OrderBy(x => x.WeekDay).ToListAsync();
+        await db.MstSlaWorkDays.OrderBy(x => x.WeekDay).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstSlaWorkDay? Data)> UpsertSlaWorkDayAsync(MstSlaWorkDay model)
     {
@@ -142,7 +142,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
             q = q.Where(x => EF.Functions.Like(x.SvImprvItemCode, pat, "\\") || EF.Functions.Like(x.SvImprvItemName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SvImprvItemCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SvImprvItemCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -194,7 +194,7 @@ public class SoundImprvCatalogCallService(AppDbContext db) : ISoundImprvCatalogC
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.Name, pat, "\\"));
         }
-        return await q.OrderBy(x => x.SrcOrgCallId).ToListAsync();
+        return await q.OrderBy(x => x.SrcOrgCallId).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, IGossOrgCall? Data)> CreateIGossOrgCallAsync(IGossOrgCall model)

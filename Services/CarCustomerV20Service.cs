@@ -131,7 +131,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (!string.IsNullOrWhiteSpace(vin)) { var v = vin.Trim(); q = q.Where(x => x.VIN == v); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -243,7 +243,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         if (!string.IsNullOrWhiteSpace(customerType)) { var ct = customerType.Trim(); q = q.Where(x => x.CustomerType == ct); }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 

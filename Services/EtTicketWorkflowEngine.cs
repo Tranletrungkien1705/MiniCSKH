@@ -331,10 +331,10 @@ public sealed class EtTicketWorkflowEngine(AppDbContext db) : IEtTicketStateMach
         await db.SaveChangesAsync(ct);
 
         // Hydrate children
-        t.Messages = await db.EtTicketMessages.Where(m => m.TicketID == t.TicketID).OrderByDescending(m => m.IsPin).ThenBy(m => m.Id).ToListAsync(ct);
-        t.Followers = await db.EtTicketFollowers.Where(f => f.TicketID == t.TicketID).OrderBy(f => f.Id).ToListAsync(ct);
-        t.AttachFiles = await db.EtTicketAttachFiles.Where(a => a.TicketID == t.TicketID).OrderBy(a => a.Idx).ToListAsync(ct);
-        t.Customers = await db.EtTicketCustomers.Where(c => c.TicketID == t.TicketID).OrderBy(c => c.Id).ToListAsync(ct);
+        t.Messages = await db.EtTicketMessages.Where(m => m.TicketID == t.TicketID).OrderByDescending(m => m.IsPin).ThenBy(m => m.Id).AsNoTracking().ToListAsync(ct);
+        t.Followers = await db.EtTicketFollowers.Where(f => f.TicketID == t.TicketID).OrderBy(f => f.Id).AsNoTracking().ToListAsync(ct);
+        t.AttachFiles = await db.EtTicketAttachFiles.Where(a => a.TicketID == t.TicketID).OrderBy(a => a.Idx).AsNoTracking().ToListAsync(ct);
+        t.Customers = await db.EtTicketCustomers.Where(c => c.TicketID == t.TicketID).OrderBy(c => c.Id).AsNoTracking().ToListAsync(ct);
 
         return new(true, 200, null, $"Đã chuyển phiếu {t.TicketID} từ {from} sang {to}.", t);
     }

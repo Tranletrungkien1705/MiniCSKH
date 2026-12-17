@@ -50,7 +50,7 @@ public class CallCampaignReportService(AppDbContext db) : ICallCampaignReportSer
             q = q.Where(x => EF.Functions.Like(x.SrcId, pat, "\\") || (x.RemoteNumber != null && EF.Functions.Like(x.RemoteNumber, pat, "\\")) || (x.CustomerName != null && EF.Functions.Like(x.CustomerName, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

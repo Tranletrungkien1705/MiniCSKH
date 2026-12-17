@@ -231,7 +231,7 @@ public class SysSolutionInosOsService(AppDbContext db) : ISysSolutionInosOsServi
             q = q.Where(x => EF.Functions.Like(x.SrcInosOrgId, pat, "\\") || EF.Functions.Like(x.Name, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.SrcInosOrgId).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.SrcInosOrgId).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

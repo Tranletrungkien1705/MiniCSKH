@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -5,6 +6,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>API JSON Rpt_Cpn_CampaignSummaryCampaignStatus, Rpt_CriteriaCreditFund_Ticket/User, RptMissedCalls &amp; RptTicketTypeSynthesis — port 1:1.</summary>
+[Authorize]
 [ApiController]
 [Produces("application/json")]
 public class ApiCampaignCreditRptExtController(ICampaignCreditRptExtService svc) : ControllerBase

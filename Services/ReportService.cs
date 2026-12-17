@@ -77,7 +77,7 @@ public class ReportService(AppDbContext db) : IReportService
     {
         filter ??= new ReportFilter();
 
-        var tickets = await db.EtTickets.ToListAsync();
+        var tickets = await db.EtTickets.AsNoTracking().ToListAsync();
         if (!string.IsNullOrWhiteSpace(filter.DepartmentCode))
         {
             var dep = filter.DepartmentCode.Trim();
@@ -199,7 +199,7 @@ public class ReportService(AppDbContext db) : IReportService
             .ToList();
 
         // ── Thống kê Conversation / Chat ────────────────────────────────────────────
-        var convs = await db.Conversations.ToListAsync();
+        var convs = await db.Conversations.AsNoTracking().ToListAsync();
         var slas = await db.Slas.ToDictionaryAsync(s => s.Id);
         var channels = await db.ConvLookups.Where(l => l.Kind == ConvLookupKind.Channel).ToDictionaryAsync(l => l.Code, l => l.Name);
         var teams = await db.Teams.ToDictionaryAsync(t => t.Id, t => t.Name);

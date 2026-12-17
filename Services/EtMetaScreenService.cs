@@ -41,7 +41,7 @@ public class EtMetaScreenService(AppDbContext db) : IEtMetaScreenService
         }
         if (!string.IsNullOrWhiteSpace(flagActive)) { var fa = flagActive.Trim(); q = q.Where(x => x.FlagActive == fa); }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return new(items, total, page, pageSize);
     }
 
@@ -51,8 +51,8 @@ public class EtMetaScreenService(AppDbContext db) : IEtMetaScreenService
         var c = codeSys.Trim();
         var tpl = await db.EtMetaScreenTemplates.FirstOrDefaultAsync(x => x.ETScrTplCodeSys == c);
         if (tpl == null) return null;
-        var groups = await db.EtMetaColGroups.Where(x => x.ETScrTplCodeSys == c).OrderBy(x => x.OrderIdx).ToListAsync();
-        var specs = await db.EtMetaColGroupSpecs.Where(x => x.ETScrTplCodeSys == c).OrderBy(x => x.OrderIdx).ToListAsync();
+        var groups = await db.EtMetaColGroups.Where(x => x.ETScrTplCodeSys == c).OrderBy(x => x.OrderIdx).AsNoTracking().ToListAsync();
+        var specs = await db.EtMetaColGroupSpecs.Where(x => x.ETScrTplCodeSys == c).OrderBy(x => x.OrderIdx).AsNoTracking().ToListAsync();
         return new(tpl, groups, specs);
     }
 

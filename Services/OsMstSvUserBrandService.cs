@@ -47,7 +47,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
             q = q.Where(x => EF.Functions.Like(x.UserCode, pat, "\\") || EF.Functions.Like(x.UserName, pat, "\\") || (x.UserEmail != null && EF.Functions.Like(x.UserEmail, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -119,7 +119,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.UserCode, pat, "\\") || EF.Functions.Like(x.UserName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.UserCode).ToListAsync();
+        return await q.OrderBy(x => x.UserCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, OsMstSvTvanUser? Data)> CreateTvanUserAsync(OsMstSvTvanUserCreateReq req, string user)
@@ -192,7 +192,7 @@ public class OsMstSvUserBrandService(AppDbContext db) : IOsMstSvUserBrandService
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.BrandCode, pat, "\\") || EF.Functions.Like(x.BrandName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.BrandCode).ToListAsync();
+        return await q.OrderBy(x => x.BrandCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, OsPrdCenterMstBrand? Data)> CreateBrandAsync(OsPrdCenterMstBrand model, string user)

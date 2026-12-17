@@ -77,7 +77,7 @@ public partial class MstTagService(AppDbContext db) : IMstTagService
             .ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new MstTagPage(items, total, page, pageSize);
     }

@@ -53,7 +53,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.UserName, pat, "\\"));
         }
-        return await q.OrderByDescending(x => x.Qty).ThenBy(x => x.UserName).ToListAsync();
+        return await q.OrderByDescending(x => x.Qty).ThenBy(x => x.UserName).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptCriteriaCreditFundTicket? Data)> CreateCreditFundTicketAsync(RptCriteriaCreditFundTicket model)
@@ -75,7 +75,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.UserName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.UserName).ToListAsync();
+        return await q.OrderBy(x => x.UserName).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptCriteriaCreditFundUser? Data)> CreateCreditFundUserAsync(RptCriteriaCreditFundUser model)
@@ -101,7 +101,7 @@ public class CampaignCreditRptExtService(AppDbContext db) : ICampaignCreditRptEx
             q = q.Where(x => EF.Functions.Like(x.CallId, pat, "\\") || EF.Functions.Like(x.RemoteNumber, pat, "\\") || (x.AgentName != null && EF.Functions.Like(x.AgentName, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 

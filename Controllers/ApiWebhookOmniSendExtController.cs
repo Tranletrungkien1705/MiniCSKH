@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -5,6 +6,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>API JSON WHCallSupplier, WHMailSupplier, ElasticSearch KB_Post &amp; ETTicketSend Omni — port 1:1.</summary>
+[Authorize]
 [ApiController]
 [Produces("application/json")]
 public class ApiWebhookOmniSendExtController(IWebhookOmniSendExtService svc) : ControllerBase

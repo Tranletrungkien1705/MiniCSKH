@@ -80,7 +80,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
             q = q.Where(x => EF.Functions.Like(x.TicketID, pat, "\\") || (x.TicketName != null && EF.Functions.Like(x.TicketName, pat, "\\")) || (x.CustomerName != null && EF.Functions.Like(x.CustomerName, pat, "\\")));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderByDescending(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -112,7 +112,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
     }
 
     public async Task<List<RptEtTicketKpiAgent>> ListKpiAgentsAsync() =>
-        await db.RptEtTicketKpiAgents.OrderBy(x => x.Idx).ThenBy(x => x.Id).ToListAsync();
+        await db.RptEtTicketKpiAgents.OrderBy(x => x.Idx).ThenBy(x => x.Id).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptEtTicketKpiAgent? Data)> CreateKpiAgentAsync(RptEtTicketKpiAgent model)
     {
@@ -160,7 +160,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
     }
 
     public async Task<List<RptEtTicketCustomType>> ListCustomTypesAsync() =>
-        await db.RptEtTicketCustomTypes.OrderBy(x => x.Idx).ToListAsync();
+        await db.RptEtTicketCustomTypes.OrderBy(x => x.Idx).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptEtTicketCustomType? Data)> CreateCustomTypeAsync(RptEtTicketCustomType model)
     {
@@ -173,7 +173,7 @@ public class EticketSlaReportService(AppDbContext db) : IEticketSlaReportService
     }
 
     public async Task<List<RptEtByTicketTypeHo>> ListByTypeHosAsync() =>
-        await db.RptEtByTicketTypeHos.OrderByDescending(x => x.QtyTKTotal).ToListAsync();
+        await db.RptEtByTicketTypeHos.OrderByDescending(x => x.QtyTKTotal).AsNoTracking().ToListAsync();
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, RptEtByTicketTypeHo? Data)> CreateByTypeHoAsync(RptEtByTicketTypeHo model)
     {

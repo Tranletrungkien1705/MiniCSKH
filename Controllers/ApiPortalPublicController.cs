@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniCSKH.Data;
@@ -10,6 +11,7 @@ namespace MiniCSKH.Controllers;
 /// API công khai cho Cổng Tự phục vụ Khách hàng (React SPA /portal, /portal/new-ticket, /portal/track)
 /// và Trang Khảo sát hài lòng CSAT/NPS (/survey/:token).
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]
@@ -21,6 +23,7 @@ public class ApiPortalPublicController(
     ISurveyAnalyticsService surveySvc) : ControllerBase
 {
     // ── Public Portal KB ─────────────────────────────────────────────────────────────
+    [AllowAnonymous]
     [HttpGet("portal/kb")]
     public async Task<IActionResult> PortalKb([FromQuery] string? q, [FromQuery] string? category)
     {
@@ -30,7 +33,7 @@ public class ApiPortalPublicController(
             var cat = category.Trim();
             query = query.Where(p => p.CategoryCode == cat);
         }
-        var list = await query.OrderByDescending(p => p.ViewCount).ThenByDescending(p => p.Id).ToListAsync();
+        var list = await query.OrderByDescending(p => p.ViewCount).ThenByDescending(p => p.Id).AsNoTracking().ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
         {
             var kw = q.Trim().ToLowerInvariant();
@@ -42,6 +45,7 @@ public class ApiPortalPublicController(
         return Ok(new { items = list, total = list.Count });
     }
 
+    [AllowAnonymous]
     [HttpGet("portal/kb/{postId}")]
     public async Task<IActionResult> PortalKbDetail(string postId)
     {
@@ -53,6 +57,7 @@ public class ApiPortalPublicController(
     }
 
     // ── Public Portal New Ticket ─────────────────────────────────────────────────────
+    [AllowAnonymous]
     [HttpPost("portal/tickets")]
     public async Task<IActionResult> PortalCreateTicket([FromBody] PortalCreateTicketReq? req)
     {
@@ -159,6 +164,7 @@ public class ApiPortalPublicController(
     }
 
     // ── Public Portal Track / Customer Reply / Confirm Closed ────────────────────────
+    [AllowAnonymous]
     [HttpPost("portal/tickets/track")]
     public async Task<IActionResult> PortalTrackTicket([FromBody] PortalTrackReq? req)
     {
@@ -206,6 +212,7 @@ public class ApiPortalPublicController(
         });
     }
 
+    [AllowAnonymous]
     [HttpPost("portal/tickets/{ticketId}/reply")]
     public async Task<IActionResult> PortalCustomerReply(string ticketId, [FromBody] PortalReplyReq? req)
     {
@@ -233,6 +240,7 @@ public class ApiPortalPublicController(
         return Ok(new { ok = true, message = "Đã gửi phản hồi tới chuyên viên xử lý." });
     }
 
+    [AllowAnonymous]
     [HttpPost("portal/tickets/{ticketId}/confirm-closed")]
     public async Task<IActionResult> PortalConfirmClosed(string ticketId)
     {
@@ -242,6 +250,7 @@ public class ApiPortalPublicController(
     }
 
     // ── Public Survey (/survey/:token) ───────────────────────────────────────────────
+    [AllowAnonymous]
     [HttpGet("public/surveys/{token}")]
     public async Task<IActionResult> GetPublicSurvey(string token, CancellationToken ct)
     {
@@ -249,6 +258,7 @@ public class ApiPortalPublicController(
         return sv == null ? NotFound(new { ok = false, error = "Không tìm thấy liên kết khảo sát." }) : Ok(sv);
     }
 
+    [AllowAnonymous]
     [HttpPost("public/surveys/{token}")]
     public async Task<IActionResult> SubmitPublicSurvey(string token, [FromBody] PublicSurveySubmitReq? req, CancellationToken ct)
     {

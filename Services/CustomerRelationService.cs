@@ -40,7 +40,7 @@ public class CustomerRelationService(AppDbContext db) : ICustomerRelationService
             var pat = MauLike(contactName);
             q = q.Where(x => x.mcc_CustomerName != null && EF.Functions.Like(x.mcc_CustomerName, pat));
         }
-        return await q.OrderByDescending(x => x.Id).ToListAsync();
+        return await q.OrderByDescending(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstCustomerContact? Data)> AddContactAsync(MstCustomerContact model, string user)

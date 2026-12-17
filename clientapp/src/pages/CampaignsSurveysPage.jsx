@@ -729,9 +729,9 @@ function SurveyFormsPanel() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
   const load = () => {
-    api.surveyForms({ page: 1, pageSize: 30 }).then(r => setForms(r.items)).catch(() => {})
-    api.callSurveys({}).then(r => setCallSurveys(r.items)).catch(() => {})
-    api.csat().then(setCsat).catch(() => {})
+    api.surveyForms({ page: 1, pageSize: 30 }).then(r => setForms(r.items)).catch((e) => flash(false, e?.message || 'Không tải được danh sách mẫu khảo sát.'))
+    api.callSurveys({}).then(r => setCallSurveys(r.items)).catch((e) => flash(false, e?.message || 'Không tải được khảo sát cuộc gọi.'))
+    api.csat().then(setCsat).catch((e) => flash(false, e?.message || 'Không tải được báo cáo CSAT.'))
   }
   useEffect(() => { load() }, [])
 
@@ -983,8 +983,8 @@ function ZaloEmailPanel() {
 
   const flash = (ok, text) => { setMsg({ ok, text }); if (ok) setTimeout(() => setMsg(null), 4000) }
   const load = () => {
-    api.zaloCampaigns({ page: 1, pageSize: 20 }).then(r => setZaloRows(r.items)).catch(() => {})
-    api.emailBatches({}).then(r => setEmailRows(r.items)).catch(() => {})
+    api.zaloCampaigns({ page: 1, pageSize: 20 }).then(r => setZaloRows(r.items)).catch((e) => flash(false, e?.message || 'Không tải được danh sách chiến dịch Zalo.'))
+    api.emailBatches({}).then(r => setEmailRows(r.items)).catch((e) => flash(false, e?.message || 'Không tải được danh sách gửi Email hàng loạt.'))
   }
   useEffect(() => { load() }, [])
 

@@ -52,7 +52,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
             q = q.Where(x => EF.Functions.Like(x.UserCode, pat, "\\") || EF.Functions.Like(x.UserName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.UserCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
@@ -198,7 +198,7 @@ public class RptSvUserCksAgentService(AppDbContext db) : IRptSvUserCksAgentServi
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.AgentCode, pat, "\\") || EF.Functions.Like(x.AgentName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.AgentCode).ToListAsync();
+        return await q.OrderBy(x => x.AgentCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstAgent? Data)> CreateAgentAsync(MstAgent model)

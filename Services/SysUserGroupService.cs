@@ -140,7 +140,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new SysUserPage(items, total, page, pageSize);
     }
@@ -358,7 +358,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
             .OrderByDescending(x => x.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync();
+            .AsNoTracking().ToListAsync();
 
         return new SysGroupPage(items, total, page, pageSize);
     }
@@ -370,7 +370,7 @@ public class SysUserGroupService(AppDbContext db) : ISysUserGroupService
         var grp = await db.SysGroups.FirstOrDefaultAsync(x => x.GroupCode == code);
         if (grp == null) return null;
 
-        var members = await db.SysUserInGroups.Where(x => x.GroupCode == code).OrderBy(x => x.UserCode).ToListAsync();
+        var members = await db.SysUserInGroups.Where(x => x.GroupCode == code).OrderBy(x => x.UserCode).AsNoTracking().ToListAsync();
         var abEt = await db.SysAbilityViewEtickets.FirstOrDefaultAsync(x => x.GroupCode == code)
             ?? new SysAbilityViewEticket { GroupCode = code, FlagViewUserAction = true };
         var abCus = await db.SysAbilityViewCustomers.FirstOrDefaultAsync(x => x.GroupCode == code)

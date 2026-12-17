@@ -70,7 +70,7 @@ public class SystemSettingService(AppDbContext db) : ISystemSettingService
                 EF.Functions.Like(x.DepartmentCode ?? "", m) ||
                 EF.Functions.Like(x.ChannelCode ?? "", m));
         }
-        return await query.OrderBy(x => x.Category).ThenBy(x => x.Id).ToListAsync();
+        return await query.OrderBy(x => x.Category).ThenBy(x => x.Id).AsNoTracking().ToListAsync();
     }
 
     public Task<SystemSetting?> GetAsync(int id) =>

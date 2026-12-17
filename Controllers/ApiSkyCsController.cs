@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -9,6 +10,7 @@ namespace MiniCSKH.Controllers;
 /// Nguon la ung dung MVC tra JsonView, moi hanh dong vua la trang vua la API — tach ra day
 /// de trang .cshtml va SPA dung chung mot tang nghiep vu (Services/SkyCsService.cs).
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/v1")]
 [Produces("application/json")]

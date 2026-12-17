@@ -112,7 +112,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.BizCol, pat, "\\") || EF.Functions.Like(x.BizColName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.BizType).ThenBy(x => x.BizCol).ToListAsync();
+        return await q.OrderBy(x => x.BizType).ThenBy(x => x.BizCol).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstBizColumn? Data)> CreateBizColumnAsync(MstBizColumn model, string user)
@@ -282,7 +282,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
             var pat = MauLike(keyword);
             q = q.Where(x => EF.Functions.Like(x.SourceDataCode, pat, "\\") || EF.Functions.Like(x.SourceDataName, pat, "\\"));
         }
-        return await q.OrderBy(x => x.SourceDataCode).ToListAsync();
+        return await q.OrderBy(x => x.SourceDataCode).AsNoTracking().ToListAsync();
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, MstSourceData? Data)> CreateSourceDataAsync(MstSourceData model, string user)
@@ -408,7 +408,7 @@ public class OmniChannelBizService(AppDbContext db) : IOmniChannelBizService
             q = q.Where(x => EF.Functions.Like(x.ParamSFCode, pat, "\\") || EF.Functions.Like(x.ParamSFName, pat, "\\"));
         }
         var total = await q.CountAsync();
-        var items = await q.OrderBy(x => x.ParamSFCode).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var items = await q.OrderBy(x => x.ParamSFCode).Skip((page - 1) * pageSize).Take(pageSize).AsNoTracking().ToListAsync();
         return (items, total, page, pageSize);
     }
 
