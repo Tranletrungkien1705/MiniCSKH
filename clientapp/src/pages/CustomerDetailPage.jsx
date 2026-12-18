@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { api, fmtDate, fmtDateTime, fmtNum } from '../api'
 import { Flash, StatusBadge, clickableRowProps } from '../components/UiKit'
+import { EnrichCompanyButton } from '../components/DuplicateMergeModal'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 function getInitials(name = '') {
@@ -318,6 +319,7 @@ function Customer360Workspace({ customerCode }) {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('overview') // overview | tickets | omni | cars | invoices | relations
   const [msg, setMsg] = useState(null)
+  const [enrichment, setEnrichment] = useState(null)
 
   // Inline edit core profile
   const [profile, setProfile] = useState({
@@ -528,6 +530,19 @@ function Customer360Workspace({ customerCode }) {
             </button>
             {c && (
               <>
+                <EnrichCompanyButton
+                  customerIdOrCode={c.customerCode}
+                  customerName={c.customerName}
+                  size="sm"
+                  variant="ghost"
+                  label="Làm giàu Dữ liệu (Enrich)"
+                  onEnriched={(res) => {
+                    setEnrichment(res?.enrichment || null)
+                    flash(true, res?.message || `Đã làm giàu hồ sơ ${c.customerName}.`)
+                    load()
+                  }}
+                  onError={(errMsg) => flash(false, errMsg)}
+                />
                 <button
                   type="button"
                   className="btn ghost sm"
@@ -599,6 +614,13 @@ function Customer360Workspace({ customerCode }) {
 
       <div className="c360-body">
         {msg && <Flash msg={msg} onClose={() => setMsg(null)} />}
+        {enrichment && (
+          <div style={{ padding: '10px 14px', borderRadius: 10, border: '1px solid #a7f3d0', background: '#ecfdf5', color: '#065f46', fontSize: 13, marginBottom: 10 }}>
+            <strong>Hồ sơ Doanh nghiệp đã làm giàu ({enrichment.source}):</strong>{' '}
+            {enrichment.companyName} · MST: <b>{enrichment.taxCode}</b> · Ngành: {enrichment.industry} · Quy mô: {enrichment.employeeRange} · Nhà mạng: {enrichment.carrier} · Khu vực: {enrichment.region}
+            {enrichment.website ? ` · ${enrichment.website}` : ''}
+          </div>
+        )}
 
         {!c && loading ? (
           <div className="card">

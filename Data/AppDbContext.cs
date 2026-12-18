@@ -50,6 +50,7 @@ public class AppDbContext : DbContext
 
     // ── cụm port 1:1 Wave 3 (CustomerController / CpnCampaignController / KbController) ─
     public DbSet<MstCustomer> MstCustomers => Set<MstCustomer>();
+    public DbSet<MergeAuditRecord> MergeAuditRecords => Set<MergeAuditRecord>();
     public DbSet<CpnCampaign> CpnCampaigns => Set<CpnCampaign>();
     public DbSet<CpnCampaignCustomer> CpnCampaignCustomers => Set<CpnCampaignCustomer>();
     public DbSet<KbPost> KbPosts => Set<KbPost>();
@@ -546,6 +547,16 @@ public class AppDbContext : DbContext
             e.Ignore(x => x.StatusText);
             e.HasIndex(x => new { x.OrgId, x.CustomerCode });
             e.HasIndex(x => x.Phone);
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<MergeAuditRecord>(e =>
+        {
+            e.Property(x => x.WinnerCode).HasMaxLength(50);
+            e.Property(x => x.LoserCode).HasMaxLength(50);
+            e.Property(x => x.MergedBy).HasMaxLength(120);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => new { x.OrgId, x.WinnerCode });
+            e.HasIndex(x => new { x.OrgId, x.MergedAtUtc });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<CpnCampaign>(e =>

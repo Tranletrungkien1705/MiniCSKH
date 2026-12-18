@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { apiFetch, fmtDateTime, fmtNum, qs } from '../api'
+import { RoundRobinConfig } from '../components/RoundRobinConfig'
 import {
   VinaAuditDiffDrawer,
   VinaEmptyState,
@@ -542,6 +543,19 @@ export default function SkillRoutingPage() {
         >
           <GitBranch size={15} /> Lịch sử Phân bổ &amp; Chấm điểm ({assignments.length})
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'roundrobin'}
+          className={`btn sm ${activeTab === 'roundrobin' ? '' : 'ghost'}`}
+          style={activeTab === 'roundrobin' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          onClick={() => {
+            setActiveTab('roundrobin')
+            setSelectedAdvisorIds([])
+          }}
+        >
+          <SlidersHorizontal size={15} /> Cấu hình Round-Robin &amp; No-Show
+        </button>
       </div>
 
       {/* 2. VinaSavedViewsBar */}
@@ -556,6 +570,7 @@ export default function SkillRoutingPage() {
       />
 
       {/* 3. VinaListToolbar */}
+      {activeTab !== 'roundrobin' && (
       <VinaListToolbar
         searchValue={searchQ}
         onSearchChange={setSearchQ}
@@ -607,6 +622,7 @@ export default function SkillRoutingPage() {
           onClick: () => openSimulatorForQueue(queues[0]),
         }}
       />
+      )}
 
       {/* TAB 1: ADVISORS & SKILL MATRIX */}
       {activeTab === 'advisors' && (
@@ -971,6 +987,15 @@ export default function SkillRoutingPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB 4: ROUND-ROBIN POLICIES, NO-SHOW & FAIRNESS */}
+      {activeTab === 'roundrobin' && (
+        <RoundRobinConfig
+          queues={queues}
+          onDispatched={loadAll}
+          onNotify={notify}
+        />
       )}
 
       {/* 4. VinaFloatingBulkBar */}

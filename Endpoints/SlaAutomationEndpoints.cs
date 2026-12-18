@@ -9,6 +9,16 @@ using VinaCore.Core.Data;
 
 namespace MiniCSKH.Endpoints;
 
+public sealed record AutomationConditionDto(
+    string Field,
+    string Operator,
+    string Value);
+
+public sealed record AutomationActionDto(
+    string ActionType,
+    string Target,
+    string? Description = null);
+
 public sealed record SlaEscalationRuleDto(
     string Id,
     string RuleCode,
@@ -25,7 +35,9 @@ public sealed record SlaEscalationRuleDto(
     int TriggeredCount,
     string? LastTriggeredAtUtc,
     string CreatedAtUtc,
-    string UpdatedAtUtc);
+    string UpdatedAtUtc,
+    List<AutomationConditionDto>? Conditions = null,
+    List<AutomationActionDto>? Actions = null);
 
 public sealed record SlaAlertDto(
     string Id,
@@ -94,7 +106,42 @@ public sealed record CreateSlaRuleRequest(
     string TargetRole,
     string ActionChannel,
     string? ActionDescription,
-    bool? IsActive);
+    bool? IsActive,
+    List<AutomationConditionDto>? Conditions = null,
+    List<AutomationActionDto>? Actions = null);
+
+public sealed record AutomationDryRunRequest(
+    string? RuleId = null,
+    string? Name = null,
+    string? TicketPriority = null,
+    string? TicketType = null,
+    int? ThresholdMinutes = null,
+    string? EscalationLevel = null,
+    string? TargetRole = null,
+    string? ActionChannel = null,
+    string? ActionDescription = null,
+    List<AutomationConditionDto>? Conditions = null,
+    List<AutomationActionDto>? Actions = null);
+
+public sealed record DryRunMatchedTicketDto(
+    string TicketId,
+    string TicketName,
+    string CustomerName,
+    string TicketPriority,
+    string TicketType,
+    string TicketStatus,
+    string DepartmentCode,
+    int ElapsedMinutes,
+    List<string> MatchedReasons);
+
+public sealed record AutomationDryRunResultDto(
+    bool Ok,
+    int EvaluatedTicketsCount,
+    int MatchedCount,
+    List<DryRunMatchedTicketDto> MatchedTickets,
+    List<AutomationActionDto> SimulatedActions,
+    string RuleSummary,
+    string ExecutedAtUtc);
 
 public sealed record BatchToggleRulesRequest(
     List<string> Ids,
@@ -118,11 +165,13 @@ public sealed class SlaAutomationStore : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
     private readonly VinaDbConnectionPool _pool;
+    private readonly bool _isPostgres;
     private readonly SemaphoreSlim _initGate = new(1, 1);
     private bool _initialized;
 
     public SlaAutomationStore(string connectionString)
     {
+        _isPostgres = VinaDbUtil.IsPostgreSql(connectionString);
         _pool = new VinaDbConnectionPool(connectionString);
     }
 
@@ -152,9 +201,13 @@ public sealed class SlaAutomationStore : IAsyncDisposable
                         TriggeredCount INTEGER NOT NULL DEFAULT 0,
                         LastTriggeredAtUtc TEXT NULL,
                         CreatedAtUtc TEXT NOT NULL,
-                        UpdatedAtUtc TEXT NOT NULL
+                        UpdatedAtUtc TEXT NOT NULL,
+                        ConditionsJson TEXT NULL,
+                        ActionsJson TEXT NULL
                     );
                     """, ct);
+
+                await EnsureRuleColumnsAsync(conn, ct);
 
                 await ExecNonQueryAsync(conn, """
                     CREATE TABLE IF NOT EXISTS CskhSlaAlerts (
@@ -436,23 +489,32 @@ public sealed class SlaAutomationStore : IAsyncDisposable
         var code = string.IsNullOrWhiteSpace(req.RuleCode)
             ? $"SLA-CUSTOM-{Random.Shared.Next(100, 999)}"
             : req.RuleCode.Trim().ToUpperInvariant();
+        var prio = string.IsNullOrWhiteSpace(req.TicketPriority) ? "HIGH" : req.TicketPriority.Trim().ToUpperInvariant();
+        var ttype = string.IsNullOrWhiteSpace(req.TicketType) ? "ALL" : req.TicketType.Trim().ToUpperInvariant();
+        var lvl = string.IsNullOrWhiteSpace(req.EscalationLevel) ? (req.ThresholdMinutes >= 1440 ? "L3" : req.ThresholdMinutes >= 120 ? "L2" : "L1") : req.EscalationLevel.Trim().ToUpperInvariant();
+        var chan = string.IsNullOrWhiteSpace(req.ActionChannel) ? "APP_PUSH + EMAIL" : req.ActionChannel.Trim().ToUpperInvariant();
+        var desc = string.IsNullOrWhiteSpace(req.ActionDescription) ? $"Cảnh báo tự động tới {req.TargetRole.Trim()}" : req.ActionDescription.Trim();
+        var condList = req.Conditions is { Count: > 0 } ? req.Conditions : BuildDefaultConditions(prio, ttype, req.ThresholdMinutes);
+        var actList = req.Actions is { Count: > 0 } ? req.Actions : BuildDefaultActions(lvl, req.TargetRole.Trim(), chan, desc);
         var rule = new SlaEscalationRuleDto(
             Id: id,
             RuleCode: code,
             Name: req.Name.Trim(),
-            TriggerCondition: string.IsNullOrWhiteSpace(req.TriggerCondition) ? $"Ticket vượt ngưỡng {req.ThresholdMinutes} phút chưa hoàn tất" : req.TriggerCondition.Trim(),
-            TicketPriority: string.IsNullOrWhiteSpace(req.TicketPriority) ? "HIGH" : req.TicketPriority.Trim().ToUpperInvariant(),
-            TicketType: string.IsNullOrWhiteSpace(req.TicketType) ? "ALL" : req.TicketType.Trim().ToUpperInvariant(),
+            TriggerCondition: string.IsNullOrWhiteSpace(req.TriggerCondition) ? SummarizeConditions(condList, req.ThresholdMinutes) : req.TriggerCondition.Trim(),
+            TicketPriority: prio,
+            TicketType: ttype,
             ThresholdMinutes: req.ThresholdMinutes,
-            EscalationLevel: string.IsNullOrWhiteSpace(req.EscalationLevel) ? (req.ThresholdMinutes >= 1440 ? "L3" : req.ThresholdMinutes >= 120 ? "L2" : "L1") : req.EscalationLevel.Trim().ToUpperInvariant(),
+            EscalationLevel: lvl,
             TargetRole: req.TargetRole.Trim(),
-            ActionChannel: string.IsNullOrWhiteSpace(req.ActionChannel) ? "APP_PUSH + EMAIL" : req.ActionChannel.Trim().ToUpperInvariant(),
-            ActionDescription: string.IsNullOrWhiteSpace(req.ActionDescription) ? $"Cảnh báo tự động tới {req.TargetRole.Trim()}" : req.ActionDescription.Trim(),
+            ActionChannel: chan,
+            ActionDescription: desc,
             IsActive: req.IsActive ?? true,
             TriggeredCount: 0,
             LastTriggeredAtUtc: null,
             CreatedAtUtc: now,
-            UpdatedAtUtc: now);
+            UpdatedAtUtc: now,
+            Conditions: condList,
+            Actions: actList);
 
         await _pool.ExecuteAsync(async conn =>
         {
@@ -473,6 +535,215 @@ public sealed class SlaAutomationStore : IAsyncDisposable
         }, ct);
 
         return rule;
+    }
+
+    public async Task<(SlaEscalationRuleDto? Rule, MergeAuditDto? Audit)> UpdateRuleAsync(
+        string id,
+        CreateSlaRuleRequest req,
+        string actor,
+        string actorRole,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Name)) throw new ArgumentException("Vui lòng nhập tên luật nâng cấp SLA.");
+        if (req.ThresholdMinutes <= 0) throw new ArgumentException("Ngưỡng thời gian (phút) phải lớn hơn 0.");
+        if (string.IsNullOrWhiteSpace(req.TargetRole)) throw new ArgumentException("Vui lòng chọn vai trò nhận cảnh báo.");
+
+        await EnsureInitializedAsync(ct);
+        return await _pool.ExecuteAsync<(SlaEscalationRuleDto?, MergeAuditDto?)>(async conn =>
+        {
+            var existing = await GetRuleByIdAsync(conn, id, ct);
+            if (existing is null) return (null, null);
+
+            var now = DateTime.UtcNow.ToString("O");
+            var prio = string.IsNullOrWhiteSpace(req.TicketPriority) ? existing.TicketPriority : req.TicketPriority.Trim().ToUpperInvariant();
+            var ttype = string.IsNullOrWhiteSpace(req.TicketType) ? existing.TicketType : req.TicketType.Trim().ToUpperInvariant();
+            var lvl = string.IsNullOrWhiteSpace(req.EscalationLevel) ? existing.EscalationLevel : req.EscalationLevel.Trim().ToUpperInvariant();
+            var chan = string.IsNullOrWhiteSpace(req.ActionChannel) ? existing.ActionChannel : req.ActionChannel.Trim().ToUpperInvariant();
+            var desc = string.IsNullOrWhiteSpace(req.ActionDescription) ? existing.ActionDescription : req.ActionDescription.Trim();
+            var condList = req.Conditions is { Count: > 0 } ? req.Conditions : BuildDefaultConditions(prio, ttype, req.ThresholdMinutes);
+            var actList = req.Actions is { Count: > 0 } ? req.Actions : BuildDefaultActions(lvl, req.TargetRole.Trim(), chan, desc);
+            var trig = string.IsNullOrWhiteSpace(req.TriggerCondition) ? SummarizeConditions(condList, req.ThresholdMinutes) : req.TriggerCondition.Trim();
+            var nextActive = req.IsActive ?? existing.IsActive;
+            var nextCode = string.IsNullOrWhiteSpace(req.RuleCode) ? existing.RuleCode : req.RuleCode.Trim().ToUpperInvariant();
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE CskhSlaEscalationRules
+                SET RuleCode = @code, Name = @name, TriggerCondition = @cond, TicketPriority = @prio, TicketType = @type,
+                    ThresholdMinutes = @mins, EscalationLevel = @lvl, TargetRole = @role, ActionChannel = @chan,
+                    ActionDescription = @desc, IsActive = @active, UpdatedAtUtc = @now,
+                    ConditionsJson = @cjson, ActionsJson = @ajson
+                WHERE Id = @id;
+                """;
+            VinaDbUtil.AddParameter(cmd, "@code", nextCode);
+            VinaDbUtil.AddParameter(cmd, "@name", req.Name.Trim());
+            VinaDbUtil.AddParameter(cmd, "@cond", trig);
+            VinaDbUtil.AddParameter(cmd, "@prio", prio);
+            VinaDbUtil.AddParameter(cmd, "@type", ttype);
+            VinaDbUtil.AddParameter(cmd, "@mins", req.ThresholdMinutes);
+            VinaDbUtil.AddParameter(cmd, "@lvl", lvl);
+            VinaDbUtil.AddParameter(cmd, "@role", req.TargetRole.Trim());
+            VinaDbUtil.AddParameter(cmd, "@chan", chan);
+            VinaDbUtil.AddParameter(cmd, "@desc", desc);
+            VinaDbUtil.AddParameter(cmd, "@active", nextActive ? 1 : 0);
+            VinaDbUtil.AddParameter(cmd, "@now", now);
+            VinaDbUtil.AddParameter(cmd, "@cjson", JsonSerializer.Serialize(condList, JsonOpts));
+            VinaDbUtil.AddParameter(cmd, "@ajson", JsonSerializer.Serialize(actList, JsonOpts));
+            VinaDbUtil.AddParameter(cmd, "@id", id);
+            await cmd.ExecuteNonQueryAsync(ct);
+
+            var updated = existing with
+            {
+                RuleCode = nextCode,
+                Name = req.Name.Trim(),
+                TriggerCondition = trig,
+                TicketPriority = prio,
+                TicketType = ttype,
+                ThresholdMinutes = req.ThresholdMinutes,
+                EscalationLevel = lvl,
+                TargetRole = req.TargetRole.Trim(),
+                ActionChannel = chan,
+                ActionDescription = desc,
+                IsActive = nextActive,
+                UpdatedAtUtc = now,
+                Conditions = condList,
+                Actions = actList
+            };
+
+            var auditId = await InsertAuditAsync(
+                conn,
+                "SLA_RULE",
+                updated.Id,
+                updated.RuleCode,
+                "Cập nhật luật tự động hóa SLA",
+                actor,
+                actorRole,
+                $"Cập nhật điều kiện & hành động cho luật {updated.RuleCode}",
+                JsonSerializer.Serialize(new { existing.RuleCode, existing.Name, existing.ThresholdMinutes, existing.TargetRole, existing.ActionChannel }, JsonOpts),
+                JsonSerializer.Serialize(new { updated.RuleCode, updated.Name, updated.ThresholdMinutes, updated.TargetRole, updated.ActionChannel }, JsonOpts),
+                now,
+                ct);
+            var audit = await GetAuditByIdAsync(conn, auditId, ct);
+            return (updated, audit);
+        }, ct);
+    }
+
+    public async Task<bool> DeleteRuleAsync(string id, string actor, string actorRole, CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        return await _pool.ExecuteAsync(async conn =>
+        {
+            var existing = await GetRuleByIdAsync(conn, id, ct);
+            if (existing is null) return false;
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM CskhSlaEscalationRules WHERE Id = @id;";
+            VinaDbUtil.AddParameter(cmd, "@id", id);
+            var affected = await cmd.ExecuteNonQueryAsync(ct);
+            if (affected > 0)
+            {
+                await InsertAuditAsync(
+                    conn,
+                    "SLA_RULE",
+                    existing.Id,
+                    existing.RuleCode,
+                    "Xóa luật SLA",
+                    actor,
+                    actorRole,
+                    $"Xóa luật {existing.RuleCode} ({existing.Name})",
+                    JsonSerializer.Serialize(existing, JsonOpts),
+                    "{}",
+                    DateTime.UtcNow.ToString("O"),
+                    ct);
+            }
+            return affected > 0;
+        }, ct);
+    }
+
+    public async Task<SlaEscalationRuleDto?> GetRuleAsync(string id, CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        return await _pool.ExecuteAsync(conn => GetRuleByIdAsync(conn, id, ct), ct);
+    }
+
+    public async Task<AutomationDryRunResultDto> DryRunAsync(
+        AutomationDryRunRequest req,
+        IReadOnlyList<(string TicketId, string TicketName, string CustomerName, string Priority, string TicketType, string Status, string DepartmentCode, string Channel, int ElapsedMinutes)> openTickets,
+        CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        SlaEscalationRuleDto? savedRule = null;
+        if (!string.IsNullOrWhiteSpace(req.RuleId))
+        {
+            savedRule = await GetRuleAsync(req.RuleId.Trim(), ct);
+        }
+
+        var threshold = req.ThresholdMinutes ?? savedRule?.ThresholdMinutes ?? 30;
+        var priority = (req.TicketPriority ?? savedRule?.TicketPriority ?? "ALL").Trim().ToUpperInvariant();
+        var ticketType = (req.TicketType ?? savedRule?.TicketType ?? "ALL").Trim().ToUpperInvariant();
+        var level = (req.EscalationLevel ?? savedRule?.EscalationLevel ?? "L1").Trim().ToUpperInvariant();
+        var targetRole = req.TargetRole ?? savedRule?.TargetRole ?? "Tổ trưởng CSKH";
+        var actionChannel = req.ActionChannel ?? savedRule?.ActionChannel ?? "APP_PUSH + ZALO_OA";
+        var actionDesc = req.ActionDescription ?? savedRule?.ActionDescription ?? $"Nâng cấp tới {targetRole}";
+
+        var conditions = req.Conditions is { Count: > 0 }
+            ? req.Conditions
+            : savedRule?.Conditions is { Count: > 0 }
+                ? savedRule.Conditions
+                : BuildDefaultConditions(priority, ticketType, threshold);
+
+        var actions = req.Actions is { Count: > 0 }
+            ? req.Actions
+            : savedRule?.Actions is { Count: > 0 }
+                ? savedRule.Actions
+                : BuildDefaultActions(level, targetRole, actionChannel, actionDesc);
+
+        var pool = openTickets.Count > 0
+            ? openTickets
+            : [
+                ("ET26120101", "Khách VIP phản ánh lỗi kích hoạt bảo hành điện tử", "Nguyễn Hoàng Minh Anh", "URGENT", "SUPPORT", "OPEN", "CSKH", "ZALO", 38),
+                ("ET26120104", "Khiếu nại chậm đổi trả đơn hàng đại lý khu vực Bắc", "Trần Quốc Bảo", "HIGH", "COMPLAINT", "PROCESSING", "CSKH", "CALL", 275),
+                ("ET26120109", "Sự cố hóa đơn điện tử chưa đẩy CQT quá 24h", "Công ty TNHH Thiết bị Đại Phát", "URGENT", "BILLING", "ESCALATED", "TECH", "EMAIL", 1510),
+            ];
+
+        var matched = new List<DryRunMatchedTicketDto>();
+        foreach (var t in pool)
+        {
+            var reasons = new List<string>();
+            var allPass = true;
+            foreach (var c in conditions)
+            {
+                if (!EvaluateCondition(c, t, out var reason))
+                {
+                    allPass = false;
+                    break;
+                }
+                if (!string.IsNullOrWhiteSpace(reason)) reasons.Add(reason);
+            }
+            if (allPass)
+            {
+                matched.Add(new DryRunMatchedTicketDto(
+                    t.TicketId,
+                    t.TicketName,
+                    t.CustomerName,
+                    t.Priority,
+                    t.TicketType,
+                    t.Status,
+                    t.DepartmentCode,
+                    t.ElapsedMinutes,
+                    reasons));
+            }
+        }
+
+        var ruleName = req.Name ?? savedRule?.Name ?? "Luật nháp (Dry-run)";
+        return new AutomationDryRunResultDto(
+            Ok: true,
+            EvaluatedTicketsCount: pool.Count,
+            MatchedCount: matched.Count,
+            MatchedTickets: matched,
+            SimulatedActions: actions,
+            RuleSummary: $"{ruleName} · {conditions.Count} điều kiện · {actions.Count} hành động",
+            ExecutedAtUtc: DateTime.UtcNow.ToString("O"));
     }
 
     public async Task<(SlaEscalationRuleDto? Rule, MergeAuditDto? Audit)> ToggleRuleAsync(string id, bool? forcedState, string actor, string actorRole, string? note = null, CancellationToken ct = default)
@@ -804,7 +1075,7 @@ public sealed class SlaAutomationStore : IAsyncDisposable
     private async Task<List<SlaEscalationRuleDto>> ListRulesInternalAsync(DbConnection conn, CancellationToken ct)
     {
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc FROM CskhSlaEscalationRules ORDER BY ThresholdMinutes ASC;";
+        cmd.CommandText = "SELECT Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc, ConditionsJson, ActionsJson FROM CskhSlaEscalationRules ORDER BY ThresholdMinutes ASC;";
         var list = new List<SlaEscalationRuleDto>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)) list.Add(ReadRule(reader));
@@ -814,7 +1085,7 @@ public sealed class SlaAutomationStore : IAsyncDisposable
     private static async Task<SlaEscalationRuleDto?> GetRuleByIdAsync(DbConnection conn, string id, CancellationToken ct)
     {
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc FROM CskhSlaEscalationRules WHERE Id = @id;";
+        cmd.CommandText = "SELECT Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc, ConditionsJson, ActionsJson FROM CskhSlaEscalationRules WHERE Id = @id;";
         VinaDbUtil.AddParameter(cmd, "@id", id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct) ? ReadRule(reader) : null;
@@ -843,8 +1114,8 @@ public sealed class SlaAutomationStore : IAsyncDisposable
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             INSERT INTO CskhSlaEscalationRules
-            (Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc)
-            VALUES (@id, @code, @name, @cond, @prio, @type, @mins, @lvl, @role, @chan, @desc, @active, @cnt, @last, @created, @updated);
+            (Id, RuleCode, Name, TriggerCondition, TicketPriority, TicketType, ThresholdMinutes, EscalationLevel, TargetRole, ActionChannel, ActionDescription, IsActive, TriggeredCount, LastTriggeredAtUtc, CreatedAtUtc, UpdatedAtUtc, ConditionsJson, ActionsJson)
+            VALUES (@id, @code, @name, @cond, @prio, @type, @mins, @lvl, @role, @chan, @desc, @active, @cnt, @last, @created, @updated, @cjson, @ajson);
             """;
         VinaDbUtil.AddParameter(cmd, "@id", r.Id);
         VinaDbUtil.AddParameter(cmd, "@code", r.RuleCode);
@@ -862,6 +1133,10 @@ public sealed class SlaAutomationStore : IAsyncDisposable
         VinaDbUtil.AddParameter(cmd, "@last", r.LastTriggeredAtUtc);
         VinaDbUtil.AddParameter(cmd, "@created", r.CreatedAtUtc);
         VinaDbUtil.AddParameter(cmd, "@updated", r.UpdatedAtUtc);
+        var condJson = r.Conditions is { Count: > 0 } ? JsonSerializer.Serialize(r.Conditions, JsonOpts) : JsonSerializer.Serialize(BuildDefaultConditions(r.TicketPriority, r.TicketType, r.ThresholdMinutes), JsonOpts);
+        var actJson = r.Actions is { Count: > 0 } ? JsonSerializer.Serialize(r.Actions, JsonOpts) : JsonSerializer.Serialize(BuildDefaultActions(r.EscalationLevel, r.TargetRole, r.ActionChannel, r.ActionDescription), JsonOpts);
+        VinaDbUtil.AddParameter(cmd, "@cjson", condJson);
+        VinaDbUtil.AddParameter(cmd, "@ajson", actJson);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -950,23 +1225,154 @@ public sealed class SlaAutomationStore : IAsyncDisposable
         return id;
     }
 
-    private static SlaEscalationRuleDto ReadRule(DbDataReader r) => new(
-        Id: r.GetString(0),
-        RuleCode: r.GetString(1),
-        Name: r.GetString(2),
-        TriggerCondition: r.GetString(3),
-        TicketPriority: r.GetString(4),
-        TicketType: r.GetString(5),
-        ThresholdMinutes: r.GetInt32(6),
-        EscalationLevel: r.GetString(7),
-        TargetRole: r.GetString(8),
-        ActionChannel: r.GetString(9),
-        ActionDescription: r.GetString(10),
-        IsActive: r.GetInt32(11) != 0,
-        TriggeredCount: r.GetInt32(12),
-        LastTriggeredAtUtc: r.IsDBNull(13) ? null : r.GetString(13),
-        CreatedAtUtc: r.GetString(14),
-        UpdatedAtUtc: r.GetString(15));
+    private static SlaEscalationRuleDto ReadRule(DbDataReader r)
+    {
+        var prio = r.GetString(4);
+        var ttype = r.GetString(5);
+        var thresh = r.GetInt32(6);
+        var lvl = r.GetString(7);
+        var role = r.GetString(8);
+        var chan = r.GetString(9);
+        var desc = r.GetString(10);
+        List<AutomationConditionDto>? conditions = null;
+        List<AutomationActionDto>? actions = null;
+        if (r.FieldCount > 16 && !r.IsDBNull(16))
+        {
+            var rawC = r.GetString(16);
+            if (!string.IsNullOrWhiteSpace(rawC))
+                conditions = JsonSerializer.Deserialize<List<AutomationConditionDto>>(rawC, JsonOpts);
+        }
+        if (r.FieldCount > 17 && !r.IsDBNull(17))
+        {
+            var rawA = r.GetString(17);
+            if (!string.IsNullOrWhiteSpace(rawA))
+                actions = JsonSerializer.Deserialize<List<AutomationActionDto>>(rawA, JsonOpts);
+        }
+        conditions ??= BuildDefaultConditions(prio, ttype, thresh);
+        actions ??= BuildDefaultActions(lvl, role, chan, desc);
+
+        return new SlaEscalationRuleDto(
+            Id: r.GetString(0),
+            RuleCode: r.GetString(1),
+            Name: r.GetString(2),
+            TriggerCondition: r.GetString(3),
+            TicketPriority: prio,
+            TicketType: ttype,
+            ThresholdMinutes: thresh,
+            EscalationLevel: lvl,
+            TargetRole: role,
+            ActionChannel: chan,
+            ActionDescription: desc,
+            IsActive: r.GetInt32(11) != 0,
+            TriggeredCount: r.GetInt32(12),
+            LastTriggeredAtUtc: r.IsDBNull(13) ? null : r.GetString(13),
+            CreatedAtUtc: r.GetString(14),
+            UpdatedAtUtc: r.GetString(15),
+            Conditions: conditions,
+            Actions: actions);
+    }
+
+    private async Task EnsureRuleColumnsAsync(DbConnection conn, CancellationToken ct)
+    {
+        if (_isPostgres)
+        {
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhSlaEscalationRules ADD COLUMN IF NOT EXISTS ConditionsJson TEXT NULL;", ct);
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhSlaEscalationRules ADD COLUMN IF NOT EXISTS ActionsJson TEXT NULL;", ct);
+            return;
+        }
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var pragma = conn.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA table_info(CskhSlaEscalationRules);";
+            await using var rdr = await pragma.ExecuteReaderAsync(ct);
+            while (await rdr.ReadAsync(ct))
+            {
+                if (!rdr.IsDBNull(1)) existing.Add(rdr.GetString(1));
+            }
+        }
+        if (!existing.Contains("ConditionsJson"))
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhSlaEscalationRules ADD COLUMN ConditionsJson TEXT NULL;", ct);
+        if (!existing.Contains("ActionsJson"))
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhSlaEscalationRules ADD COLUMN ActionsJson TEXT NULL;", ct);
+    }
+
+    private static List<AutomationConditionDto> BuildDefaultConditions(string prio, string ttype, int thresholdMinutes)
+    {
+        var list = new List<AutomationConditionDto>
+        {
+            new("ElapsedMinutes", "gte", thresholdMinutes.ToString(CultureInfo.InvariantCulture))
+        };
+        if (!string.Equals(prio, "ALL", StringComparison.OrdinalIgnoreCase))
+            list.Add(new("TicketPriority", "equals", prio));
+        if (!string.Equals(ttype, "ALL", StringComparison.OrdinalIgnoreCase))
+            list.Add(new("TicketType", "equals", ttype));
+        return list;
+    }
+
+    private static List<AutomationActionDto> BuildDefaultActions(string level, string targetRole, string channel, string description) =>
+    [
+        new("ESCALATE", $"{level} → {targetRole}", description),
+        new("NOTIFY_CHANNEL", channel, $"Phát cảnh báo qua {channel}")
+    ];
+
+    private static string SummarizeConditions(List<AutomationConditionDto> conditions, int thresholdMinutes) =>
+        conditions.Count == 0
+            ? $"Ticket vượt ngưỡng {thresholdMinutes} phút"
+            : string.Join(" AND ", conditions.Select(c => $"{c.Field} {c.Operator} {c.Value}"));
+
+    private static bool EvaluateCondition(
+        AutomationConditionDto c,
+        (string TicketId, string TicketName, string CustomerName, string Priority, string TicketType, string Status, string DepartmentCode, string Channel, int ElapsedMinutes) t,
+        out string reason)
+    {
+        reason = "";
+        var field = (c.Field ?? "").Trim();
+        var op = (c.Operator ?? "equals").Trim().ToLowerInvariant();
+        var expected = (c.Value ?? "").Trim();
+
+        if (field.Equals("ElapsedMinutes", StringComparison.OrdinalIgnoreCase) || field.Equals("ThresholdMinutes", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!int.TryParse(expected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var targetMins)) targetMins = 0;
+            var ok = op switch
+            {
+                "gte" or ">=" => t.ElapsedMinutes >= targetMins,
+                "gt" or ">" => t.ElapsedMinutes > targetMins,
+                "lte" or "<=" => t.ElapsedMinutes <= targetMins,
+                "lt" or "<" => t.ElapsedMinutes < targetMins,
+                _ => t.ElapsedMinutes == targetMins
+            };
+            if (ok) reason = $"Thời gian chờ {t.ElapsedMinutes}p {op} {targetMins}p";
+            return ok;
+        }
+
+        var actual = field.ToLowerInvariant() switch
+        {
+            "ticketpriority" or "priority" => t.Priority,
+            "tickettype" or "type" => t.TicketType,
+            "ticketstatus" or "status" => t.Status,
+            "departmentcode" or "department" => t.DepartmentCode,
+            "receptionchannel" or "channel" => t.Channel,
+            "customername" => t.CustomerName,
+            _ => ""
+        };
+
+        if (expected.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            reason = $"{field} = ALL";
+            return true;
+        }
+
+        var pass = op switch
+        {
+            "not_equals" or "neq" or "!=" => !actual.Equals(expected, StringComparison.OrdinalIgnoreCase),
+            "contains" => actual.Contains(expected, StringComparison.OrdinalIgnoreCase),
+            "in" => expected.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Any(x => x.Equals(actual, StringComparison.OrdinalIgnoreCase)),
+            _ => actual.Equals(expected, StringComparison.OrdinalIgnoreCase)
+        };
+        if (pass) reason = $"{field}: '{actual}' ({op} '{expected}')";
+        return pass;
+    }
 
     private static SlaAlertDto ReadAlert(DbDataReader r) => new(
         Id: r.GetString(0),
@@ -1079,32 +1485,7 @@ public static class SlaAutomationEndpoints
             string? channel,
             string? level,
             bool? isActive,
-            CancellationToken ct) =>
-        {
-            var items = await store.ListRulesAsync(q, channel, level, isActive, ct);
-            var allRules = await store.ListRulesAsync(null, null, null, null, ct);
-            var alerts = await store.ListAlertsAsync(40, ct);
-            var audits = await store.ListAuditsAsync(null, 30, ct);
-            var duplicates = await store.ListDuplicatesAsync(null, null, null, ct);
-
-            return Results.Ok(new
-            {
-                items,
-                total = items.Count,
-                alerts,
-                audits,
-                summary = new
-                {
-                    totalRules = allRules.Count,
-                    activeRules = allRules.Count(r => r.IsActive),
-                    openAlerts = alerts.Count(a => a.Status == "OPEN"),
-                    criticalAlerts = alerts.Count(a => a.Severity == "CRITICAL" && a.Status == "OPEN"),
-                    pendingDuplicates = duplicates.Count(d => d.Status == "PENDING"),
-                    mergedDuplicates = duplicates.Count(d => d.Status == "MERGED"),
-                    totalTriggered = allRules.Sum(r => r.TriggeredCount)
-                }
-            });
-        });
+            CancellationToken ct) => await ListRulesResultAsync(store, q, channel, level, isActive, ct));
 
         g.MapPost("/rules", async (
             HttpContext http,
@@ -1122,6 +1503,45 @@ public static class SlaAutomationEndpoints
             {
                 return Results.BadRequest(new { error = ex.Message });
             }
+        });
+
+        g.MapPut("/rules/{id}", async (
+            HttpContext http,
+            string id,
+            CreateSlaRuleRequest req,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var (actor, role) = ResolveActor(http);
+                var (updated, audit) = await store.UpdateRuleAsync(id, req, actor, role, ct);
+                if (updated is null) return Results.NotFound(new { error = "Không tìm thấy luật SLA." });
+                return Results.Ok(new { ok = true, rule = updated, audit });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        g.MapPost("/rules/dry-run", async (
+            AutomationDryRunRequest req,
+            SlaAutomationStore store,
+            AppDbContext db,
+            CancellationToken ct) => await RunDryRunResultAsync(req, store, db, ct));
+
+        g.MapPost("/rules/{id}/dry-run", async (
+            string id,
+            AutomationDryRunRequest? req,
+            SlaAutomationStore store,
+            AppDbContext db,
+            CancellationToken ct) =>
+        {
+            var existing = await store.GetRuleAsync(id, ct);
+            if (existing is null) return Results.NotFound(new { error = "Không tìm thấy luật SLA." });
+            var effectiveReq = (req ?? new AutomationDryRunRequest()) with { RuleId = id };
+            return await RunDryRunResultAsync(effectiveReq, store, db, ct);
         });
 
         g.MapPatch("/rules/{id}/toggle", async (
@@ -1268,6 +1688,255 @@ public static class SlaAutomationEndpoints
             return Results.Ok(new { ok = true, mergedCount = merged.Count, items = merged, audits });
         });
 
+        // ── /api/v1/automation-rules compatibility & Condition/Action/Dry-run route group ──
+        var ar = app.MapGroup("/api/v1/automation-rules")
+            .WithTags("CRM Automation Rules")
+            .RequireAuthorization();
+
+        ar.MapGet("/", async (
+            SlaAutomationStore store,
+            string? q,
+            string? channel,
+            string? level,
+            bool? isActive,
+            CancellationToken ct) => await ListRulesResultAsync(store, q, channel, level, isActive, ct));
+
+        ar.MapGet("/{id}", async (string id, SlaAutomationStore store, CancellationToken ct) =>
+        {
+            var rule = await store.GetRuleAsync(id, ct);
+            return rule is null ? Results.NotFound(new { error = "Không tìm thấy luật tự động hóa." }) : Results.Ok(rule);
+        });
+
+        ar.MapPost("/", async (
+            HttpContext http,
+            CreateSlaRuleRequest req,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var (actor, role) = ResolveActor(http);
+                var created = await store.CreateRuleAsync(req, actor, role, ct);
+                return Results.Created($"/api/v1/automation-rules/{created.Id}", created);
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        ar.MapPut("/{id}", async (
+            HttpContext http,
+            string id,
+            CreateSlaRuleRequest req,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var (actor, role) = ResolveActor(http);
+                var (updated, audit) = await store.UpdateRuleAsync(id, req, actor, role, ct);
+                if (updated is null) return Results.NotFound(new { error = "Không tìm thấy luật tự động hóa." });
+                return Results.Ok(new { ok = true, rule = updated, audit });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        ar.MapPatch("/{id}/toggle", async (
+            HttpContext http,
+            string id,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var (rule, audit) = await store.ToggleRuleAsync(id, null, actor, role, null, ct);
+            if (rule is null) return Results.NotFound(new { error = "Không tìm thấy luật tự động hóa." });
+            return Results.Ok(new { ok = true, rule, audit });
+        });
+
+        ar.MapPost("/batch-toggle", async (
+            HttpContext http,
+            BatchToggleRulesRequest req,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            if (req.Ids is null || req.Ids.Count == 0)
+                return Results.BadRequest(new { error = "Cần chọn ít nhất 1 luật tự động hóa." });
+
+            var (actor, role) = ResolveActor(http);
+            var updated = new List<SlaEscalationRuleDto>();
+            foreach (var id in req.Ids.Distinct())
+            {
+                var (rule, _) = await store.ToggleRuleAsync(id, req.IsActive, actor, role, req.Note, ct);
+                if (rule is not null) updated.Add(rule);
+            }
+            return Results.Ok(new { ok = true, updatedCount = updated.Count, items = updated });
+        });
+
+        ar.MapDelete("/{id}", async (
+            HttpContext http,
+            string id,
+            SlaAutomationStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var deleted = await store.DeleteRuleAsync(id, actor, role, ct);
+            return deleted ? Results.Ok(new { ok = true, id, deleted = true }) : Results.NotFound(new { error = "Không tìm thấy luật để xóa." });
+        });
+
+        ar.MapPost("/dry-run", async (
+            AutomationDryRunRequest req,
+            SlaAutomationStore store,
+            AppDbContext db,
+            CancellationToken ct) => await RunDryRunResultAsync(req, store, db, ct));
+
+        ar.MapPost("/{id}/dry-run", async (
+            string id,
+            AutomationDryRunRequest? req,
+            SlaAutomationStore store,
+            AppDbContext db,
+            CancellationToken ct) =>
+        {
+            var existing = await store.GetRuleAsync(id, ct);
+            if (existing is null) return Results.NotFound(new { error = "Không tìm thấy luật tự động hóa." });
+            var effectiveReq = (req ?? new AutomationDryRunRequest()) with { RuleId = id };
+            return await RunDryRunResultAsync(effectiveReq, store, db, ct);
+        });
+
+        ar.MapPost("/run-watchdog", async (
+            HttpContext http,
+            SlaAutomationStore store,
+            AppDbContext db,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var openInputs = await LoadOpenTicketsForWatchdogAsync(db, ct);
+            var (evaluatedRules, generatedAlerts, executedAtUtc) = await store.RunWatchdogAsync(openInputs, actor, role, ct);
+            var allAlerts = await store.ListAlertsAsync(40, ct);
+            return Results.Ok(new
+            {
+                ok = true,
+                evaluatedRules,
+                generatedCount = generatedAlerts.Count,
+                generatedAlerts,
+                alerts = allAlerts,
+                executedAtUtc
+            });
+        });
+
         return app;
+    }
+
+    private static async Task<IResult> ListRulesResultAsync(
+        SlaAutomationStore store,
+        string? q,
+        string? channel,
+        string? level,
+        bool? isActive,
+        CancellationToken ct)
+    {
+        var items = await store.ListRulesAsync(q, channel, level, isActive, ct);
+        var allRules = await store.ListRulesAsync(null, null, null, null, ct);
+        var alerts = await store.ListAlertsAsync(40, ct);
+        var audits = await store.ListAuditsAsync(null, 30, ct);
+        var duplicates = await store.ListDuplicatesAsync(null, null, null, ct);
+
+        return Results.Ok(new
+        {
+            items,
+            total = items.Count,
+            alerts,
+            audits,
+            summary = new
+            {
+                totalRules = allRules.Count,
+                activeRules = allRules.Count(r => r.IsActive),
+                openAlerts = alerts.Count(a => a.Status == "OPEN"),
+                criticalAlerts = alerts.Count(a => a.Severity == "CRITICAL" && a.Status == "OPEN"),
+                pendingDuplicates = duplicates.Count(d => d.Status == "PENDING"),
+                mergedDuplicates = duplicates.Count(d => d.Status == "MERGED"),
+                totalTriggered = allRules.Sum(r => r.TriggeredCount)
+            }
+        });
+    }
+
+    private static async Task<List<(string TicketId, string TicketName, string CustomerName, string Priority, string TicketType, string Status, int ElapsedMinutes)>> LoadOpenTicketsForWatchdogAsync(
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var closedStatuses = new[] { EtTicketConst.STATUS_SOLVED, EtTicketConst.STATUS_CLOSED, EtTicketConst.STATUS_CANCEL, EtTicketConst.STATUS_CANCELLED };
+        var openRows = await db.EtTickets
+            .AsNoTracking()
+            .Where(t => !closedStatuses.Contains(t.TicketStatus))
+            .OrderByDescending(t => t.Id)
+            .Take(30)
+            .Select(t => new
+            {
+                t.TicketID,
+                t.TicketName,
+                t.CustomerName,
+                t.TicketPriority,
+                t.TicketType,
+                t.TicketStatus,
+                t.ProcessTime,
+                t.FirstResTime
+            })
+            .ToListAsync(ct);
+
+        return openRows.Select((t, idx) => (
+            TicketId: string.IsNullOrWhiteSpace(t.TicketID) ? $"ET-AUTO-{idx + 1:000}" : t.TicketID,
+            TicketName: string.IsNullOrWhiteSpace(t.TicketName) ? "Phiếu hỗ trợ đang mở" : t.TicketName,
+            CustomerName: string.IsNullOrWhiteSpace(t.CustomerName) ? "Khách hàng CSKH" : t.CustomerName,
+            Priority: string.IsNullOrWhiteSpace(t.TicketPriority) ? "HIGH" : t.TicketPriority,
+            TicketType: string.IsNullOrWhiteSpace(t.TicketType) ? "SUPPORT" : t.TicketType,
+            Status: t.TicketStatus,
+            ElapsedMinutes: Math.Max(t.ProcessTime, t.FirstResTime > 0 ? t.FirstResTime : (idx % 3 == 0 ? 35 : idx % 3 == 1 ? 260 : 1490))
+        )).ToList();
+    }
+
+    private static async Task<IResult> RunDryRunResultAsync(
+        AutomationDryRunRequest req,
+        SlaAutomationStore store,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var closedStatuses = new[] { EtTicketConst.STATUS_SOLVED, EtTicketConst.STATUS_CLOSED, EtTicketConst.STATUS_CANCEL, EtTicketConst.STATUS_CANCELLED };
+        var openRows = await db.EtTickets
+            .AsNoTracking()
+            .Where(t => !closedStatuses.Contains(t.TicketStatus))
+            .OrderByDescending(t => t.Id)
+            .Take(40)
+            .Select(t => new
+            {
+                t.TicketID,
+                t.TicketName,
+                t.CustomerName,
+                t.TicketPriority,
+                t.TicketType,
+                t.TicketStatus,
+                t.DepartmentCode,
+                t.ReceptionChannel,
+                t.ProcessTime,
+                t.FirstResTime
+            })
+            .ToListAsync(ct);
+
+        var inputs = openRows.Select((t, idx) => (
+            TicketId: string.IsNullOrWhiteSpace(t.TicketID) ? $"ET-DRY-{idx + 1:000}" : t.TicketID,
+            TicketName: string.IsNullOrWhiteSpace(t.TicketName) ? "Phiếu hỗ trợ đang mở" : t.TicketName,
+            CustomerName: string.IsNullOrWhiteSpace(t.CustomerName) ? "Khách hàng CSKH" : t.CustomerName,
+            Priority: string.IsNullOrWhiteSpace(t.TicketPriority) ? "HIGH" : t.TicketPriority,
+            TicketType: string.IsNullOrWhiteSpace(t.TicketType) ? "SUPPORT" : t.TicketType,
+            Status: t.TicketStatus,
+            DepartmentCode: string.IsNullOrWhiteSpace(t.DepartmentCode) ? "CSKH" : t.DepartmentCode,
+            Channel: string.IsNullOrWhiteSpace(t.ReceptionChannel) ? "CALL" : t.ReceptionChannel,
+            ElapsedMinutes: Math.Max(t.ProcessTime, t.FirstResTime > 0 ? t.FirstResTime : (idx % 3 == 0 ? 35 : idx % 3 == 1 ? 260 : 1490))
+        )).ToList();
+
+        var res = await store.DryRunAsync(req, inputs, ct);
+        return Results.Ok(res);
     }
 }

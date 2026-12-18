@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   BellRing,
   CheckCircle2,
+  FlaskConical,
   GitMerge,
   History,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -13,7 +15,8 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { apiFetch, fmtDateTime, fmtNum, qs } from '../api'
+import { api, apiFetch, fmtDateTime, fmtNum, qs } from '../api'
+import { ConditionActionBuilderDrawer } from '../components/ConditionActionBuilderDrawer'
 import {
   VinaAuditDiffDrawer,
   VinaEmptyState,
@@ -96,20 +99,10 @@ export default function SlaAutomationPage() {
   const [selectedRuleIds, setSelectedRuleIds] = useState([])
   const [selectedDupIds, setSelectedDupIds] = useState([])
 
-  // Modals & Audit Drawer
-  const [showCreateRule, setShowCreateRule] = useState(false)
-  const [newRule, setNewRule] = useState({
-    ruleCode: '',
-    name: '',
-    triggerCondition: '',
-    ticketPriority: 'HIGH',
-    ticketType: 'COMPLAINT',
-    thresholdMinutes: 60,
-    escalationLevel: 'L2',
-    targetRole: 'Trưởng phòng CSKH',
-    actionChannel: 'APP_PUSH + ZALO_OA',
-    actionDescription: '',
-  })
+  // Modals & Rule Builder Drawer & Audit Drawer
+  const [builderOpen, setBuilderOpen] = useState(false)
+  const [editingRule, setEditingRule] = useState(null)
+  const [builderDryRun, setBuilderDryRun] = useState(null)
 
   const [mergeTarget, setMergeTarget] = useState(null)
   const [mergeDraft, setMergeDraft] = useState({
@@ -150,7 +143,7 @@ export default function SlaAutomationPage() {
         minScore: minScore > 0 ? minScore : '',
       }
       const [rulesRes, dupsRes] = await Promise.all([
-        apiFetch(`/sla-automation/rules${qs(ruleParams)}`),
+        apiFetch(`/automation-rules${qs(ruleParams)}`),
         apiFetch(`/sla-automation/duplicates${qs(dupParams)}`),
       ])
       setRules(rulesRes?.items || [])
@@ -188,9 +181,7 @@ export default function SlaAutomationPage() {
   const handleToggleRule = async (rule) => {
     setBusy(true)
     try {
-      const res = await apiFetch(`/sla-automation/rules/${encodeURIComponent(rule.id)}/toggle`, {
-        method: 'PATCH',
-      })
+      const res = await api.automationRuleToggle(rule.id)
       notify(true, `Đã ${res.rule.isActive ? 'bật' : 'tạm dừng'} luật ${res.rule.ruleCode}.`)
       await loadAll()
     } catch (e) {
@@ -200,39 +191,16 @@ export default function SlaAutomationPage() {
     }
   }
 
-  const handleCreateRule = async (e) => {
-    e.preventDefault()
-    if (!newRule.name.trim()) {
-      notify(false, 'Vui lòng nhập tên luật nâng cấp SLA.')
-      return
-    }
+  const handleDryRunRule = async (rule) => {
     setBusy(true)
     try {
-      const created = await apiFetch('/sla-automation/rules', {
-        method: 'POST',
-        body: {
-          ...newRule,
-          thresholdMinutes: Number(newRule.thresholdMinutes) || 60,
-          isActive: true,
-        },
-      })
-      setShowCreateRule(false)
-      setNewRule({
-        ruleCode: '',
-        name: '',
-        triggerCondition: '',
-        ticketPriority: 'HIGH',
-        ticketType: 'COMPLAINT',
-        thresholdMinutes: 60,
-        escalationLevel: 'L2',
-        targetRole: 'Trưởng phòng CSKH',
-        actionChannel: 'APP_PUSH + ZALO_OA',
-        actionDescription: '',
-      })
-      notify(true, `Đã tạo luật SLA ${created.ruleCode} thành công.`)
-      await loadAll()
-    } catch (e2) {
-      notify(false, e2?.message || 'Không thể tạo luật SLA mới.')
+      const res = await api.automationRuleDryRunById(rule.id)
+      setEditingRule(rule)
+      setBuilderDryRun(res)
+      setBuilderOpen(true)
+      notify(true, `Dry-Run ${rule.ruleCode}: khớp ${res.matchedCount}/${res.evaluatedTicketsCount} phiếu đang mở (không ghi DB).`)
+    } catch (e) {
+      notify(false, e?.message || 'Chạy thử Dry-run thất bại.')
     } finally {
       setBusy(false)
     }
@@ -241,7 +209,7 @@ export default function SlaAutomationPage() {
   const handleRunWatchdog = async () => {
     setBusy(true)
     try {
-      const res = await apiFetch('/sla-automation/run-watchdog', { method: 'POST' })
+      const res = await apiFetch('/automation-rules/run-watchdog', { method: 'POST' })
       notify(
         true,
         `Watchdog đã quét ${res.evaluatedRules} luật đang bật và sinh mới ${res.generatedCount} cảnh báo nâng cấp SLA.`
@@ -258,7 +226,7 @@ export default function SlaAutomationPage() {
     if (selectedRuleIds.length === 0) return
     setBusy(true)
     try {
-      const res = await apiFetch('/sla-automation/rules/batch-toggle', {
+      const res = await apiFetch('/automation-rules/batch-toggle', {
         method: 'POST',
         body: {
           ids: selectedRuleIds,
@@ -585,7 +553,15 @@ export default function SlaAutomationPage() {
         }
         primaryAction={
           activeTab === 'rules'
-            ? { label: 'Thêm luật SLA', icon: <Plus size={14} />, onClick: () => setShowCreateRule(true) }
+            ? {
+                label: 'Thiết kế luật SLA',
+                icon: <Plus size={14} />,
+                onClick: () => {
+                  setEditingRule(null)
+                  setBuilderDryRun(null)
+                  setBuilderOpen(true)
+                },
+              }
             : null
         }
       />
@@ -607,7 +583,14 @@ export default function SlaAutomationPage() {
               <VinaEmptyState
                 title="Chưa có luật SLA khớp bộ lọc"
                 description="Thử xóa từ khóa hoặc thêm mới luật cảnh báo nâng cấp SLA đầu tiên."
-                action={{ label: 'Thêm luật SLA', onClick: () => setShowCreateRule(true) }}
+                action={{
+                  label: 'Thiết kế luật SLA',
+                  onClick: () => {
+                    setEditingRule(null)
+                    setBuilderDryRun(null)
+                    setBuilderOpen(true)
+                  },
+                }}
               />
             ) : (
               <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
@@ -686,19 +669,43 @@ export default function SlaAutomationPage() {
                             )}
                           </td>
                           <td>
-                            <button
-                              type="button"
-                              className={`btn xs ${r.isActive ? '' : 'ghost'}`}
-                              style={
-                                r.isActive
-                                  ? { background: '#059669', color: '#fff', borderColor: '#059669' }
-                                  : { color: '#64748b' }
-                              }
-                              disabled={busy}
-                              onClick={() => handleToggleRule(r)}
-                            >
-                              {r.isActive ? 'Đang bật' : 'Tạm dừng'}
-                            </button>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                className={`btn xs ${r.isActive ? '' : 'ghost'}`}
+                                style={
+                                  r.isActive
+                                    ? { background: '#059669', color: '#fff', borderColor: '#059669' }
+                                    : { color: '#64748b' }
+                                }
+                                disabled={busy}
+                                onClick={() => handleToggleRule(r)}
+                              >
+                                {r.isActive ? 'Đang bật' : 'Tạm dừng'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn xs ghost"
+                                disabled={busy}
+                                title="Chạy thử (Dry-run) không ghi DB"
+                                onClick={() => handleDryRunRule(r)}
+                              >
+                                <FlaskConical size={12} /> Dry-run
+                              </button>
+                              <button
+                                type="button"
+                                className="btn xs ghost"
+                                disabled={busy}
+                                title="Mở Condition-Action Builder"
+                                onClick={() => {
+                                  setEditingRule(r)
+                                  setBuilderDryRun(null)
+                                  setBuilderOpen(true)
+                                }}
+                              >
+                                <Pencil size={12} /> Sửa
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       )
@@ -954,118 +961,18 @@ export default function SlaAutomationPage() {
         }
       />
 
-      {/* Modal: Create SLA Rule */}
-      {showCreateRule && (
-        <div className="vc-modal-backdrop" role="dialog" aria-modal="true" aria-label="Thêm mới Luật Nâng cấp SLA" onClick={() => setShowCreateRule(false)}>
-          <div className="vc-modal" style={{ maxWidth: 560, width: 'calc(100vw - 24px)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>Thêm Luật Cảnh báo &amp; Nâng cấp SLA</h3>
-              <button type="button" className="btn xs ghost" onClick={() => setShowCreateRule(false)}>Đóng</button>
-            </div>
-            <form onSubmit={handleCreateRule} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Mã luật (tùy chọn)
-                  <input
-                    type="text"
-                    value={newRule.ruleCode}
-                    onChange={(e) => setNewRule((p) => ({ ...p, ruleCode: e.target.value }))}
-                    placeholder="VD: SLA-VIP-10M"
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  />
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Tên luật SLA *
-                  <input
-                    type="text"
-                    required
-                    value={newRule.name}
-                    onChange={(e) => setNewRule((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="VD: Ticket VIP quá 10 phút chưa phản hồi"
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  />
-                </label>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Ngưỡng (phút) *
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={newRule.thresholdMinutes}
-                    onChange={(e) => setNewRule((p) => ({ ...p, thresholdMinutes: e.target.value }))}
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  />
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Cấp leo thang
-                  <select
-                    value={newRule.escalationLevel}
-                    onChange={(e) => setNewRule((p) => ({ ...p, escalationLevel: e.target.value }))}
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  >
-                    <option value="L1">L1 · Tổ trưởng</option>
-                    <option value="L2">L2 · Trưởng phòng</option>
-                    <option value="L3">L3 · Giám đốc</option>
-                  </select>
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Mức ưu tiên
-                  <select
-                    value={newRule.ticketPriority}
-                    onChange={(e) => setNewRule((p) => ({ ...p, ticketPriority: e.target.value }))}
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  >
-                    <option value="URGENT">URGENT</option>
-                    <option value="HIGH">HIGH</option>
-                    <option value="NORMAL">NORMAL</option>
-                    <option value="ALL">ALL</option>
-                  </select>
-                </label>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Vai trò nhận cảnh báo *
-                  <input
-                    type="text"
-                    required
-                    value={newRule.targetRole}
-                    onChange={(e) => setNewRule((p) => ({ ...p, targetRole: e.target.value }))}
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  />
-                </label>
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  Kênh hành động
-                  <input
-                    type="text"
-                    value={newRule.actionChannel}
-                    onChange={(e) => setNewRule((p) => ({ ...p, actionChannel: e.target.value }))}
-                    placeholder="APP_PUSH + ZALO_OA"
-                    style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                  />
-                </label>
-              </div>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                Hành động tự động
-                <input
-                  type="text"
-                  value={newRule.actionDescription}
-                  onChange={(e) => setNewRule((p) => ({ ...p, actionDescription: e.target.value }))}
-                  placeholder="VD: Báo Tổ trưởng & gửi ZNS xin lỗi khách hàng"
-                  style={{ fontSize: 16, padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                />
-              </label>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-                <button type="button" className="btn ghost sm" onClick={() => setShowCreateRule(false)}>Hủy</button>
-                <button type="submit" className="btn sm" style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }} disabled={busy}>
-                  {busy ? 'Đang lưu...' : 'Lưu luật SLA'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Condition-Action Builder & Dry-Run Drawer */}
+      <ConditionActionBuilderDrawer
+        open={builderOpen}
+        rule={editingRule}
+        initialDryRun={builderDryRun}
+        onClose={() => setBuilderOpen(false)}
+        onSaved={async (saved, isUpdate) => {
+          const code = saved?.rule?.ruleCode || saved?.ruleCode || ''
+          notify(true, isUpdate ? `Đã cập nhật luật SLA ${code}.` : `Đã tạo luật SLA ${code} thành công.`)
+          await loadAll()
+        }}
+      />
 
       {/* Modal: Side-by-Side Customer 360 Merge */}
       {mergeTarget && (

@@ -6,11 +6,23 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Pencil, Trash2 } from 'lucide-react'
+import { GitMerge, Pencil, Trash2 } from 'lucide-react'
 import { api, exportRowsToCsv, fmtDate } from '../api'
 import { Flash, StatusBadge, clickableRowProps } from '../components/UiKit'
 import { SkyCsSplitWorkspace, SkyField } from '../components/SkyCsWorkspace'
+import {
+  DuplicateMergeModal,
+  DuplicateScannerBanner,
+  EnrichCompanyButton,
+} from '../components/DuplicateMergeModal'
+import { VinaSavedViewsBar } from '../vinacore-ui'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
+
+const CUSTOMER_DEFAULT_VIEWS = [
+  { id: 'cust_active', name: 'Đang hoạt động', filters: { status: '1' } },
+  { id: 'cust_inactive', name: 'Ngưng hoạt động', filters: { status: '0' } },
+  { id: 'cust_corp', name: 'Khách doanh nghiệp (.vn)', filters: { email: '.vn' } },
+]
 
 const CUST_COLUMNS = [
   { key: 'customerCode', label: 'Mã khách hàng' },
@@ -60,6 +72,11 @@ export default function CustomersPage() {
   const [selectedCodes, setSelectedCodes] = useState([])
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [duplicates, setDuplicates] = useState([])
+  const [dupLoading, setDupLoading] = useState(false)
+  const [mergeOpen, setMergeOpen] = useState(false)
+  const [activeDupPair, setActiveDupPair] = useState(null)
+  const [enrichedInfo, setEnrichedInfo] = useState(null)
 
   const flash = (ok, text) => {
     setMsg({ ok, text })
@@ -98,12 +115,31 @@ export default function CustomersPage() {
     }
   }
 
+  const loadDuplicates = async () => {
+    setDupLoading(true)
+    try {
+      const d = await api.customerDuplicates({ minScore: 75 })
+      setDuplicates(d?.items || [])
+    } catch {
+      setDuplicates([])
+    } finally {
+      setDupLoading(false)
+    }
+  }
+
   useEffect(() => {
     load(applied, page, pageSize)
   }, [applied, page, pageSize])
 
   useEffect(() => {
-    const onRefresh = () => load(applied, page, pageSize)
+    loadDuplicates()
+  }, [])
+
+  useEffect(() => {
+    const onRefresh = () => {
+      load(applied, page, pageSize)
+      loadDuplicates()
+    }
     window.addEventListener('vinacore:refresh', onRefresh)
     return () => window.removeEventListener('vinacore:refresh', onRefresh)
   }, [applied, page, pageSize])
@@ -172,6 +208,7 @@ export default function CustomersPage() {
   )
 
   return (
+    <>
     <SkyCsSplitWorkspace
       filterTitle="Tìm kiếm"
       searchBusy={loading}
@@ -198,13 +235,94 @@ export default function CustomersPage() {
       onToggleCol={(key) => setVisibleCols((prev) => ({ ...prev, [key]: prev[key] === false }))}
       onResetCols={() => setVisibleCols(DEFAULT_VISIBLE)}
       toolbarLeft={
-        selectedCodes.length > 0 ? (
-          <span className="muted">
-            Đã chọn <b>{selectedCodes.length}</b> khách hàng
-          </span>
-        ) : null
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {duplicates.length > 0 && (
+            <button
+              type="button"
+              className="btn xs ghost"
+              style={{ borderColor: '#fb923c', color: '#c2410c', background: '#fff7ed' }}
+              onClick={() => {
+                setActiveDupPair(duplicates[0])
+                setMergeOpen(true)
+              }}
+            >
+              <GitMerge size={13} /> Gộp trùng lặp ({duplicates.length})
+            </button>
+          )}
+          {selectedCodes.length > 0 && (
+            <span className="muted">
+              Đã chọn <b>{selectedCodes.length}</b> khách hàng
+            </span>
+          )}
+        </div>
       }
-      banner={msg ? <Flash msg={msg} onClose={() => setMsg(null)} /> : null}
+      savedViewsBar={
+        <VinaSavedViewsBar
+          appCode="minicskh"
+          screenKey="customers"
+          currentFilters={applied}
+          defaultViews={CUSTOMER_DEFAULT_VIEWS}
+          apiBaseUrl="/api/v1/saved-views"
+          onApplyView={(filters) => {
+            const next = {
+              name: filters?.name || '',
+              email: filters?.email || '',
+              phone: filters?.phone || '',
+              code: filters?.code || '',
+              status: filters?.status !== undefined ? String(filters.status) : '',
+              createdDate: filters?.createdDate || '',
+            }
+            setDraft(next)
+            setApplied(next)
+            setPage(1)
+          }}
+          onResetFilters={() => {
+            const empty = { name: '', email: '', phone: '', code: '', status: '', createdDate: '' }
+            setDraft(empty)
+            setApplied(empty)
+            setPage(1)
+          }}
+        />
+      }
+      banner={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <DuplicateScannerBanner
+            pairs={duplicates}
+            loading={dupLoading}
+            onRefresh={loadDuplicates}
+            onOpenMerge={(pair) => {
+              setActiveDupPair(pair)
+              setMergeOpen(true)
+            }}
+          />
+          {enrichedInfo && (
+            <div
+              style={{
+                padding: '8px 12px',
+                borderRadius: 8,
+                background: '#ecfdf5',
+                border: '1px solid #a7f3d0',
+                fontSize: 12.5,
+                color: '#065f46',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>
+                <strong>Làm giàu dữ liệu ({enrichedInfo.customer?.customerCode}):</strong>{' '}
+                {enrichedInfo.enrichment?.companyName} · MST {enrichedInfo.enrichment?.taxCode} ·{' '}
+                {enrichedInfo.enrichment?.industry} · Nhà mạng {enrichedInfo.enrichment?.carrier} ·{' '}
+                {enrichedInfo.enrichment?.region}
+              </span>
+              <button type="button" className="btn xs ghost" onClick={() => setEnrichedInfo(null)}>Đóng</button>
+            </div>
+          )}
+          {msg && <Flash msg={msg} onClose={() => setMsg(null)} />}
+        </div>
+      }
       filterFields={
         <>
           <SkyField label="Tên khách hàng">
@@ -321,6 +439,19 @@ export default function CustomersPage() {
                     >
                       <Pencil size={14} strokeWidth={1.9} />
                     </button>
+                    <EnrichCompanyButton
+                      customerIdOrCode={r.customerCode}
+                      customerName={r.customerName}
+                      size="xs"
+                      variant="ghost"
+                      label="Enrich"
+                      onEnriched={(res) => {
+                        setEnrichedInfo(res)
+                        flash(true, res?.message || `Đã làm giàu dữ liệu cho ${r.customerName}.`)
+                        load(applied, page, pageSize)
+                      }}
+                      onError={(errMsg) => flash(false, errMsg)}
+                    />
                     <button
                       type="button"
                       className="sky-row-ico danger"
@@ -386,5 +517,17 @@ export default function CustomersPage() {
         </tbody>
       </table>
     </SkyCsSplitWorkspace>
+    <DuplicateMergeModal
+      open={mergeOpen}
+      pairs={duplicates}
+      initialPair={activeDupPair}
+      onClose={() => setMergeOpen(false)}
+      onMerged={(res) => {
+        flash(true, res?.message || 'Đã gộp hồ sơ khách hàng trùng lặp 360°.')
+        load(applied, page, pageSize)
+        loadDuplicates()
+      }}
+    />
+    </>
   )
 }

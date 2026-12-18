@@ -58,3 +58,23 @@ public class MstCustomer : IOrgOwned
 
     public string StatusText => MstCustomerConst.StatusName(Status);
 }
+
+/// <summary>
+/// Nhật ký kiểm toán gộp hồ sơ Khách hàng 360° (lưu trạng thái trước/sau và thống kê relink FK).
+/// </summary>
+public class MergeAuditRecord : IOrgOwned
+{
+    public int Id { get; set; }
+    public Guid OrgId { get; set; }
+    public int WinnerId { get; set; }
+    public string WinnerCode { get; set; } = "";
+    public int LoserId { get; set; }
+    public string LoserCode { get; set; } = "";
+    public string MergedFieldsJson { get; set; } = "{}";
+    public string RelinkSummaryJson { get; set; } = "{}";
+    public string BeforeJson { get; set; } = "{}";
+    public string AfterJson { get; set; } = "{}";
+    public string? Note { get; set; }
+    public string MergedBy { get; set; } = "system";
+    public DateTime MergedAtUtc { get; set; } = DateTime.UtcNow;
+}

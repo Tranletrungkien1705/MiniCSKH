@@ -223,6 +223,27 @@ export const api = {
   customerCreate: (b) => apiFetch('/customers', { method: 'POST', body: b }),
   customerUpdate: (code, b) => apiFetch(`/customers/${encodeURIComponent(code)}`, { method: 'PUT', body: b }),
   customerDelete: (code) => apiFetch(`/customers/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  customerDuplicates: (f) => apiFetch('/customers/duplicates' + qs(f)),
+  customerMergeAudits: (limit = 30) => apiFetch('/customers/merge-audits' + qs({ limit })),
+  customerMerge: (b) => apiFetch('/customers/merge', { method: 'POST', body: b }),
+  customerEnrich: (idOrCode, b = {}) => apiFetch(`/customers/${encodeURIComponent(idOrCode)}/enrich`, { method: 'POST', body: b }),
+
+  // SLA Automation Rules & Dry-Run
+  automationRules: (f) => apiFetch('/automation-rules' + qs(f)),
+  automationRuleCreate: (b) => apiFetch('/automation-rules', { method: 'POST', body: b }),
+  automationRuleUpdate: (id, b) => apiFetch(`/automation-rules/${encodeURIComponent(id)}`, { method: 'PUT', body: b }),
+  automationRuleToggle: (id) => apiFetch(`/automation-rules/${encodeURIComponent(id)}/toggle`, { method: 'PATCH' }),
+  automationRuleDryRun: (b) => apiFetch('/automation-rules/dry-run', { method: 'POST', body: b }),
+  automationRuleDryRunById: (id, b = {}) => apiFetch(`/automation-rules/${encodeURIComponent(id)}/dry-run`, { method: 'POST', body: b }),
+
+  // Assignment Policies & Weighted Round-Robin + No-Show
+  assignmentPolicies: () => apiFetch('/assignment-policies'),
+  assignmentPolicySave: (id, b) =>
+    id
+      ? apiFetch(`/assignment-policies/${encodeURIComponent(id)}`, { method: 'PUT', body: b })
+      : apiFetch('/assignment-policies', { method: 'POST', body: b }),
+  assignmentPolicyToggle: (id) => apiFetch(`/assignment-policies/${encodeURIComponent(id)}/toggle`, { method: 'PATCH' }),
+  roundRobinNext: (b = {}) => apiFetch('/assignments/round-robin/next', { method: 'POST', body: b }),
   customerImportJson: (items) => apiFetch('/mst-customer-excel/import', { method: 'POST', body: { items } }),
   customerPhones: (f) => apiFetch('/mst-customer-phone' + qs(f)).then(extractList),
   customerPhoneAdd: (b) => apiFetch('/mst-customer-phone', { method: 'POST', body: b }),

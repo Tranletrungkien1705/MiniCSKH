@@ -37,6 +37,7 @@ export function SkyCsSplitWorkspace({
   visibleCols = null,
   onToggleCol = null,
   onResetCols = null,
+  savedViewsBar = null,
   banner = null,
   children,
 }) {
@@ -152,6 +153,12 @@ export function SkyCsSplitWorkspace({
                 </button>
               )
             })}
+          </div>
+        )}
+
+        {savedViewsBar && (
+          <div style={{ padding: '6px 12px 0', borderBottom: '1px solid #eef2f6', background: '#ffffff' }}>
+            {savedViewsBar}
           </div>
         )}
 

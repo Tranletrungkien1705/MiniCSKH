@@ -26,7 +26,20 @@ import {
   clickableRowProps,
 } from '../components/UiKit'
 import { SkyCsSplitWorkspace, SkyField } from '../components/SkyCsWorkspace'
+import { VinaSavedViewsBar } from '../vinacore-ui'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
+
+const ET_DEFAULT_SAVED_VIEWS = [
+  { id: 'et_urgent', name: 'Ưu tiên Khẩn cấp', filters: { TicketPriority: 'URGENT' } },
+  { id: 'et_overdue', name: 'Quá hạn SLA', filters: { statusTab: 'SLA' } },
+  { id: 'et_unprocessed', name: 'Chưa xử lý', filters: { statusTab: 'UNPROCESSED' } },
+  { id: 'et_cskh', name: 'Phòng CSKH', filters: { DepartmentCode: 'CSKH' } },
+]
+
+const LEGACY_DEFAULT_SAVED_VIEWS = [
+  { id: 'lg_new', name: 'Phiếu Mới', filters: { status: '0' } },
+  { id: 'lg_inprog', name: 'Đang xử lý', filters: { status: '1' } },
+]
 
 const ET_COLUMNS = [
   { key: 'ticketID', label: 'Mã eTicket' },
@@ -412,6 +425,44 @@ function EticketV20Panel({
           </button>
         </div>
       }
+      savedViewsBar={
+        <VinaSavedViewsBar
+          appCode="minicskh"
+          screenKey="etickets"
+          currentFilters={{ ...applied, statusTab }}
+          defaultViews={ET_DEFAULT_SAVED_VIEWS}
+          apiBaseUrl="/api/v1/saved-views"
+          onApplyView={(filters) => {
+            if (!filters || Object.keys(filters).length === 0) {
+              const empty = { DepartmentCode: '', TicketStatus: '', TicketName: '', TicketID: '', TicketPriority: '', AgentCode: '' }
+              setDraft(empty)
+              setApplied(empty)
+              setStatusTab('ALL')
+              setPage(1)
+              return
+            }
+            const next = {
+              DepartmentCode: filters.DepartmentCode || '',
+              TicketStatus: filters.TicketStatus || '',
+              TicketName: filters.TicketName || '',
+              TicketID: filters.TicketID || '',
+              TicketPriority: filters.TicketPriority || '',
+              AgentCode: filters.AgentCode || '',
+            }
+            setDraft(next)
+            setApplied(next)
+            setStatusTab(filters.statusTab || 'ALL')
+            setPage(1)
+          }}
+          onResetFilters={() => {
+            const empty = { DepartmentCode: '', TicketStatus: '', TicketName: '', TicketID: '', TicketPriority: '', AgentCode: '' }
+            setDraft(empty)
+            setApplied(empty)
+            setStatusTab('ALL')
+            setPage(1)
+          }}
+        />
+      }
       banner={msg ? <Flash msg={msg} onClose={() => setMsg(null)} /> : null}
       filterFields={
         <>
@@ -724,6 +775,27 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '', onSwitc
               Phiếu nhanh
             </button>
           </div>
+        }
+        savedViewsBar={
+          <VinaSavedViewsBar
+            appCode="minicskh"
+            screenKey="etickets_legacy"
+            currentFilters={applied}
+            defaultViews={LEGACY_DEFAULT_SAVED_VIEWS}
+            apiBaseUrl="/api/v1/saved-views"
+            onApplyView={(filters) => {
+              const next = { status: filters?.status ?? '', q: filters?.q ?? '' }
+              setDraft(next)
+              setApplied(next)
+              setPage(1)
+            }}
+            onResetFilters={() => {
+              const empty = { status: '', q: '' }
+              setDraft(empty)
+              setApplied(empty)
+              setPage(1)
+            }}
+          />
         }
         banner={msg ? <Flash msg={msg} onClose={() => setMsg(null)} /> : null}
         filterFields={

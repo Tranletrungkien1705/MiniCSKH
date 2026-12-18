@@ -137,6 +137,64 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
+    /// <summary>Quét cặp khách hàng trùng lặp theo SĐT chuẩn hóa, Email và tên không dấu.</summary>
+    [HttpGet("duplicates")]
+    public async Task<IActionResult> Duplicates([FromQuery] string? q, [FromQuery] int minScore = 70)
+    {
+        var res = await svc.DetectDuplicatesAsync(q, minScore);
+        return Ok(new
+        {
+            items = res.Items,
+            total = res.Total,
+            highConfidenceCount = res.HighConfidenceCount
+        });
+    }
+
+    /// <summary>Danh sách nhật ký gộp hồ sơ khách hàng 360°.</summary>
+    [HttpGet("merge-audits")]
+    public async Task<IActionResult> MergeAudits([FromQuery] int limit = 30)
+    {
+        var items = await svc.GetMergeAuditsAsync(limit);
+        return Ok(new { items, total = items.Count });
+    }
+
+    /// <summary>Gộp 2 hồ sơ khách hàng trùng lặp, chọn trường giữ lại và relink toàn bộ FK.</summary>
+    [HttpPost("merge")]
+    public async Task<IActionResult> Merge([FromBody] CustomerMergeRequest? req)
+    {
+        if (req == null)
+            return BadRequest(new { ok = false, errorCode = MstCustomerErr.InvalidInput, error = "Body JSON rỗng." });
+
+        var res = await svc.MergeCustomersAsync(req, CurrentUser());
+        return res.Ok
+            ? Ok(new
+            {
+                ok = true,
+                message = res.Message,
+                winner = res.Winner != null ? ToDto(res.Winner) : null,
+                loser = res.Loser != null ? ToDto(res.Loser) : null,
+                relinkSummary = res.RelinkSummary,
+                audit = res.Audit
+            })
+            : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+    }
+
+    /// <summary>Làm giàu thông tin doanh nghiệp/nhà mạng/địa bàn cho khách hàng theo Id hoặc CustomerCode.</summary>
+    [HttpPost("{id}/enrich")]
+    public async Task<IActionResult> Enrich(string id, [FromBody] EnrichCustomerRequest? req = null)
+    {
+        var res = await svc.EnrichCustomerAsync(id, req, CurrentUser());
+        return res.Ok
+            ? Ok(new
+            {
+                ok = true,
+                message = res.Message,
+                customer = res.Customer != null ? ToDto(res.Customer) : null,
+                enrichment = res.Enrichment
+            })
+            : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+    }
+
     /// <summary>XĂ³a há»“ sÆ¡ khĂ¡ch hĂ ng theo mĂ£.</summary>
     [HttpDelete("{customerCode}")]
     public async Task<IActionResult> Delete(string customerCode)

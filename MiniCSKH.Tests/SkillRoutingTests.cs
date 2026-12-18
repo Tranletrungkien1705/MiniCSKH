@@ -297,4 +297,165 @@ public sealed class SkillRoutingTests(SkillRoutingApiFixture fixture) : IClassFi
         Assert.Equal(1, filtered.GetProperty("total").GetInt32());
         Assert.Equal("Online", filtered.GetProperty("items")[0].GetProperty("onlineStatus").GetString());
     }
+
+    [Fact]
+    public async Task AssignmentPolicies_AndRoundRobinNextWithNoShow_WorksEndToEnd()
+    {
+        using var http = await fixture.CreateAuthenticatedClientAsync();
+
+        var polResp = await http.GetAsync("/api/v1/assignment-policies");
+        Assert.Equal(HttpStatusCode.OK, polResp.StatusCode);
+        var polJson = await polResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(polJson.GetProperty("items").GetArrayLength() >= 4);
+        Assert.True(polJson.GetProperty("fairness").GetArrayLength() >= 10);
+
+        var firstPol = polJson.GetProperty("items")[0];
+        var polId = firstPol.GetProperty("id").GetString()!;
+
+        var updResp = await http.PutAsJsonAsync($"/api/v1/assignment-policies/{polId}", new
+        {
+            policyCode = firstPol.GetProperty("policyCode").GetString(),
+            name = firstPol.GetProperty("name").GetString(),
+            queueId = firstPol.GetProperty("queueId").GetString(),
+            requiredSkill = firstPol.GetProperty("requiredSkill").GetString(),
+            algorithm = "WEIGHTED_ROUND_ROBIN",
+            noShowTimeoutMinutes = 7,
+            autoReassignOnNoShow = true,
+            maxLoadPerAdvisor = 12,
+            overflowSupervisor = firstPol.GetProperty("overflowSupervisor").GetString(),
+            isActive = true
+        });
+        Assert.Equal(HttpStatusCode.OK, updResp.StatusCode);
+        var updJson = await updResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(7, updJson.GetProperty("policy").GetProperty("noShowTimeoutMinutes").GetInt32());
+
+        // Standard Round-Robin Next
+        var nextResp = await http.PostAsJsonAsync("/api/v1/assignments/round-robin/next", new
+        {
+            queueId = "q-vip",
+            ticketCode = "ET-RR-NEXT-01",
+            ticketTitle = "Kiểm thử Round-Robin Next",
+            customerName = "Khách VIP RR",
+            simulateNoShow = false
+        });
+        Assert.Equal(HttpStatusCode.OK, nextResp.StatusCode);
+        var nextJson = await nextResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(nextJson.GetProperty("ok").GetBoolean());
+        Assert.False(nextJson.GetProperty("noShowFallback").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(nextJson.GetProperty("chosenAdvisor").GetProperty("advisorCode").GetString()));
+
+        // No-Show Fallback -> skips top candidate & assigns to next eligible advisor
+        var nsResp = await http.PostAsJsonAsync("/api/v1/assignments/round-robin/next", new
+        {
+            queueId = "q-vip",
+            ticketCode = "ET-RR-NOSHOW-02",
+            ticketTitle = "Kiểm thử No-Show Auto-Reassign",
+            customerName = "Khách VIP No-Show",
+            simulateNoShow = true
+        });
+        Assert.Equal(HttpStatusCode.OK, nsResp.StatusCode);
+        var nsJson = await nsResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(nsJson.GetProperty("ok").GetBoolean());
+        Assert.True(nsJson.GetProperty("noShowFallback").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(nsJson.GetProperty("skippedNoShowAdvisorName").GetString()));
+    }
+
+    [Fact]
+    public async Task AutomationRulesRoute_AndDryRun_AndSavedViews_AndCustomerMergeEnrich_WorkEndToEnd()
+    {
+        using var http = await fixture.CreateAuthenticatedClientAsync();
+
+        // 1. /api/v1/automation-rules GET + POST + dry-run
+        var rulesGet = await http.GetAsync("/api/v1/automation-rules");
+        Assert.Equal(HttpStatusCode.OK, rulesGet.StatusCode);
+        var rulesJson = await rulesGet.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(rulesJson.GetProperty("items").GetArrayLength() >= 6);
+
+        var createRuleResp = await http.PostAsJsonAsync("/api/v1/automation-rules", new
+        {
+            ruleCode = "AUTO-E2E-01",
+            name = "Luật E2E Automation",
+            ticketPriority = "HIGH",
+            ticketType = "ALL",
+            thresholdMinutes = 15,
+            escalationLevel = "L2",
+            targetRole = "Trưởng phòng CSKH",
+            actionChannel = "ZALO_OA",
+            conditions = new[] { new { field = "ElapsedMinutes", @operator = "gte", value = "15" } },
+            actions = new[] { new { actionType = "ESCALATE", target = "L2 → Trưởng phòng CSKH", description = "Test" } }
+        });
+        Assert.Equal(HttpStatusCode.Created, createRuleResp.StatusCode);
+        var createdRule = await createRuleResp.Content.ReadFromJsonAsync<JsonElement>();
+        var ruleId = createdRule.GetProperty("id").GetString()!;
+
+        var dryRunResp = await http.PostAsJsonAsync($"/api/v1/automation-rules/{ruleId}/dry-run", new { });
+        Assert.Equal(HttpStatusCode.OK, dryRunResp.StatusCode);
+        var dryRunJson = await dryRunResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(dryRunJson.GetProperty("ok").GetBoolean());
+        Assert.True(dryRunJson.GetProperty("evaluatedTicketsCount").GetInt32() >= 1);
+
+        // 2. /api/v1/saved-views CRUD
+        var svPost = await http.PostAsJsonAsync("/api/v1/saved-views", new
+        {
+            appCode = "minicskh",
+            screenKey = "etickets",
+            name = "E2E View Khẩn cấp",
+            filtersJson = "{\"TicketPriority\":\"URGENT\"}",
+            isPinned = true
+        });
+        Assert.Equal(HttpStatusCode.Created, svPost.StatusCode);
+        var svCreated = await svPost.Content.ReadFromJsonAsync<JsonElement>();
+        var svId = svCreated.GetProperty("id").GetString()!;
+
+        var svGet = await http.GetFromJsonAsync<JsonElement>("/api/v1/saved-views?appCode=minicskh&screenKey=etickets");
+        Assert.Contains(svGet.GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetString() == svId);
+
+        var svDel = await http.DeleteAsync($"/api/v1/saved-views/{svId}");
+        Assert.Equal(HttpStatusCode.OK, svDel.StatusCode);
+
+        // 3. /api/v1/customers/duplicates + merge + enrich
+        var c1 = await http.PostAsJsonAsync("/api/v1/customers", new
+        {
+            customerCode = "KH_E2E_DUP1",
+            customerName = "Công ty Công nghệ Sao Việt",
+            phone = "0909888777",
+            email = "contact@saoviettech.vn",
+            address = "100 Láng Hạ, Hà Nội"
+        });
+        Assert.Equal(HttpStatusCode.OK, c1.StatusCode);
+
+        var c2 = await http.PostAsJsonAsync("/api/v1/customers", new
+        {
+            customerCode = "KH_E2E_DUP2",
+            customerName = "Cty CN Sao Viet",
+            phone = "+84 909 888 777",
+            email = "",
+            address = "Hà Nội"
+        });
+        Assert.Equal(HttpStatusCode.OK, c2.StatusCode);
+
+        var dupsResp = await http.GetFromJsonAsync<JsonElement>("/api/v1/customers/duplicates?minScore=80");
+        Assert.Contains(
+            dupsResp.GetProperty("items").EnumerateArray(),
+            p => p.GetProperty("primary").GetProperty("customerCode").GetString() == "KH_E2E_DUP1"
+              && p.GetProperty("secondary").GetProperty("customerCode").GetString() == "KH_E2E_DUP2");
+
+        var enrichResp = await http.PostAsJsonAsync("/api/v1/customers/KH_E2E_DUP1/enrich", new { });
+        Assert.Equal(HttpStatusCode.OK, enrichResp.StatusCode);
+        var enrichJson = await enrichResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(enrichJson.GetProperty("ok").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(enrichJson.GetProperty("enrichment").GetProperty("taxCode").GetString()));
+
+        var mergeResp = await http.PostAsJsonAsync("/api/v1/customers/merge", new
+        {
+            winnerCustomerCode = "KH_E2E_DUP1",
+            loserCustomerCode = "KH_E2E_DUP2",
+            note = "Gộp E2E test"
+        });
+        Assert.Equal(HttpStatusCode.OK, mergeResp.StatusCode);
+        var mergeJson = await mergeResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(mergeJson.GetProperty("ok").GetBoolean());
+        Assert.Equal(0, mergeJson.GetProperty("loser").GetProperty("status").GetInt32());
+        Assert.Equal("KH_E2E_DUP1", mergeJson.GetProperty("audit").GetProperty("winnerCode").GetString());
+    }
 }

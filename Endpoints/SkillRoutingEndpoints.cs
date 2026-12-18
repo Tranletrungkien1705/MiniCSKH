@@ -134,7 +134,65 @@ public sealed record DispatchResultDto(
     List<RoutingCandidateScoreDto> Candidates,
     int LatencyMs,
     RoutingAuditDto? Audit,
-    string? Error = null);
+    string? Error = null,
+    bool NoShowFallback = false,
+    string? SkippedNoShowAdvisorName = null);
+
+public sealed record AssignmentPolicyDto(
+    string Id,
+    string PolicyCode,
+    string Name,
+    string QueueId,
+    string RequiredSkill,
+    string Algorithm,
+    int NoShowTimeoutMinutes,
+    bool AutoReassignOnNoShow,
+    int MaxLoadPerAdvisor,
+    string OverflowSupervisor,
+    bool IsActive,
+    int DispatchedCount,
+    int NoShowReassignCount,
+    string UpdatedAtUtc);
+
+public sealed record AdvisorFairnessDto(
+    string AdvisorId,
+    string AdvisorCode,
+    string FullName,
+    string TeamName,
+    string OnlineStatus,
+    int Weight,
+    double ExpectedSharePct,
+    int AssignedTodayCount,
+    double ActualSharePct,
+    double FairnessDeltaPct,
+    int ActiveLoad,
+    int MaxCapacity,
+    int NoShowCount,
+    string LastAssignedUtc);
+
+public sealed record UpsertAssignmentPolicyRequest(
+    string? PolicyCode,
+    string Name,
+    string QueueId,
+    string? RequiredSkill,
+    string? Algorithm,
+    int NoShowTimeoutMinutes,
+    bool AutoReassignOnNoShow,
+    int MaxLoadPerAdvisor,
+    string? OverflowSupervisor,
+    bool? IsActive);
+
+public sealed record RoundRobinNextRequest(
+    string? PolicyId = null,
+    string? QueueId = null,
+    string? RequiredSkill = null,
+    string? TicketCode = null,
+    string? TicketTitle = null,
+    string? CustomerName = null,
+    string? Priority = null,
+    bool StrictCapacity = false,
+    bool SimulateNoShow = false,
+    List<string>? ExcludeAdvisorIds = null);
 
 public sealed class SkillRoutingStore : IAsyncDisposable
 {
@@ -154,12 +212,14 @@ public sealed class SkillRoutingStore : IAsyncDisposable
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
     private readonly VinaDbConnectionPool _pool;
+    private readonly bool _isPostgres;
     private readonly SemaphoreSlim _initGate = new(1, 1);
     private readonly SemaphoreSlim _dispatchGate = new(1, 1);
     private bool _initialized;
 
     public SkillRoutingStore(string connectionString)
     {
+        _isPostgres = VinaDbUtil.IsPostgreSql(connectionString);
         _pool = new VinaDbConnectionPool(connectionString);
     }
 
@@ -188,6 +248,28 @@ public sealed class SkillRoutingStore : IAsyncDisposable
                         SlaCompliancePct DOUBLE PRECISION NOT NULL,
                         LastAssignedUtc TEXT NOT NULL,
                         AssignedTodayCount INTEGER NOT NULL DEFAULT 0,
+                        UpdatedAtUtc TEXT NOT NULL,
+                        NoShowCount INTEGER NOT NULL DEFAULT 0
+                    );
+                    """, ct);
+
+                await EnsureAdvisorColumnsAsync(conn, ct);
+
+                await ExecNonQueryAsync(conn, """
+                    CREATE TABLE IF NOT EXISTS CskhAssignmentPolicies (
+                        Id TEXT PRIMARY KEY,
+                        PolicyCode TEXT NOT NULL,
+                        Name TEXT NOT NULL,
+                        QueueId TEXT NOT NULL,
+                        RequiredSkill TEXT NOT NULL,
+                        Algorithm TEXT NOT NULL,
+                        NoShowTimeoutMinutes INTEGER NOT NULL DEFAULT 5,
+                        AutoReassignOnNoShow INTEGER NOT NULL DEFAULT 1,
+                        MaxLoadPerAdvisor INTEGER NOT NULL DEFAULT 10,
+                        OverflowSupervisor TEXT NOT NULL,
+                        IsActive INTEGER NOT NULL DEFAULT 1,
+                        DispatchedCount INTEGER NOT NULL DEFAULT 0,
+                        NoShowReassignCount INTEGER NOT NULL DEFAULT 0,
                         UpdatedAtUtc TEXT NOT NULL
                     );
                     """, ct);
@@ -250,6 +332,7 @@ public sealed class SkillRoutingStore : IAsyncDisposable
 
                 await SeedAdvisorsIfEmptyAsync(conn, ct);
                 await SeedQueuesIfEmptyAsync(conn, ct);
+                await SeedPoliciesIfEmptyAsync(conn, ct);
                 await SeedAssignmentsAndAuditsIfEmptyAsync(conn, ct);
             }, ct);
             _initialized = true;
@@ -993,6 +1076,420 @@ public sealed class SkillRoutingStore : IAsyncDisposable
         }, ct);
     }
 
+    public async Task<(List<AssignmentPolicyDto> Policies, List<AdvisorFairnessDto> Fairness)> ListPoliciesAndFairnessAsync(
+        CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        return await _pool.ExecuteAsync(async conn =>
+        {
+            var policies = await ReadAllPoliciesAsync(conn, ct);
+            var advisors = await ReadAllAdvisorsAsync(conn, ct);
+            var noShowMap = await ReadAdvisorNoShowMapAsync(conn, ct);
+            var totalWeight = Math.Max(1, advisors.Sum(a => Math.Max(1, a.Weight)));
+            var totalAssigned = Math.Max(1, advisors.Sum(a => a.AssignedTodayCount));
+
+            var fairness = advisors.Select(a =>
+            {
+                var expPct = Math.Round(a.Weight * 100.0 / totalWeight, 1);
+                var actPct = Math.Round(a.AssignedTodayCount * 100.0 / totalAssigned, 1);
+                var delta = Math.Round(actPct - expPct, 1);
+                return new AdvisorFairnessDto(
+                    AdvisorId: a.Id,
+                    AdvisorCode: a.AdvisorCode,
+                    FullName: a.FullName,
+                    TeamName: a.TeamName,
+                    OnlineStatus: a.OnlineStatus,
+                    Weight: a.Weight,
+                    ExpectedSharePct: expPct,
+                    AssignedTodayCount: a.AssignedTodayCount,
+                    ActualSharePct: actPct,
+                    FairnessDeltaPct: delta,
+                    ActiveLoad: a.ActiveLoad,
+                    MaxCapacity: a.MaxCapacity,
+                    NoShowCount: noShowMap.GetValueOrDefault(a.Id, 0),
+                    LastAssignedUtc: a.LastAssignedUtc);
+            }).ToList();
+
+            return (policies, fairness);
+        }, ct);
+    }
+
+    public async Task<(AssignmentPolicyDto? Policy, RoutingAuditDto? Audit, string? Error)> UpsertPolicyAsync(
+        string? id,
+        UpsertAssignmentPolicyRequest req,
+        string actor,
+        string actorRole,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Name))
+            return (null, null, "Tên chính sách phân bổ không được để trống.");
+        if (req.NoShowTimeoutMinutes < 1 || req.NoShowTimeoutMinutes > 240)
+            return (null, null, "Thời gian chờ No-Show phải từ 1 đến 240 phút.");
+        if (req.MaxLoadPerAdvisor < 1 || req.MaxLoadPerAdvisor > 50)
+            return (null, null, "Giới hạn tải tối đa mỗi TVV phải từ 1 đến 50.");
+
+        await EnsureInitializedAsync(ct);
+        var algo = string.IsNullOrWhiteSpace(req.Algorithm) ? "WEIGHTED_ROUND_ROBIN" : req.Algorithm.Trim().ToUpperInvariant();
+        if (algo is not ("WEIGHTED_ROUND_ROBIN" or "LEAST_LOADED" or "STRICT_ROUND_ROBIN"))
+            algo = "WEIGHTED_ROUND_ROBIN";
+
+        return await _pool.ExecuteAsync<(AssignmentPolicyDto? Policy, RoutingAuditDto? Audit, string? Error)>(async conn =>
+        {
+            var now = DateTime.UtcNow.ToString("O");
+            var queues = await ReadAllQueuesAsync(conn, await ReadAllAdvisorsAsync(conn, ct), ct);
+            var matchedQueue = queues.FirstOrDefault(q => q.Id.Equals(req.QueueId, StringComparison.OrdinalIgnoreCase)) ?? queues.FirstOrDefault();
+            var qId = matchedQueue?.Id ?? (string.IsNullOrWhiteSpace(req.QueueId) ? "q-vip" : req.QueueId.Trim());
+            var skill = !string.IsNullOrWhiteSpace(req.RequiredSkill) ? req.RequiredSkill.Trim() : (matchedQueue?.RequiredSkill ?? CanonicalSkills[0]);
+            var sup = !string.IsNullOrWhiteSpace(req.OverflowSupervisor) ? req.OverflowSupervisor.Trim() : (matchedQueue?.OverflowSupervisor ?? "Trưởng phòng CSKH");
+
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                var existing = await ReadPolicyByIdAsync(conn, id, ct);
+                if (existing is null) return (null, null, "Không tìm thấy chính sách phân bổ.");
+
+                var nextCode = string.IsNullOrWhiteSpace(req.PolicyCode) ? existing.PolicyCode : req.PolicyCode.Trim().ToUpperInvariant();
+                var nextActive = req.IsActive ?? existing.IsActive;
+
+                await using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = """
+                        UPDATE CskhAssignmentPolicies
+                        SET PolicyCode = @code, Name = @name, QueueId = @qid, RequiredSkill = @skill, Algorithm = @algo,
+                            NoShowTimeoutMinutes = @noshow, AutoReassignOnNoShow = @auto, MaxLoadPerAdvisor = @maxload,
+                            OverflowSupervisor = @sup, IsActive = @act, UpdatedAtUtc = @upd
+                        WHERE Id = @id;
+                        """;
+                    VinaDbUtil.AddParameter(cmd, "@code", nextCode);
+                    VinaDbUtil.AddParameter(cmd, "@name", req.Name.Trim());
+                    VinaDbUtil.AddParameter(cmd, "@qid", qId);
+                    VinaDbUtil.AddParameter(cmd, "@skill", skill);
+                    VinaDbUtil.AddParameter(cmd, "@algo", algo);
+                    VinaDbUtil.AddParameter(cmd, "@noshow", req.NoShowTimeoutMinutes);
+                    VinaDbUtil.AddParameter(cmd, "@auto", req.AutoReassignOnNoShow ? 1 : 0);
+                    VinaDbUtil.AddParameter(cmd, "@maxload", req.MaxLoadPerAdvisor);
+                    VinaDbUtil.AddParameter(cmd, "@sup", sup);
+                    VinaDbUtil.AddParameter(cmd, "@act", nextActive ? 1 : 0);
+                    VinaDbUtil.AddParameter(cmd, "@upd", now);
+                    VinaDbUtil.AddParameter(cmd, "@id", existing.Id);
+                    await cmd.ExecuteNonQueryAsync(ct);
+                }
+
+                var updated = existing with
+                {
+                    PolicyCode = nextCode,
+                    Name = req.Name.Trim(),
+                    QueueId = qId,
+                    RequiredSkill = skill,
+                    Algorithm = algo,
+                    NoShowTimeoutMinutes = req.NoShowTimeoutMinutes,
+                    AutoReassignOnNoShow = req.AutoReassignOnNoShow,
+                    MaxLoadPerAdvisor = req.MaxLoadPerAdvisor,
+                    OverflowSupervisor = sup,
+                    IsActive = nextActive,
+                    UpdatedAtUtc = now
+                };
+                var audit = await InsertAndReturnAuditAsync(
+                    conn,
+                    "POLICY_UPDATE",
+                    updated.Id,
+                    updated.PolicyCode,
+                    $"Cập nhật chính sách Round-Robin ({updated.PolicyCode})",
+                    actor,
+                    actorRole,
+                    $"Cập nhật thuật toán {updated.Algorithm}, ngưỡng No-Show {updated.NoShowTimeoutMinutes}p.",
+                    JsonSerializer.Serialize(new { existing.Algorithm, existing.NoShowTimeoutMinutes, existing.AutoReassignOnNoShow, existing.MaxLoadPerAdvisor }, JsonOpts),
+                    JsonSerializer.Serialize(new { updated.Algorithm, updated.NoShowTimeoutMinutes, updated.AutoReassignOnNoShow, updated.MaxLoadPerAdvisor }, JsonOpts),
+                    now,
+                    ct);
+                return (updated, audit, null);
+            }
+
+            var newId = "pol-" + Guid.NewGuid().ToString("N")[..8];
+            var code = string.IsNullOrWhiteSpace(req.PolicyCode) ? $"POL-RR-{Random.Shared.Next(100, 999)}" : req.PolicyCode.Trim().ToUpperInvariant();
+            var created = new AssignmentPolicyDto(
+                Id: newId,
+                PolicyCode: code,
+                Name: req.Name.Trim(),
+                QueueId: qId,
+                RequiredSkill: skill,
+                Algorithm: algo,
+                NoShowTimeoutMinutes: req.NoShowTimeoutMinutes,
+                AutoReassignOnNoShow: req.AutoReassignOnNoShow,
+                MaxLoadPerAdvisor: req.MaxLoadPerAdvisor,
+                OverflowSupervisor: sup,
+                IsActive: req.IsActive ?? true,
+                DispatchedCount: 0,
+                NoShowReassignCount: 0,
+                UpdatedAtUtc: now);
+            await InsertPolicyAsync(conn, created, ct);
+            var createAudit = await InsertAndReturnAuditAsync(
+                conn,
+                "POLICY_CREATE",
+                created.Id,
+                created.PolicyCode,
+                $"Tạo chính sách Round-Robin ({created.PolicyCode})",
+                actor,
+                actorRole,
+                $"Tạo chính sách {created.Name} ({created.Algorithm}, No-Show {created.NoShowTimeoutMinutes}p).",
+                "{}",
+                JsonSerializer.Serialize(created, JsonOpts),
+                now,
+                ct);
+            return (created, createAudit, null);
+        }, ct);
+    }
+
+    public async Task<(AssignmentPolicyDto? Policy, string? Error)> TogglePolicyAsync(
+        string id,
+        string actor,
+        string actorRole,
+        CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        return await _pool.ExecuteAsync<(AssignmentPolicyDto? Policy, string? Error)>(async conn =>
+        {
+            var existing = await ReadPolicyByIdAsync(conn, id, ct);
+            if (existing is null) return (null, "Không tìm thấy chính sách phân bổ.");
+            var next = !existing.IsActive;
+            var now = DateTime.UtcNow.ToString("O");
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE CskhAssignmentPolicies SET IsActive = @act, UpdatedAtUtc = @upd WHERE Id = @id;";
+            VinaDbUtil.AddParameter(cmd, "@act", next ? 1 : 0);
+            VinaDbUtil.AddParameter(cmd, "@upd", now);
+            VinaDbUtil.AddParameter(cmd, "@id", existing.Id);
+            await cmd.ExecuteNonQueryAsync(ct);
+            return (existing with { IsActive = next, UpdatedAtUtc = now }, null);
+        }, ct);
+    }
+
+    public async Task<(DispatchResultDto Result, int HttpStatus)> RoundRobinNextAsync(
+        RoundRobinNextRequest req,
+        string actor,
+        string actorRole,
+        CancellationToken ct = default)
+    {
+        await EnsureInitializedAsync(ct);
+        var sw = Stopwatch.StartNew();
+        await _dispatchGate.WaitAsync(ct);
+        try
+        {
+            return await _pool.ExecuteAsync(async conn =>
+            {
+                var policies = await ReadAllPoliciesAsync(conn, ct);
+                var policy = !string.IsNullOrWhiteSpace(req.PolicyId)
+                    ? policies.FirstOrDefault(p => p.Id.Equals(req.PolicyId, StringComparison.OrdinalIgnoreCase) || p.PolicyCode.Equals(req.PolicyId, StringComparison.OrdinalIgnoreCase))
+                    : (!string.IsNullOrWhiteSpace(req.QueueId)
+                        ? policies.FirstOrDefault(p => p.QueueId.Equals(req.QueueId, StringComparison.OrdinalIgnoreCase) && p.IsActive)
+                        : policies.FirstOrDefault(p => p.IsActive));
+
+                var advisors = await ReadAllAdvisorsAsync(conn, ct);
+                var queues = await ReadAllQueuesAsync(conn, advisors, ct);
+                var targetQueueId = !string.IsNullOrWhiteSpace(req.QueueId)
+                    ? req.QueueId.Trim()
+                    : policy?.QueueId ?? queues.FirstOrDefault()?.Id ?? "q-vip";
+                var queue = queues.FirstOrDefault(q =>
+                    q.Id.Equals(targetQueueId, StringComparison.OrdinalIgnoreCase) ||
+                    q.QueueCode.Equals(targetQueueId, StringComparison.OrdinalIgnoreCase));
+                if (queue is null)
+                    return (new DispatchResultDto(false, false, null, null, null, [], 0, null, "Không tìm thấy hàng đợi phân bổ."), 404);
+
+                var requiredSkill = !string.IsNullOrWhiteSpace(req.RequiredSkill)
+                    ? req.RequiredSkill.Trim()
+                    : policy?.RequiredSkill ?? queue.RequiredSkill;
+                var excluded = new HashSet<string>(req.ExcludeAdvisorIds ?? [], StringComparer.OrdinalIgnoreCase);
+                var maxCapOverride = policy?.MaxLoadPerAdvisor ?? 50;
+                var algorithm = policy?.Algorithm ?? "WEIGHTED_ROUND_ROBIN";
+
+                List<RoutingCandidateScoreDto> BuildScored(out AdvisorSkillProfileDto? topWinner, out double topScore)
+                {
+                    var matched = advisors
+                        .Where(a => a.Skills.Any(s => s.Equals(requiredSkill, StringComparison.OrdinalIgnoreCase)))
+                        .ToList();
+
+                    var ordered = matched.Select(a =>
+                    {
+                        var isExcluded = excluded.Contains(a.Id) || excluded.Contains(a.AdvisorCode);
+                        var isOnline = a.OnlineStatus.Equals("Online", StringComparison.OrdinalIgnoreCase);
+                        var effCap = Math.Min(a.MaxCapacity, maxCapOverride);
+                        var hasCapacity = a.ActiveLoad < effCap;
+                        var eligible = !isExcluded && isOnline && hasCapacity;
+                        var loadRatio = effCap > 0 ? (double)a.ActiveLoad / effCap : 1.0;
+                        var effScore = algorithm switch
+                        {
+                            "LEAST_LOADED" => Math.Round(loadRatio, 4),
+                            "STRICT_ROUND_ROBIN" => Math.Round(a.AssignedTodayCount / 100.0, 4),
+                            _ => Math.Round(loadRatio / Math.Max(1, a.Weight), 4)
+                        };
+                        var reason = isExcluded
+                            ? $"Bỏ qua: No-Show quá {policy?.NoShowTimeoutMinutes ?? 5}p"
+                            : !isOnline
+                                ? $"Bỏ qua: trạng thái {a.OnlineStatus}"
+                                : !hasCapacity
+                                    ? $"Bỏ qua: đã đạt trần tải ({a.ActiveLoad}/{effCap})"
+                                    : $"Hợp lệ · Điểm {effScore:F4}";
+                        return new { Advisor = a, Eligible = eligible, LoadRatioPct = Math.Round(loadRatio * 100.0, 1), EffectiveScore = effScore, Reason = reason };
+                    })
+                    .OrderByDescending(x => x.Eligible)
+                    .ThenBy(x => x.EffectiveScore)
+                    .ThenBy(x => x.Advisor.LastAssignedUtc, StringComparer.Ordinal)
+                    .ThenByDescending(x => x.Advisor.Weight)
+                    .ThenBy(x => x.Advisor.AdvisorCode, StringComparer.Ordinal)
+                    .ToList();
+
+                    var w = ordered.FirstOrDefault(x => x.Eligible);
+                    topWinner = w?.Advisor;
+                    topScore = w?.EffectiveScore ?? 1.0;
+                    return ordered.Select(x => new RoutingCandidateScoreDto(
+                        x.Advisor.Id, x.Advisor.AdvisorCode, x.Advisor.FullName, x.Advisor.TeamName, x.Advisor.OnlineStatus,
+                        x.Advisor.ActiveLoad, x.Advisor.MaxCapacity, x.Advisor.Weight, x.LoadRatioPct, x.EffectiveScore,
+                        x.Advisor.LastAssignedUtc, x.Eligible,
+                        w is not null && x.Advisor.Id == w.Advisor.Id,
+                        w is not null && x.Advisor.Id == w.Advisor.Id
+                            ? $"Được chọn ({algorithm}): điểm {x.EffectiveScore:F4}"
+                            : x.Reason)).ToList();
+                }
+
+                var candidates = BuildScored(out var winner, out var winnerScore);
+                var noShowFallback = false;
+                string? skippedNoShowName = null;
+
+                if (req.SimulateNoShow && winner is not null && (policy?.AutoReassignOnNoShow ?? true))
+                {
+                    noShowFallback = true;
+                    skippedNoShowName = winner.FullName;
+                    excluded.Add(winner.Id);
+
+                    await using (var nsCmd = conn.CreateCommand())
+                    {
+                        nsCmd.CommandText = "UPDATE CskhAdvisorSkillProfiles SET NoShowCount = NoShowCount + 1 WHERE Id = @id;";
+                        VinaDbUtil.AddParameter(nsCmd, "@id", winner.Id);
+                        await nsCmd.ExecuteNonQueryAsync(ct);
+                    }
+                    if (policy is not null)
+                    {
+                        await using var pNsCmd = conn.CreateCommand();
+                        pNsCmd.CommandText = "UPDATE CskhAssignmentPolicies SET NoShowReassignCount = NoShowReassignCount + 1 WHERE Id = @pid;";
+                        VinaDbUtil.AddParameter(pNsCmd, "@pid", policy.Id);
+                        await pNsCmd.ExecuteNonQueryAsync(ct);
+                    }
+                    candidates = BuildScored(out winner, out winnerScore);
+                }
+
+                sw.Stop();
+                var latencyMs = Math.Max(1, (int)Math.Round(sw.Elapsed.TotalMilliseconds));
+                var now = DateTime.UtcNow.ToString("O");
+                var ticketCode = string.IsNullOrWhiteSpace(req.TicketCode)
+                    ? $"ET-RR-{Random.Shared.Next(1000, 9999)}"
+                    : req.TicketCode.Trim().ToUpperInvariant();
+                var ticketTitle = string.IsNullOrWhiteSpace(req.TicketTitle)
+                    ? $"Phân bổ tự động {queue.Name}"
+                    : req.TicketTitle.Trim();
+                var customerName = string.IsNullOrWhiteSpace(req.CustomerName)
+                    ? "Khách hàng CSKH 360°"
+                    : req.CustomerName.Trim();
+                var priority = string.IsNullOrWhiteSpace(req.Priority) ? queue.Priority : req.Priority.Trim().ToUpperInvariant();
+                var overflowSup = policy?.OverflowSupervisor ?? queue.OverflowSupervisor;
+
+                if (winner is null)
+                {
+                    if (req.StrictCapacity)
+                    {
+                        return (new DispatchResultDto(false, true, overflowSup, null, null, candidates, latencyMs, null,
+                            $"Hết TVV sẵn sàng kỹ năng '{requiredSkill}' (strictCapacity=true).", noShowFallback, skippedNoShowName), 409);
+                    }
+
+                    var ovfAsg = new RoutingAssignmentDto(
+                        "asg-" + Guid.NewGuid().ToString("N")[..10],
+                        $"RT-OVF-{Random.Shared.Next(1000, 9999)}",
+                        ticketCode, ticketTitle, customerName, priority,
+                        queue.Id, queue.Name, requiredSkill, null, null, overflowSup, true, overflowSup,
+                        1.0, latencyMs,
+                        noShowFallback
+                            ? $"No-Show từ {skippedNoShowName} sau {policy?.NoShowTimeoutMinutes ?? 5}p & hết TVV dự phòng -> chuyển tràn tải tới {overflowSup}."
+                            : $"Hết công suất kỹ năng '{requiredSkill}' -> chuyển tràn tải tới {overflowSup}.",
+                        candidates, now);
+                    await InsertAssignmentAsync(conn, ovfAsg, ct);
+                    await using (var qCmd = conn.CreateCommand())
+                    {
+                        qCmd.CommandText = "UPDATE CskhRoutingQueues SET OverflowCount = OverflowCount + 1, LastDispatchedAtUtc = @now WHERE Id = @qid;";
+                        VinaDbUtil.AddParameter(qCmd, "@now", now);
+                        VinaDbUtil.AddParameter(qCmd, "@qid", queue.Id);
+                        await qCmd.ExecuteNonQueryAsync(ct);
+                    }
+                    var ovfAudit = await InsertAndReturnAuditAsync(
+                        conn, "OVERFLOW", queue.Id, queue.QueueCode, $"Tràn tải Round-Robin ({ticketCode})",
+                        actor, actorRole, ovfAsg.DecisionReason, "{}", JsonSerializer.Serialize(new { ticketCode, overflowSup }, JsonOpts), now, ct);
+                    return (new DispatchResultDto(true, true, overflowSup, ovfAsg, null, candidates, latencyMs, ovfAudit, null, noShowFallback, skippedNoShowName), 200);
+                }
+
+                var updatedAdv = winner with
+                {
+                    ActiveLoad = winner.ActiveLoad + 1,
+                    AssignedTodayCount = winner.AssignedTodayCount + 1,
+                    LastAssignedUtc = now,
+                    UpdatedAtUtc = now
+                };
+                await using (var advCmd = conn.CreateCommand())
+                {
+                    advCmd.CommandText = "UPDATE CskhAdvisorSkillProfiles SET ActiveLoad = @load, AssignedTodayCount = @cnt, LastAssignedUtc = @last, UpdatedAtUtc = @upd WHERE Id = @id;";
+                    VinaDbUtil.AddParameter(advCmd, "@load", updatedAdv.ActiveLoad);
+                    VinaDbUtil.AddParameter(advCmd, "@cnt", updatedAdv.AssignedTodayCount);
+                    VinaDbUtil.AddParameter(advCmd, "@last", updatedAdv.LastAssignedUtc);
+                    VinaDbUtil.AddParameter(advCmd, "@upd", updatedAdv.UpdatedAtUtc);
+                    VinaDbUtil.AddParameter(advCmd, "@id", updatedAdv.Id);
+                    await advCmd.ExecuteNonQueryAsync(ct);
+                }
+                await using (var qCmd = conn.CreateCommand())
+                {
+                    qCmd.CommandText = "UPDATE CskhRoutingQueues SET DispatchedCount = DispatchedCount + 1, LastDispatchedAtUtc = @now WHERE Id = @qid;";
+                    VinaDbUtil.AddParameter(qCmd, "@now", now);
+                    VinaDbUtil.AddParameter(qCmd, "@qid", queue.Id);
+                    await qCmd.ExecuteNonQueryAsync(ct);
+                }
+                if (policy is not null)
+                {
+                    await using var pCmd = conn.CreateCommand();
+                    pCmd.CommandText = "UPDATE CskhAssignmentPolicies SET DispatchedCount = DispatchedCount + 1, UpdatedAtUtc = @now WHERE Id = @pid;";
+                    VinaDbUtil.AddParameter(pCmd, "@now", now);
+                    VinaDbUtil.AddParameter(pCmd, "@pid", policy.Id);
+                    await pCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                var reason = noShowFallback
+                    ? $"No-Show từ {skippedNoShowName} (quá {policy?.NoShowTimeoutMinutes ?? 5}p) -> Tự động chuyển Round-Robin cho {updatedAdv.FullName} ({updatedAdv.AdvisorCode}, điểm {winnerScore:F4})."
+                    : $"Round-Robin Next ({algorithm}): chọn {updatedAdv.FullName} ({updatedAdv.AdvisorCode}) với điểm hiệu dụng {winnerScore:F4}.";
+                var assignment = new RoutingAssignmentDto(
+                    "asg-" + Guid.NewGuid().ToString("N")[..10],
+                    $"RT-RR-{Random.Shared.Next(1000, 9999)}",
+                    ticketCode, ticketTitle, customerName, priority,
+                    queue.Id, queue.Name, requiredSkill,
+                    updatedAdv.Id, updatedAdv.AdvisorCode, updatedAdv.FullName,
+                    false, null, winnerScore, latencyMs, reason, candidates, now);
+                await InsertAssignmentAsync(conn, assignment, ct);
+
+                var audit = await InsertAndReturnAuditAsync(
+                    conn,
+                    noShowFallback ? "NOSHOW_REASSIGN" : "ROUND_ROBIN_NEXT",
+                    updatedAdv.Id,
+                    updatedAdv.AdvisorCode,
+                    noShowFallback ? $"Chuyển tuyến No-Show ({ticketCode}) → {updatedAdv.FullName}" : $"Round-Robin Next ({ticketCode}) → {updatedAdv.FullName}",
+                    actor,
+                    actorRole,
+                    reason,
+                    JsonSerializer.Serialize(new { activeLoad = winner.ActiveLoad, assignedTodayCount = winner.AssignedTodayCount, skippedNoShowName }, JsonOpts),
+                    JsonSerializer.Serialize(new { activeLoad = updatedAdv.ActiveLoad, assignedTodayCount = updatedAdv.AssignedTodayCount, ticketCode, algorithm }, JsonOpts),
+                    now,
+                    ct);
+
+                return (new DispatchResultDto(true, false, null, assignment, updatedAdv, candidates, latencyMs, audit, null, noShowFallback, skippedNoShowName), 200);
+            }, ct);
+        }
+        finally
+        {
+            _dispatchGate.Release();
+        }
+    }
+
     private static string? NormalizeStatus(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
@@ -1318,10 +1815,130 @@ public sealed class SkillRoutingStore : IAsyncDisposable
             "CskhRoutingQueues" => "SELECT COUNT(*) FROM CskhRoutingQueues;",
             "CskhRoutingAssignments" => "SELECT COUNT(*) FROM CskhRoutingAssignments;",
             "CskhRoutingAuditLogs" => "SELECT COUNT(*) FROM CskhRoutingAuditLogs;",
+            "CskhAssignmentPolicies" => "SELECT COUNT(*) FROM CskhAssignmentPolicies;",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Unsupported table name.")
         };
         var scalar = await cmd.ExecuteScalarAsync(ct);
         return Convert.ToInt64(scalar, CultureInfo.InvariantCulture);
+    }
+
+    private async Task EnsureAdvisorColumnsAsync(DbConnection conn, CancellationToken ct)
+    {
+        if (_isPostgres)
+        {
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhAdvisorSkillProfiles ADD COLUMN IF NOT EXISTS NoShowCount INTEGER NOT NULL DEFAULT 0;", ct);
+            return;
+        }
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var pragma = conn.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA table_info(CskhAdvisorSkillProfiles);";
+            await using var rdr = await pragma.ExecuteReaderAsync(ct);
+            while (await rdr.ReadAsync(ct))
+            {
+                if (!rdr.IsDBNull(1)) existing.Add(rdr.GetString(1));
+            }
+        }
+        if (!existing.Contains("NoShowCount"))
+            await ExecNonQueryAsync(conn, "ALTER TABLE CskhAdvisorSkillProfiles ADD COLUMN NoShowCount INTEGER NOT NULL DEFAULT 0;", ct);
+    }
+
+    private async Task SeedPoliciesIfEmptyAsync(DbConnection conn, CancellationToken ct)
+    {
+        if (await CountTableAsync(conn, "CskhAssignmentPolicies", ct) > 0) return;
+        var now = DateTime.UtcNow.ToString("O");
+        var seeds = new[]
+        {
+            new AssignmentPolicyDto("pol-vip-rr", "POL-VIP-RR", "Chính sách Round-Robin Khiếu nại VIP", "q-vip", "Khiếu nại VIP", "WEIGHTED_ROUND_ROBIN", 5, true, 8, "Nguyễn Minh Khôi (Trưởng phòng CSKH)", true, 28, 1, now),
+            new AssignmentPolicyDto("pol-warranty-rr", "POL-BH-RR", "Chính sách Phân bổ Kỹ thuật Bảo hành", "q-warranty", "Kỹ thuật bảo hành", "WEIGHTED_ROUND_ROBIN", 10, true, 10, "Trần Đức Thịnh (Tổ trưởng Kỹ thuật)", true, 34, 0, now),
+            new AssignmentPolicyDto("pol-omni-rr", "POL-OMNI-RR", "Chính sách Phân bổ Đa kênh & Đặt lịch", "q-omni", "Tư vấn bán hàng", "LEAST_LOADED", 8, true, 12, "Lê Thị Thanh Hà (Trưởng ca Đa kênh)", true, 41, 2, now),
+            new AssignmentPolicyDto("pol-invoice-rr", "POL-HD-RR", "Chính sách Phân bổ Hóa đơn & Công nợ", "q-invoice", "Hóa đơn & Công nợ", "WEIGHTED_ROUND_ROBIN", 15, true, 10, "Đỗ Lan Phương (Trưởng nhóm Công nợ)", true, 22, 0, now),
+        };
+        foreach (var p in seeds)
+            await InsertPolicyAsync(conn, p, ct);
+    }
+
+    private static async Task InsertPolicyAsync(DbConnection conn, AssignmentPolicyDto p, CancellationToken ct)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO CskhAssignmentPolicies
+            (Id, PolicyCode, Name, QueueId, RequiredSkill, Algorithm, NoShowTimeoutMinutes, AutoReassignOnNoShow, MaxLoadPerAdvisor, OverflowSupervisor, IsActive, DispatchedCount, NoShowReassignCount, UpdatedAtUtc)
+            VALUES (@id, @code, @name, @qid, @skill, @algo, @noshow, @auto, @maxload, @sup, @act, @disp, @nscnt, @upd);
+            """;
+        VinaDbUtil.AddParameter(cmd, "@id", p.Id);
+        VinaDbUtil.AddParameter(cmd, "@code", p.PolicyCode);
+        VinaDbUtil.AddParameter(cmd, "@name", p.Name);
+        VinaDbUtil.AddParameter(cmd, "@qid", p.QueueId);
+        VinaDbUtil.AddParameter(cmd, "@skill", p.RequiredSkill);
+        VinaDbUtil.AddParameter(cmd, "@algo", p.Algorithm);
+        VinaDbUtil.AddParameter(cmd, "@noshow", p.NoShowTimeoutMinutes);
+        VinaDbUtil.AddParameter(cmd, "@auto", p.AutoReassignOnNoShow ? 1 : 0);
+        VinaDbUtil.AddParameter(cmd, "@maxload", p.MaxLoadPerAdvisor);
+        VinaDbUtil.AddParameter(cmd, "@sup", p.OverflowSupervisor);
+        VinaDbUtil.AddParameter(cmd, "@act", p.IsActive ? 1 : 0);
+        VinaDbUtil.AddParameter(cmd, "@disp", p.DispatchedCount);
+        VinaDbUtil.AddParameter(cmd, "@nscnt", p.NoShowReassignCount);
+        VinaDbUtil.AddParameter(cmd, "@upd", p.UpdatedAtUtc);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    private static async Task<List<AssignmentPolicyDto>> ReadAllPoliciesAsync(DbConnection conn, CancellationToken ct)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, PolicyCode, Name, QueueId, RequiredSkill, Algorithm, NoShowTimeoutMinutes, AutoReassignOnNoShow,
+                   MaxLoadPerAdvisor, OverflowSupervisor, IsActive, DispatchedCount, NoShowReassignCount, UpdatedAtUtc
+            FROM CskhAssignmentPolicies
+            ORDER BY PolicyCode ASC;
+            """;
+        var list = new List<AssignmentPolicyDto>();
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) list.Add(ReadPolicy(r));
+        return list;
+    }
+
+    private static async Task<AssignmentPolicyDto?> ReadPolicyByIdAsync(DbConnection conn, string id, CancellationToken ct)
+    {
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, PolicyCode, Name, QueueId, RequiredSkill, Algorithm, NoShowTimeoutMinutes, AutoReassignOnNoShow,
+                   MaxLoadPerAdvisor, OverflowSupervisor, IsActive, DispatchedCount, NoShowReassignCount, UpdatedAtUtc
+            FROM CskhAssignmentPolicies
+            WHERE Id = @id OR PolicyCode = @id;
+            """;
+        VinaDbUtil.AddParameter(cmd, "@id", id);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        return await r.ReadAsync(ct) ? ReadPolicy(r) : null;
+    }
+
+    private static AssignmentPolicyDto ReadPolicy(DbDataReader r) => new(
+        Id: r.GetString(0),
+        PolicyCode: r.GetString(1),
+        Name: r.GetString(2),
+        QueueId: r.GetString(3),
+        RequiredSkill: r.GetString(4),
+        Algorithm: r.GetString(5),
+        NoShowTimeoutMinutes: Convert.ToInt32(r.GetValue(6), CultureInfo.InvariantCulture),
+        AutoReassignOnNoShow: Convert.ToInt32(r.GetValue(7), CultureInfo.InvariantCulture) != 0,
+        MaxLoadPerAdvisor: Convert.ToInt32(r.GetValue(8), CultureInfo.InvariantCulture),
+        OverflowSupervisor: r.GetString(9),
+        IsActive: Convert.ToInt32(r.GetValue(10), CultureInfo.InvariantCulture) != 0,
+        DispatchedCount: Convert.ToInt32(r.GetValue(11), CultureInfo.InvariantCulture),
+        NoShowReassignCount: Convert.ToInt32(r.GetValue(12), CultureInfo.InvariantCulture),
+        UpdatedAtUtc: r.GetString(13));
+
+    private static async Task<Dictionary<string, int>> ReadAdvisorNoShowMapAsync(DbConnection conn, CancellationToken ct)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, NoShowCount FROM CskhAdvisorSkillProfiles;";
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+        {
+            map[r.GetString(0)] = r.IsDBNull(1) ? 0 : Convert.ToInt32(r.GetValue(1), CultureInfo.InvariantCulture);
+        }
+        return map;
     }
 
     public async ValueTask DisposeAsync()
@@ -1438,6 +2055,74 @@ public static class SkillRoutingEndpoints
             var (items, audits) = await store.ListAssignmentsAndAuditsAsync(safeLimit, queueId, overflowOnly == true, ct);
             return Results.Ok(new { items, audits, total = items.Count });
         });
+
+        var ap = app.MapGroup("/api/v1/assignment-policies")
+            .WithTags("Assignment Policies & Weighted Round-Robin")
+            .RequireAuthorization();
+
+        ap.MapGet("/", async (SkillRoutingStore store, CancellationToken ct) =>
+        {
+            var (items, fairness) = await store.ListPoliciesAndFairnessAsync(ct);
+            return Results.Ok(new { items, fairness, total = items.Count });
+        });
+
+        ap.MapPost("/", async (
+            HttpContext http,
+            UpsertAssignmentPolicyRequest req,
+            SkillRoutingStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var (policy, audit, err) = await store.UpsertPolicyAsync(null, req, actor, role, ct);
+            if (policy is null) return Results.BadRequest(new { ok = false, error = err });
+            return Results.Created($"/api/v1/assignment-policies/{policy.Id}", new { ok = true, policy, audit });
+        });
+
+        ap.MapPut("/{id}", async (
+            HttpContext http,
+            string id,
+            UpsertAssignmentPolicyRequest req,
+            SkillRoutingStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var (policy, audit, err) = await store.UpsertPolicyAsync(id, req, actor, role, ct);
+            if (policy is null)
+            {
+                return err?.Contains("Không tìm thấy", StringComparison.OrdinalIgnoreCase) == true
+                    ? Results.NotFound(new { ok = false, error = err })
+                    : Results.BadRequest(new { ok = false, error = err });
+            }
+            return Results.Ok(new { ok = true, policy, audit });
+        });
+
+        ap.MapPatch("/{id}/toggle", async (
+            HttpContext http,
+            string id,
+            SkillRoutingStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var (policy, err) = await store.TogglePolicyAsync(id, actor, role, ct);
+            if (policy is null) return Results.NotFound(new { ok = false, error = err });
+            return Results.Ok(new { ok = true, policy });
+        });
+
+        app.MapPost("/api/v1/assignments/round-robin/next", async (
+            HttpContext http,
+            RoundRobinNextRequest? req,
+            SkillRoutingStore store,
+            CancellationToken ct) =>
+        {
+            var (actor, role) = ResolveActor(http);
+            var (result, status) = await store.RoundRobinNextAsync(req ?? new RoundRobinNextRequest(), actor, role, ct);
+            return status switch
+            {
+                404 => Results.NotFound(result),
+                409 => Results.Conflict(result),
+                _ => Results.Ok(result)
+            };
+        }).WithTags("Assignment Policies & Weighted Round-Robin").RequireAuthorization();
 
         return app;
     }
