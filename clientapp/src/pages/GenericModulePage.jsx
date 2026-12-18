@@ -327,6 +327,7 @@ export default function GenericModulePage() {
   }
 
   const exportColumns = cols.map(c => ({ header: colLabel(c), key: c, width: 20 }))
+  const displayCols = useMemo(() => cols.slice(0, 6), [cols])
   const friendlyTitle = formatFriendlyCatalogTitle(mod?.title)
 
   const kpiStats = useMemo(() => {
@@ -436,18 +437,18 @@ export default function GenericModulePage() {
           <table data-no-row-detail="true">
             <thead>
               <tr>
-                {cols.map(c => <th key={c}>{colLabel(c)}</th>)}
+                {displayCols.map(c => <th key={c}>{colLabel(c)}</th>)}
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 24 }}>Đang tải dữ liệu...</td></tr>}
-              {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, cols.length + 1)} className="center muted" style={{ padding: 24 }}>Chưa có dữ liệu.</td></tr>}
+              {loading && <tr><td colSpan={Math.max(1, displayCols.length + 1)} className="center muted" style={{ padding: 24 }}>Đang tải dữ liệu...</td></tr>}
+              {!loading && rows.length === 0 && <tr><td colSpan={Math.max(1, displayCols.length + 1)} className="center muted" style={{ padding: 24 }}>Chưa có dữ liệu.</td></tr>}
               {!loading && rows.map((row, idx) => {
                 const rowFile = extractRowFileInfo(row, mod)
                 return (
                   <tr key={getRowKey(row) + '_' + idx} {...clickableRowProps(() => setDetailRow(row), `Xem chi tiết ${getRowKey(row)}`)}>
-                    {cols.map(c => {
+                    {displayCols.map(c => {
                       const val = row[c]
                       const cl = c.toLowerCase()
                       const meta = fieldMetaMap[cl]

@@ -87,6 +87,15 @@ const EXTERNAL_SYNC_GROUPS = new Set([
 
 const NAV_GROUPS = [
   {
+    key: 'overview',
+    label: 'Tổng quan',
+    icon: LayoutDashboard,
+    matchPaths: ['/'],
+    baseItems: [
+      { to: '/', label: 'Tổng quan CSKH (Dashboard)', end: true },
+    ],
+  },
+  {
     key: 'customers',
     label: 'Khách hàng',
     icon: Users,
@@ -147,10 +156,9 @@ const NAV_GROUPS = [
     key: 'reports',
     label: 'Báo cáo',
     icon: BarChart3,
-    matchPaths: ['/', '/reports'],
+    matchPaths: ['/reports'],
     isReportsGroup: true,
     baseItems: [
-      { to: '/', label: 'Tổng quan CSKH (Dashboard)', end: true },
       { to: '/reports', label: 'Trung tâm Báo cáo KPI & SLA', end: true },
     ],
   },
@@ -252,7 +260,7 @@ function Shell({ user, orgs, ssoInfo, onSwitchOrg, onLogout }) {
       const leftW = brandClusterRef.current?.offsetWidth || 270
       const rightW = rightControlsRef.current?.offsetWidth || 300
       const available = Math.max(0, totalW - leftW - rightW - 72)
-      const itemWidths = [110, 90, 106, 98, 114, 92, 102, 112, 104]
+      const itemWidths = [96, 110, 90, 106, 98, 114, 92, 102, 112, 104]
       const totalNeeded = itemWidths.reduce((a, b) => a + b, 0)
       if (available >= totalNeeded) {
         setVisibleNavCount(NAV_GROUPS.length)
