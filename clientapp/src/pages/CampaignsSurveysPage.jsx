@@ -1113,14 +1113,14 @@ function ZaloEmailPanel() {
             <div className="dl-item"><span className="k">Hình thức</span><span className="v">{zaloDetail.campaign?.zaloSendType}</span></div>
             <div className="dl-item"><span className="k">Trạng thái</span><span className="v"><StatusBadge value={zaloDetail.campaign?.zaloCpnStatus} /></span></div>
           </div>
-          <div className="section-h"><span>Danh sách người nhận ({(zaloDetail.recipients || []).length})</span></div>
+          <div className="section-h"><span>Danh sách người nhận ({(zaloDetail.details || zaloDetail.recipients || []).length})</span></div>
           <div className="table-wrap">
             <table>
               <thead><tr><th>Mã KH</th><th>Khách hàng</th><th>SĐT</th><th>Trạng thái</th></tr></thead>
               <tbody>
-                {(zaloDetail.recipients || []).length === 0 && <tr><td colSpan={4} className="muted center">Chưa có người nhận.</td></tr>}
-                {(zaloDetail.recipients || []).map((r, i) => (
-                  <tr key={r.id || i}><td className="mono">{r.customerCode}</td><td>{r.customerName}</td><td className="mono">{r.customerPhone}</td><td><StatusBadge value={r.status || 'PENDING'} /></td></tr>
+                {(zaloDetail.details || zaloDetail.recipients || []).length === 0 && <tr><td colSpan={4} className="muted center">Chưa có người nhận.</td></tr>}
+                {(zaloDetail.details || zaloDetail.recipients || []).map((r, i) => (
+                  <tr key={r.id || i}><td className="mono">{r.customerCode}</td><td>{r.customerName}</td><td className="mono">{r.customerPhone}</td><td><StatusBadge value={r.zaloCpnDtlStatus || r.status || 'PENDING'} /></td></tr>
                 ))}
               </tbody>
             </table>

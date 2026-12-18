@@ -9,6 +9,7 @@ public record MstCustomerV20Page(List<MstCustomerV20> Items, int Total, int Page
 
 public record CarCarUpdateReq(
     string? SrcOrgID = null,
+    string? CustomerCodeSys = null,
     string? PlateNo = null,
     string? VIN = null,
     string? ColorCode = null,
@@ -154,6 +155,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
         var row = new CarCar
         {
             PlateNoSys = id,
+            CustomerCodeSys = string.IsNullOrWhiteSpace(model.CustomerCodeSys) ? null : model.CustomerCodeSys.Trim(),
             SrcOrgID = string.IsNullOrWhiteSpace(model.SrcOrgID) ? "ORG_DEFAULT" : model.SrcOrgID.Trim(),
             PlateNo = model.PlateNo.Trim(),
             VIN = model.VIN?.Trim(),
@@ -193,6 +195,7 @@ public class CarCustomerV20Service(AppDbContext db) : ICarCustomerV20Service
             item.PlateNo = req.PlateNo.Trim();
         }
         if (req.SrcOrgID != null) item.SrcOrgID = req.SrcOrgID.Trim();
+        if (req.CustomerCodeSys != null) item.CustomerCodeSys = string.IsNullOrWhiteSpace(req.CustomerCodeSys) ? null : req.CustomerCodeSys.Trim();
         if (req.VIN != null) item.VIN = req.VIN.Trim();
         if (req.ColorCode != null) item.ColorCode = req.ColorCode.Trim();
         if (req.ColorName != null) item.ColorName = req.ColorName.Trim();

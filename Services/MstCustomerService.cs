@@ -335,9 +335,13 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Distinct()
             .ToList();
-        var cars = roPlates.Count > 0
-            ? await db.CarCars.AsNoTracking().Where(car => roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo)).OrderByDescending(car => car.Id).Take(30).ToListAsync()
-            : [];
+        var cars = await db.CarCars
+            .AsNoTracking()
+            .Where(car => (car.CustomerCodeSys != null && keyList.Contains(car.CustomerCodeSys))
+                          || (roPlates.Count > 0 && (roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo))))
+            .OrderByDescending(car => car.Id)
+            .Take(30)
+            .ToListAsync();
         var custName = c.CustomerName.Trim();
         var productIds = await db.PrdProductIds
             .Where(p => (p.Buyer != null && (p.Buyer == custName || p.Buyer == c.CustomerCode))

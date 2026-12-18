@@ -1305,6 +1305,7 @@ function Customer360Workspace({ customerCode }) {
                               () =>
                                 api.carCreate({
                                   plateNoSys: plateSys,
+                                  customerCodeSys: customerCode,
                                   plateNo: newCar.plateNo.trim(),
                                   vin: newCar.vin.trim() || null,
                                   brandCode: newCar.brandCode.trim() || 'HYUNDAI',

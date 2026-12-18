@@ -33,6 +33,7 @@ public class CarCar : IOrgOwned
     public Guid OrgId { get; set; }
 
     public string PlateNoSys { get; set; } = "";              // Car_Car.cs:11 — Mã xe hệ thống
+    public string? CustomerCodeSys { get; set; }              // Mã KH sở hữu xe (Customer 360°)
     public string? SrcOrgID { get; set; }                     // Car_Car.cs:13 (OrgID -> SrcOrgID)
     public string PlateNo { get; set; } = "";                 // Car_Car.cs:15 — Biển số
     public string? VIN { get; set; }                          // Car_Car.cs:17 — Số khung

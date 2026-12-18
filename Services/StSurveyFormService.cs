@@ -6,7 +6,21 @@ namespace MiniCSKH.Services;
 
 public record StSurveyFormPage(List<StSurveyForm> Items, int Total, int Page, int PageSize);
 public record StSurveyFormUpdateReq(string? FrmSurveyName = null, string? FrmSurveyDesc = null, string? Remark = null, string? FlagActive = null);
-public record SvCallSurveyUpdateReq(string? SurveyStatus = null, string? JsonSurveyInfo = null, string? SurveyBy = null);
+public record SvCallSurveyUpdateReq(
+    string? SurveyStatus = null,
+    string? JsonSurveyInfo = null,
+    string? SurveyBy = null,
+    string? SurveyName = null,
+    string? CallId = null,
+    string? OrgIDCreate = null,
+    string? AgentCodeCreate = null,
+    string? ETScrTplCodeSys = null,
+    string? OrgIDSurvey = null,
+    string? AgentCodeSurvey = null,
+    string? AgentNameSurvey = null,
+    string? SurveyDate = null,
+    string? cc_StartDTime = null,
+    string? cc_RecFilePath = null);
 
 public interface IStSurveyFormService
 {
@@ -21,6 +35,7 @@ public interface IStSurveyFormService
 
     Task<List<SvCallSurvey>> SearchCallSurveysAsync(string? status = null, string? agentCode = null);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SvCallSurvey? Data)> CreateCallSurveyAsync(SvCallSurvey model, string user);
+    Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SvCallSurvey? Data)> UpdateCallSurveyAsync(string surveyCode, SvCallSurveyUpdateReq req, string user);
     Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SvCallSurvey? Data)> RespondCallSurveyAsync(string surveyCode, SvCallSurveyUpdateReq req, string user);
 }
 
@@ -197,6 +212,40 @@ public class StSurveyFormService(AppDbContext db) : IStSurveyFormService
         db.SvCallSurveys.Add(row);
         await db.SaveChangesAsync();
         return (true, 200, null, $"Đã tạo khảo sát cuộc gọi '{code}'.", row);
+    }
+
+    public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SvCallSurvey? Data)> UpdateCallSurveyAsync(string surveyCode, SvCallSurveyUpdateReq req, string user)
+    {
+        if (string.IsNullOrWhiteSpace(surveyCode)) return (false, 400, StSurveyFormErr.StSurveyFormUpdate_InvalidInput, "Thiếu SurveyCode.", null);
+        var c = surveyCode.Trim();
+        var item = await db.SvCallSurveys.FirstOrDefaultAsync(x => x.SurveyCode == c);
+        if (item == null) return (false, 404, StSurveyFormErr.St_SurveyForm_CheckDB_FrmSurveyNotFound, $"Không tìm thấy khảo sát '{c}'.", null);
+
+        if (req.SurveyName != null)
+        {
+            if (string.IsNullOrWhiteSpace(req.SurveyName))
+                return (false, 400, StSurveyFormErr.StSurveyFormUpdate_InvalidInput, "SurveyName không được rỗng.", null);
+            item.SurveyName = req.SurveyName.Trim();
+        }
+        if (req.CallId != null) item.CallId = string.IsNullOrWhiteSpace(req.CallId) ? null : req.CallId.Trim();
+        if (req.OrgIDCreate != null) item.OrgIDCreate = string.IsNullOrWhiteSpace(req.OrgIDCreate) ? null : req.OrgIDCreate.Trim();
+        if (req.AgentCodeCreate != null) item.AgentCodeCreate = string.IsNullOrWhiteSpace(req.AgentCodeCreate) ? null : req.AgentCodeCreate.Trim();
+        if (req.ETScrTplCodeSys != null) item.ETScrTplCodeSys = string.IsNullOrWhiteSpace(req.ETScrTplCodeSys) ? null : req.ETScrTplCodeSys.Trim();
+        if (req.OrgIDSurvey != null) item.OrgIDSurvey = string.IsNullOrWhiteSpace(req.OrgIDSurvey) ? null : req.OrgIDSurvey.Trim();
+        if (req.AgentCodeSurvey != null) item.AgentCodeSurvey = req.AgentCodeSurvey.Trim();
+        if (req.AgentNameSurvey != null) item.AgentNameSurvey = string.IsNullOrWhiteSpace(req.AgentNameSurvey) ? null : req.AgentNameSurvey.Trim();
+        if (req.SurveyDate != null) item.SurveyDate = string.IsNullOrWhiteSpace(req.SurveyDate) ? null : req.SurveyDate.Trim();
+        if (req.JsonSurveyInfo != null) item.JsonSurveyInfo = string.IsNullOrWhiteSpace(req.JsonSurveyInfo) ? null : req.JsonSurveyInfo.Trim();
+        if (req.SurveyStatus != null && !string.IsNullOrWhiteSpace(req.SurveyStatus)) item.SurveyStatus = req.SurveyStatus.Trim();
+        if (req.SurveyBy != null) item.SurveyBy = string.IsNullOrWhiteSpace(req.SurveyBy) ? null : req.SurveyBy.Trim();
+        if (req.cc_StartDTime != null) item.cc_StartDTime = string.IsNullOrWhiteSpace(req.cc_StartDTime) ? null : req.cc_StartDTime.Trim();
+        if (req.cc_RecFilePath != null) item.cc_RecFilePath = string.IsNullOrWhiteSpace(req.cc_RecFilePath) ? null : req.cc_RecFilePath.Trim();
+
+        var now = NowStr();
+        item.LogLUDTimeUTC = now;
+        item.LogLUBy = user;
+        await db.SaveChangesAsync();
+        return (true, 200, null, $"Đã cập nhật khảo sát cuộc gọi '{c}'.", item);
     }
 
     public async Task<(bool Ok, int HttpStatus, string? ErrorCode, string Message, SvCallSurvey? Data)> RespondCallSurveyAsync(string surveyCode, SvCallSurveyUpdateReq req, string user)

@@ -1366,12 +1366,14 @@ public class AppDbContext : DbContext
         b.Entity<CarCar>(e =>
         {
             e.Property(x => x.SrcOrgID).HasColumnName("SrcOrgID").HasMaxLength(50);
+            e.Property(x => x.CustomerCodeSys).HasMaxLength(60);
             e.Property(x => x.PlateNoSys).HasMaxLength(80);
             e.Property(x => x.PlateNo).HasMaxLength(50);
             e.Property(x => x.VIN).HasMaxLength(80);
             e.Property(x => x.FlagActive).HasMaxLength(5);
             e.HasIndex(x => new { x.OrgId, x.PlateNoSys });
             e.HasIndex(x => new { x.OrgId, x.PlateNo });
+            e.HasIndex(x => new { x.OrgId, x.CustomerCodeSys });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
         b.Entity<MstCustomerV20>(e =>

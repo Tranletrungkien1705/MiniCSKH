@@ -68,6 +68,13 @@ public class ApiStSurveyFormController(IStSurveyFormService svc) : ControllerBas
         return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
+    [HttpPut("api/v1/sv-call-survey/{code}")]
+    public async Task<IActionResult> UpdateCallSurvey(string code, [FromBody] SvCallSurveyUpdateReq? r)
+    {
+        var res = await svc.UpdateCallSurveyAsync(code, r ?? new SvCallSurveyUpdateReq(), CurrentUser());
+        return res.Ok ? Ok(new { ok = true, message = res.Message, data = res.Data }) : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
+    }
+
     [HttpPut("api/v1/sv-call-survey/{code}/respond")]
     public async Task<IActionResult> RespondCallSurvey(string code, [FromBody] SvCallSurveyUpdateReq? r)
     {
