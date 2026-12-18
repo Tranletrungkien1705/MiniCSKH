@@ -206,7 +206,7 @@ public class SysAccessService(AppDbContext db) : ISysAccessService
         var added = cleanCodes.Select(c => new SysAccess { GroupCode = g, ObjectCode = c, LogLUDTimeUTC = now, LogLUBy = currentUser }).ToList();
         if (added.Count > 0) db.SysAccesses.AddRange(added);
         await db.SaveChangesAsync();
-        var totalForGroup = await db.SysAccesses.Where(x => x.GroupCode == g).ToListAsync();
+        var totalForGroup = await db.SysAccesses.AsNoTracking().Where(x => x.GroupCode == g).ToListAsync();
         return (true, 200, null, $"Đã lưu {added.Count} quyền trong phạm vi hiển thị (tổng {totalForGroup.Count} quyền) cho nhóm '{g}'.", totalForGroup);
     }
 }

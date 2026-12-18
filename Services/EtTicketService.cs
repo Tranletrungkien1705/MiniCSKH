@@ -851,7 +851,7 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
 
     private async Task SyncFollowerSummaryAsync(EtTicket t)
     {
-        var all = await db.EtTicketFollowers.Where(f => f.TicketID == t.TicketID).ToListAsync();
+        var all = await db.EtTicketFollowers.AsNoTracking().Where(f => f.TicketID == t.TicketID).ToListAsync();
         ApplyFollowerSummary(t, all);
         await db.SaveChangesAsync();
     }

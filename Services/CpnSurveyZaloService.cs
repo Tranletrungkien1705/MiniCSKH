@@ -358,7 +358,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
 
         await db.SaveChangesAsync();
 
-        var allRows = await db.EtTicketCpnSurveys.Where(x => x.CpnSvTicketCode == c).ToListAsync();
+        var allRows = await db.EtTicketCpnSurveys.AsNoTracking().Where(x => x.CpnSvTicketCode == c).ToListAsync();
         cpn.QtyTicket = allRows.Select(x => x.TicketID).Distinct().Count();
         cpn.QtySent = allRows.Count;
         var responded = allRows.Where(x => !string.IsNullOrWhiteSpace(x.ColValue)).ToList();
@@ -608,7 +608,7 @@ public partial class CpnSurveyZaloService(AppDbContext db) : ICpnSurveyZaloServi
         if (await db.CpnZaloCampaignDtls.AnyAsync(x => x.ZaloCpnCode == c && x.CustomerPhone == phone))
             return (false, 409, CpnSurveyZaloErr.CpnZaloCampaignDtlImport_CustomerPhoneDuplicate, $"Số điện thoại '{phone}' đã tồn tại trong chiến dịch '{c}'.", null);
 
-        var dtls = await db.CpnZaloCampaignDtls.Where(x => x.ZaloCpnCode == c).ToListAsync();
+        var dtls = await db.CpnZaloCampaignDtls.AsNoTracking().Where(x => x.ZaloCpnCode == c).ToListAsync();
         var nextIdx = dtls.Count == 0 ? 1 : dtls.Max(x => x.Idx) + 1;
         var now = NowStr();
 

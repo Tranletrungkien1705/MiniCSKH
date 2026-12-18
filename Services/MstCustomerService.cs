@@ -187,7 +187,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .ToListAsync();
         var convs = csIds.Count == 0
             ? []
-            : await db.Conversations.Where(cv => csIds.Contains(cv.CustomerId)).OrderByDescending(cv => cv.Id).Take(50).ToListAsync();
+            : await db.Conversations.AsNoTracking().Where(cv => csIds.Contains(cv.CustomerId)).OrderByDescending(cv => cv.Id).Take(50).ToListAsync();
 
         // Tập mã khách hàng tương đương (MstCustomer.CustomerCode + MstCustomerV20 liên kết qua mã / SĐT / email)
         var v20Codes = await db.MstCustomerV20s
@@ -231,7 +231,7 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .Distinct()
             .ToList();
         var cars = roPlates.Count > 0
-            ? await db.CarCars.Where(car => roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo)).OrderByDescending(car => car.Id).Take(30).ToListAsync()
+            ? await db.CarCars.AsNoTracking().Where(car => roPlates.Contains(car.PlateNoSys) || roPlates.Contains(car.PlateNo)).OrderByDescending(car => car.Id).Take(30).ToListAsync()
             : [];
         var custName = c.CustomerName.Trim();
         var productIds = await db.PrdProductIds
@@ -253,17 +253,17 @@ public partial class MstCustomerService(AppDbContext db) : IMstCustomerService
             .Distinct()
             .ToList();
         var invoices = orderCodes.Count > 0
-            ? await db.OsInvoiceInvoiceTempDtls.Where(i => orderCodes.Contains(i.InvoiceCode)).OrderByDescending(i => i.Id).Take(50).ToListAsync()
+            ? await db.OsInvoiceInvoiceTempDtls.AsNoTracking().Where(i => orderCodes.Contains(i.InvoiceCode)).OrderByDescending(i => i.Id).Take(50).ToListAsync()
             : [];
 
         var etTicketIds = etTickets.Select(t => t.TicketID).Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
         var surveys = etTicketIds.Count == 0
             ? []
-            : await db.EtTicketCpnSurveys.Where(s => etTicketIds.Contains(s.TicketID)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
+            : await db.EtTicketCpnSurveys.AsNoTracking().Where(s => etTicketIds.Contains(s.TicketID)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
         var legacyIds = tickets.Select(t => t.Id).ToList();
         var csatResponses = legacyIds.Count == 0
             ? []
-            : await db.Surveys.Where(s => legacyIds.Contains(s.TicketId)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
+            : await db.Surveys.AsNoTracking().Where(s => legacyIds.Contains(s.TicketId)).OrderByDescending(s => s.Id).Take(50).ToListAsync();
 
         // 4. Quan hệ khách hàng (CustomerRelation + CustomerInCustomerV20)
         var groups = await db.MstCustomerInCustomerGroups

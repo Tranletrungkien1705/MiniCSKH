@@ -89,7 +89,7 @@ public class EtMetaColumnService(AppDbContext db) : IEtMetaColumnService
             }
             await db.SaveChangesAsync();
         }
-        var res = await db.EtDynamicColumns.Where(x => x.TicketID == tid).ToListAsync();
+        var res = await db.EtDynamicColumns.AsNoTracking().Where(x => x.TicketID == tid).ToListAsync();
         return (true, 200, null, $"Đã lưu {res.Count} cột động cho '{tid}'.", res);
     }
 

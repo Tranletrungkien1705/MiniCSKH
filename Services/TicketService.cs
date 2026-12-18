@@ -263,7 +263,7 @@ public class TicketService(AppDbContext db) : ITicketService
     public async Task<InboundCallResult> HandleInboundCallAsync(string phone, string? name, int? agentId)
     {
         phone = (phone ?? "").Trim();
-        var history = await db.Tickets.Where(t => t.CustomerPhone == phone).OrderByDescending(t => t.CreatedAt).ToListAsync();
+        var history = await db.Tickets.AsNoTracking().Where(t => t.CustomerPhone == phone).OrderByDescending(t => t.CreatedAt).ToListAsync();
         var open = history.Where(t => t.IsOpen).ToList();
         var known = history.FirstOrDefault()?.CustomerName;
         var custName = string.IsNullOrWhiteSpace(name) ? (known ?? "Khách gọi đến") : name.Trim();

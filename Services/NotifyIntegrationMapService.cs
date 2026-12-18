@@ -164,7 +164,7 @@ public class NotifyIntegrationMapService(AppDbContext db) : INotifyIntegrationMa
                 }
             }
             await db.SaveChangesAsync();
-            var list = await db.MapUserInNotifyTypes.Where(x => x.UserCode == uc).ToListAsync();
+            var list = await db.MapUserInNotifyTypes.AsNoTracking().Where(x => x.UserCode == uc).ToListAsync();
             return (true, 200, null, $"Đã cập nhật phân quyền thông báo cho '{uc}'.", list);
         }
 
