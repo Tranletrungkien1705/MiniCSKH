@@ -228,6 +228,18 @@ export const api = {
   customerMerge: (b) => apiFetch('/customers/merge', { method: 'POST', body: b }),
   customerEnrich: (idOrCode, b = {}) => apiFetch(`/customers/${encodeURIComponent(idOrCode)}/enrich`, { method: 'POST', body: b }),
 
+  // Saved Views & CRM Filter Presets
+  views: (f) => apiFetch('/views' + qs(f)),
+  viewPresets: (screenKey) => apiFetch('/views/presets' + qs({ screenKey })),
+  viewGet: (id) => apiFetch(`/views/${encodeURIComponent(id)}`),
+  viewCreate: (b) => apiFetch('/views', { method: 'POST', body: b }),
+  viewUpdate: (id, b) => apiFetch(`/views/${encodeURIComponent(id)}`, { method: 'PUT', body: b }),
+  viewPin: (id, isPinned) => apiFetch(`/views/${encodeURIComponent(id)}/pin`, { method: 'PATCH', body: { isPinned } }),
+  viewDelete: (id) => apiFetch(`/views/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  viewApply: (id, page = 1, pageSize = 50) => apiFetch(`/views/${encodeURIComponent(id)}/apply` + qs({ page, pageSize }), { method: 'POST', body: {} }),
+  viewEvaluate: (screenKey, preset, page = 1, pageSize = 50) =>
+    apiFetch('/views/evaluate', { method: 'POST', body: { screenKey, preset, page, pageSize } }),
+
   // SLA Automation Rules & Dry-Run
   automationRules: (f) => apiFetch('/automation-rules' + qs(f)),
   automationRuleCreate: (b) => apiFetch('/automation-rules', { method: 'POST', body: b }),

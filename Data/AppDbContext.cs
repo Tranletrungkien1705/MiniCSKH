@@ -368,6 +368,7 @@ public class AppDbContext : DbContext
     public DbSet<MstTicketResolutionCode> MstTicketResolutionCodes => Set<MstTicketResolutionCode>();
     public DbSet<MstSlaHoliday> MstSlaHolidays => Set<MstSlaHoliday>();
     public DbSet<CpnSurveyToken> CpnSurveyTokens => Set<CpnSurveyToken>();
+    public DbSet<UserSavedView> UserSavedViews => Set<UserSavedView>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -2804,6 +2805,18 @@ public class AppDbContext : DbContext
             e.Property(x => x.TicketID).HasMaxLength(60);
             e.HasIndex(x => x.Token);
             e.HasIndex(x => new { x.OrgId, x.TicketID });
+            e.HasQueryFilter(x => x.OrgId == _orgId);
+        });
+        b.Entity<UserSavedView>(e =>
+        {
+            e.ToTable("VinaSavedViews");
+            e.Property(x => x.ViewKey).HasMaxLength(80);
+            e.Property(x => x.OwnerKey).HasMaxLength(120);
+            e.Property(x => x.AppCode).HasMaxLength(64);
+            e.Property(x => x.ScreenKey).HasMaxLength(120);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.HasIndex(x => new { x.OrgId, x.AppCode, x.ScreenKey, x.OwnerKey });
+            e.HasIndex(x => new { x.OrgId, x.ViewKey });
             e.HasQueryFilter(x => x.OrgId == _orgId);
         });
     }

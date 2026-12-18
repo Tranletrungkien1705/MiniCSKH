@@ -109,6 +109,7 @@ builder.Services.AddScoped<EtTicketWorkflowEngine>();
 builder.Services.AddScoped<IEtTicketStateMachine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
 builder.Services.AddScoped<ISlaEscalationEngine>(sp => sp.GetRequiredService<EtTicketWorkflowEngine>());
 builder.Services.AddScoped<ISurveyAnalyticsService, SurveyAnalyticsService>();
+builder.Services.AddScoped<ISavedViewFilterService, SavedViewFilterService>();
 builder.Services.AddSingleton<ICskhErrorCodeRegistry, CskhErrorCodeRegistry>();
 builder.Services.AddHostedService<SlaEscalationHostedService>();
 builder.Services.AddSingleton<IVinaCopilotTool, ListSlaAtRiskTicketsTool>();

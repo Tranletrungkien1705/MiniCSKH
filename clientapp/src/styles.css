@@ -2805,3 +2805,12 @@ tbody tr.clickable:hover { background: #f4faf7; }
     padding: 10px 10px;
   }
 }
+
+/* Responsive SavedViewsBar containment (matches platform layout) */
+.vc-svb-chip-wrap, .vc-svb-chip, .vc-svb-form { max-width: 100%; min-width: 0; }
+.vc-svb-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-svb-input { min-width: 160px; max-width: 100%; flex: 1 1 160px; }
+@media (max-width: 768px) {
+  .vc-svb-form { width: 100%; }
+  .vc-svb-input { min-width: 0; width: 100%; }
+}

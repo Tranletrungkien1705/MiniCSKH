@@ -19,9 +19,10 @@ import { VinaSavedViewsBar } from '../vinacore-ui'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const CUSTOMER_DEFAULT_VIEWS = [
-  { id: 'cust_active', name: 'Đang hoạt động', filters: { status: '1' } },
+  { id: 'preset_cust_vip_unanswered', presetCode: 'VIP_UNANSWERED', name: 'Khách VIP chưa phản hồi', filters: { status: '1', VipOnly: true, UnansweredOnly: true, CustomerGroupCode: 'GRP_VIP' } },
+  { id: 'preset_cust_active', presetCode: 'CUSTOMER_ACTIVE', name: 'Đang hoạt động', filters: { status: '1' } },
   { id: 'cust_inactive', name: 'Ngưng hoạt động', filters: { status: '0' } },
-  { id: 'cust_corp', name: 'Khách doanh nghiệp (.vn)', filters: { email: '.vn' } },
+  { id: 'preset_cust_corp_vn', presetCode: 'CUSTOMER_CORP_VN', name: 'Khách doanh nghiệp (.vn)', filters: { email: '.vn' } },
 ]
 
 const CUST_COLUMNS = [
@@ -67,6 +68,9 @@ export default function CustomersPage() {
     code: '',
     status: '',
     createdDate: '',
+    VipOnly: false,
+    UnansweredOnly: false,
+    CustomerGroupCode: '',
   })
   const [visibleCols, setVisibleCols] = useState(DEFAULT_VISIBLE)
   const [selectedCodes, setSelectedCodes] = useState([])
@@ -86,6 +90,26 @@ export default function CustomersPage() {
   const load = async (f = applied, p = page, ps = pageSize) => {
     setLoading(true)
     try {
+      if (f.VipOnly || f.UnansweredOnly || f.CustomerGroupCode) {
+        const res = await api.viewEvaluate('customers', {
+          status: f.status !== '' ? String(f.status) : undefined,
+          name: f.name?.trim() || undefined,
+          email: f.email?.trim() || undefined,
+          phone: f.phone?.trim() || undefined,
+          code: f.code?.trim() || undefined,
+          VipOnly: Boolean(f.VipOnly),
+          UnansweredOnly: Boolean(f.UnansweredOnly),
+          CustomerGroupCode: f.CustomerGroupCode || undefined,
+        }, p, ps)
+        let items = res?.items || []
+        if (f.createdDate) {
+          items = items.filter((x) => String(x.createdDate || '').slice(0, 10) === f.createdDate)
+        }
+        setRows(items)
+        setTotal(f.createdDate ? items.length : (res?.total ?? items.length))
+        return
+      }
+
       const qCombined = f.code.trim() || f.name.trim() || f.phone.trim() || f.email.trim()
       const r = await api.customers({
         q: qCombined,
@@ -214,12 +238,12 @@ export default function CustomersPage() {
       searchBusy={loading}
       onSearch={() => {
         setPage(1)
-        setApplied({ ...draft })
+        setApplied({ ...draft, VipOnly: false, UnansweredOnly: false, CustomerGroupCode: '' })
       }}
       onReset={() => {
         const empty = { name: '', email: '', phone: '', code: '', status: '', createdDate: '' }
         setDraft(empty)
-        setApplied(empty)
+        setApplied({ ...empty, VipOnly: false, UnansweredOnly: false, CustomerGroupCode: '' })
         setPage(1)
       }}
       page={page}
@@ -262,24 +286,29 @@ export default function CustomersPage() {
           screenKey="customers"
           currentFilters={applied}
           defaultViews={CUSTOMER_DEFAULT_VIEWS}
-          apiBaseUrl="/api/v1/saved-views"
+          apiBaseUrl="/api/v1/views"
           onApplyView={(filters) => {
-            const next = {
+            const nextDraft = {
               name: filters?.name || '',
               email: filters?.email || '',
               phone: filters?.phone || '',
               code: filters?.code || '',
-              status: filters?.status !== undefined ? String(filters.status) : '',
+              status: filters?.status !== undefined && filters?.status !== null ? String(filters.status) : '',
               createdDate: filters?.createdDate || '',
             }
-            setDraft(next)
-            setApplied(next)
+            setDraft(nextDraft)
+            setApplied({
+              ...nextDraft,
+              VipOnly: Boolean(filters?.VipOnly),
+              UnansweredOnly: Boolean(filters?.UnansweredOnly),
+              CustomerGroupCode: filters?.CustomerGroupCode || '',
+            })
             setPage(1)
           }}
           onResetFilters={() => {
             const empty = { name: '', email: '', phone: '', code: '', status: '', createdDate: '' }
             setDraft(empty)
-            setApplied(empty)
+            setApplied({ ...empty, VipOnly: false, UnansweredOnly: false, CustomerGroupCode: '' })
             setPage(1)
           }}
         />

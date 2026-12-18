@@ -30,10 +30,10 @@ import { VinaSavedViewsBar } from '../vinacore-ui'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
 const ET_DEFAULT_SAVED_VIEWS = [
-  { id: 'et_urgent', name: 'Ưu tiên Khẩn cấp', filters: { TicketPriority: 'URGENT' } },
-  { id: 'et_overdue', name: 'Quá hạn SLA', filters: { statusTab: 'SLA' } },
-  { id: 'et_unprocessed', name: 'Chưa xử lý', filters: { statusTab: 'UNPROCESSED' } },
-  { id: 'et_cskh', name: 'Phòng CSKH', filters: { DepartmentCode: 'CSKH' } },
+  { id: 'preset_et_sla_overdue', presetCode: 'TICKET_SLA_OVERDUE', name: 'Ticket Quá hạn SLA', filters: { statusTab: 'SLA', SlaOverdueOnly: true } },
+  { id: 'preset_et_pending_approval_today', presetCode: 'PENDING_APPROVAL_TODAY', name: 'Phiếu chờ duyệt hôm nay', filters: { PendingApprovalToday: true, CreatedTodayOnly: true, TicketStatus: 'PENDING' } },
+  { id: 'preset_et_urgent', presetCode: 'TICKET_URGENT', name: 'Ưu tiên Khẩn cấp', filters: { TicketPriority: 'URGENT' } },
+  { id: 'preset_et_dept_cskh', presetCode: 'TICKET_DEPT_CSKH', name: 'Phòng CSKH', filters: { DepartmentCode: 'CSKH' } },
 ]
 
 const LEGACY_DEFAULT_SAVED_VIEWS = [
@@ -205,6 +205,10 @@ function EticketV20Panel({
     TicketID: '',
     TicketPriority: '',
     AgentCode: '',
+    PendingApprovalToday: false,
+    CreatedTodayOnly: false,
+    SlaOverdueOnly: false,
+    VipOnly: false,
   })
   const [visibleCols, setVisibleCols] = useState(ET_DEFAULT_COLS)
   const [selectedIds, setSelectedIds] = useState([])
@@ -230,7 +234,15 @@ function EticketV20Panel({
   const load = async (f = applied) => {
     setLoading(true)
     try {
-      const r = await api.etickets(f)
+      const apiFilter = {
+        DepartmentCode: f.DepartmentCode || '',
+        TicketStatus: f.PendingApprovalToday ? '' : (f.TicketStatus || ''),
+        TicketName: f.TicketName || '',
+        TicketID: f.TicketID || '',
+        TicketPriority: f.TicketPriority || '',
+        AgentCode: f.AgentCode || '',
+      }
+      const r = await api.etickets(apiFilter)
       setRows(r.items || [])
       setPage(1)
     } catch (e) {
@@ -264,26 +276,46 @@ function EticketV20Panel({
   }, [rows])
 
   const filteredRows = useMemo(() => {
-    if (statusTab === 'ALL') return rows
-    if (statusTab === 'UNPROCESSED') return rows.filter((r) => isUnprocessedStatus(r.ticketStatus))
-    if (statusTab === 'PROCESSING') {
-      return rows.filter((r) => {
+    let list = rows
+    if (statusTab === 'UNPROCESSED') list = list.filter((r) => isUnprocessedStatus(r.ticketStatus))
+    else if (statusTab === 'PROCESSING') {
+      list = list.filter((r) => {
         const st = String(r.ticketStatus || '').toUpperCase()
         return st === 'PROCESSING' || st === 'ESCALATED' || st === 'REOPENED' || st.startsWith('ONHOLD')
       })
-    }
-    if (statusTab === 'SLA') {
-      return rows.filter((r) => r.flagOutOfDate || String(r.slaWarningLevel || '').toUpperCase() === 'BREACH_100')
-    }
-    if (statusTab === 'SOLVED') return rows.filter((r) => String(r.ticketStatus || '').toUpperCase() === 'SOLVED')
-    if (statusTab === 'CLOSED') {
-      return rows.filter((r) => {
+    } else if (statusTab === 'SLA') {
+      list = list.filter((r) => r.flagOutOfDate || String(r.slaWarningLevel || '').toUpperCase() === 'BREACH_100')
+    } else if (statusTab === 'SOLVED') {
+      list = list.filter((r) => String(r.ticketStatus || '').toUpperCase() === 'SOLVED')
+    } else if (statusTab === 'CLOSED') {
+      list = list.filter((r) => {
         const st = String(r.ticketStatus || '').toUpperCase()
         return st === 'CLOSED' || st.startsWith('CANCEL')
       })
     }
-    return rows
-  }, [rows, statusTab])
+
+    if (applied.PendingApprovalToday) {
+      const now = new Date()
+      const localDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      const utcDay = now.toISOString().slice(0, 10)
+      const pendingSet = new Set(['PENDING', 'ONHOLD', 'ONHOLD_CUSTOMER', 'ONHOLD_3RD', 'NEW', 'OPEN'])
+      list = list.filter((r) => {
+        const st = String(r.ticketStatus || '').toUpperCase()
+        if (!pendingSet.has(st)) return false
+        const created = String(r.createDTimeUTC || r.receptionDTimeUTC || '')
+        return created.startsWith(localDay) || created.startsWith(utcDay)
+      })
+    }
+
+    if (applied.VipOnly) {
+      list = list.filter((r) =>
+        String(r.tags || '').toLowerCase().includes('vip') ||
+        String(r.departmentCode || '').toUpperCase() === 'VIP'
+      )
+    }
+
+    return list
+  }, [rows, statusTab, applied])
 
   const pagedRows = useMemo(
     () => filteredRows.slice((page - 1) * pageSize, page * pageSize),
@@ -384,9 +416,9 @@ function EticketV20Panel({
         setPage(1)
         if (draft.TicketStatus === 'OVERDUE') {
           setStatusTab('SLA')
-          setApplied({ ...draft, TicketStatus: '' })
+          setApplied({ ...draft, TicketStatus: '', PendingApprovalToday: false, CreatedTodayOnly: false, SlaOverdueOnly: true, VipOnly: false })
         } else {
-          setApplied({ ...draft })
+          setApplied({ ...draft, PendingApprovalToday: false, CreatedTodayOnly: false, SlaOverdueOnly: false, VipOnly: false })
         }
       }}
       onReset={() => {
@@ -399,7 +431,7 @@ function EticketV20Panel({
           AgentCode: '',
         }
         setDraft(empty)
-        setApplied(empty)
+        setApplied({ ...empty, PendingApprovalToday: false, CreatedTodayOnly: false, SlaOverdueOnly: false, VipOnly: false })
         setStatusTab('ALL')
         setPage(1)
       }}
@@ -429,35 +461,44 @@ function EticketV20Panel({
         <VinaSavedViewsBar
           appCode="minicskh"
           screenKey="etickets"
-          currentFilters={{ ...applied, statusTab }}
+          currentFilters={{
+            ...applied,
+            ...(statusTab && statusTab !== 'ALL' ? { statusTab } : {}),
+          }}
           defaultViews={ET_DEFAULT_SAVED_VIEWS}
-          apiBaseUrl="/api/v1/saved-views"
+          apiBaseUrl="/api/v1/views"
           onApplyView={(filters) => {
             if (!filters || Object.keys(filters).length === 0) {
               const empty = { DepartmentCode: '', TicketStatus: '', TicketName: '', TicketID: '', TicketPriority: '', AgentCode: '' }
               setDraft(empty)
-              setApplied(empty)
+              setApplied({ ...empty, PendingApprovalToday: false, CreatedTodayOnly: false, SlaOverdueOnly: false, VipOnly: false })
               setStatusTab('ALL')
               setPage(1)
               return
             }
-            const next = {
+            const nextDraft = {
               DepartmentCode: filters.DepartmentCode || '',
-              TicketStatus: filters.TicketStatus || '',
+              TicketStatus: filters.PendingApprovalToday ? '' : (filters.TicketStatus || ''),
               TicketName: filters.TicketName || '',
               TicketID: filters.TicketID || '',
               TicketPriority: filters.TicketPriority || '',
               AgentCode: filters.AgentCode || '',
             }
-            setDraft(next)
-            setApplied(next)
-            setStatusTab(filters.statusTab || 'ALL')
+            setDraft(nextDraft)
+            setApplied({
+              ...nextDraft,
+              PendingApprovalToday: Boolean(filters.PendingApprovalToday),
+              CreatedTodayOnly: Boolean(filters.CreatedTodayOnly),
+              SlaOverdueOnly: Boolean(filters.SlaOverdueOnly),
+              VipOnly: Boolean(filters.VipOnly),
+            })
+            setStatusTab(filters.SlaOverdueOnly ? 'SLA' : (filters.statusTab || 'ALL'))
             setPage(1)
           }}
           onResetFilters={() => {
             const empty = { DepartmentCode: '', TicketStatus: '', TicketName: '', TicketID: '', TicketPriority: '', AgentCode: '' }
             setDraft(empty)
-            setApplied(empty)
+            setApplied({ ...empty, PendingApprovalToday: false, CreatedTodayOnly: false, SlaOverdueOnly: false, VipOnly: false })
             setStatusTab('ALL')
             setPage(1)
           }}
@@ -782,7 +823,7 @@ function LegacyTicketsPanel({ initialLegacyId = null, initialQuery = '', onSwitc
             screenKey="etickets_legacy"
             currentFilters={applied}
             defaultViews={LEGACY_DEFAULT_SAVED_VIEWS}
-            apiBaseUrl="/api/v1/saved-views"
+            apiBaseUrl="/api/v1/views"
             onApplyView={(filters) => {
               const next = { status: filters?.status ?? '', q: filters?.q ?? '' }
               setDraft(next)

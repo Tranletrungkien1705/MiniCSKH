@@ -134,6 +134,7 @@ public static partial class Seeder
         }
 
         await SeedSkyCsAsync(db);
+        await SeedSavedViewsAsync(db);
 
         if (includeRichEnterpriseDemo)
             await SafeSeedStepAsync(db, nameof(SeedRichEnterpriseDemoAsync), () => SeedRichEnterpriseDemoAsync(db));
@@ -3193,7 +3194,7 @@ public static partial class Seeder
             MakeEt("ETDEMO260009", EtTicketConst.STATUS_OPEN, "Yêu cầu tích hợp Webhook trạng thái eTicket sang ERP nội bộ", "Khách hàng cần tài liệu API và token sandbox để tích hợp.", "CONSULT", EtTicketConst.PRIORITY_HIGH, "EMAIL", "EMAIL", "KH0009", "Công ty CP Công nghệ Tân Tiến", "0962334455", "it@tantien.com.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, 3, 1, 8, 0, "api,webhook"),
             MakeEt("ETDEMO260010", EtTicketConst.STATUS_NEW, "Đăng ký thêm 10 máy nhánh tổng đài cho mùa cao điểm du lịch", "Khách sạn Hải Âu đề xuất mở rộng tổng đài lễ tân và đặt phòng.", "CONSULT", EtTicketConst.PRIORITY_NORMAL, "CALL", "HOTLINE", "KH0011", "Khách sạn Hải Âu Nha Trang", "0981223344", "letan@haiaunhatrang.vn", "VIP", "Tổ Chăm sóc Khách hàng VIP", ag0, slaB, 16, 1, 0, 0, "mo rong,tong dai"),
             MakeEt("ETDEMO260011", EtTicketConst.STATUS_PROCESSING, "Kiểm tra cảnh báo trễ phản hồi kênh Facebook Fanpage", "Tin nhắn từ Fanpage chưa tự đẩy về hàng đợi phân bổ tự động.", "INCIDENT", EtTicketConst.PRIORITY_HIGH, "FACEBOOK", "FANPAGE", "KH0013", "Nhà hàng Sen Việt", "0703998877", "quanly@senvietfood.vn", "TECH", "Phòng Hỗ trợ Kỹ thuật", ag1, slaA, -3, 7, 28, 260, "facebook,omnichannel"),
-            MakeEt("ETDEMO260012", EtTicketConst.STATUS_PENDING, "Chờ xác nhận danh sách số điện thoại gửi chiến dịch ZNS", "Đang chờ phòng Marketing khách hàng chốt file Excel danh sách 500 số.", "SUPPORT", EtTicketConst.PRIORITY_NORMAL, "ZALO", "ZALO_OA", "KH0012", "Công ty TNHH Dược phẩm Bảo Minh", "0886554433", "kinhdoanh@duocbaominh.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 18, 10, 20, 60, "chien dich,zns"),
+            MakeEt("ETDEMO260012", EtTicketConst.STATUS_PENDING, "Chờ xác nhận danh sách số điện thoại gửi chiến dịch ZNS", "Đang chờ phòng Marketing khách hàng chốt file Excel danh sách 500 số.", "SUPPORT", EtTicketConst.PRIORITY_NORMAL, "ZALO", "ZALO_OA", "KH0012", "Công ty TNHH Dược phẩm Bảo Minh", "0886554433", "kinhdoanh@duocbaominh.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 18, 0, 20, 60, "chien dich,zns"),
             MakeEt("ETDEMO260013", EtTicketConst.STATUS_SOLVED, "Xử lý sai lệch công nợ gói cước tháng 11/2026", "Đã đối soát và xuất hóa đơn điều chỉnh giảm 1.200.000 VNĐ.", "BILLING", EtTicketConst.PRIORITY_HIGH, "EMAIL", "EMAIL", "KH0014", "Công ty Xây dựng Nam Á", "0356778899", "duan@nama-cons.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag0, slaB, 8, 20, 15, 130, "cong no,hoa don"),
             MakeEt("ETDEMO260014", EtTicketConst.STATUS_CLOSED, "Đào tạo sử dụng báo cáo KPI/SLA cho trưởng ca tổng đài", "Đã hoàn tất buổi hướng dẫn trực tuyến 60 phút và gửi tài liệu PDF.", "CONSULT", EtTicketConst.PRIORITY_LOW, "PORTAL", "AGENT", "KH0015", "Phòng khám Đa khoa Tâm Đức", "0907665544", "tuvan@tamducclinic.vn", "VIP", "Tổ Chăm sóc Khách hàng VIP", ag0, slaC, 30, 48, 25, 90, "dao tao,kpi"),
             MakeEt("ETDEMO260015", EtTicketConst.STATUS_NEW, "Hỗ trợ gia hạn gói bảo trì phần mềm CSKH năm 2027", "Khách hàng yêu cầu báo giá gia hạn hợp đồng trước ngày 20/12.", "BILLING", EtTicketConst.PRIORITY_NORMAL, "CALL", "HOTLINE", "KH0001", "Cửa hàng Minh Anh", "0901234567", "minhanh@shop.vn", "CSKH", "Phòng Tiếp nhận & Tổng đài", ag2, slaB, 20, 1, 0, 0, "gia han,hop dong"),
@@ -3385,6 +3386,41 @@ public static partial class Seeder
 
         await db.SaveChangesAsync();
         await SeedEnrichedCatalogsAndReportsAsync(db);
+
+        // Liên kết khách hàng VIP (KH0006, KH0011) vào nhóm GRP_VIP để preset Khách VIP chưa phản hồi có dữ liệu thật
+        var existingVipLinks = (await db.MstCustomerInCustomerGroups
+            .Where(g => g.CustomerGrpCode == "GRP_VIP")
+            .Select(g => g.CustomerCodeSys)
+            .ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var vipSeedTargets = new (string SysCode, string Code, string Name)[]
+        {
+            ("CUS_SYS_KH0006", "KH0006", "Chuỗi Nhà thuốc An Khang Phát"),
+            ("CUS_SYS_KH0011", "KH0011", "Khách sạn Hải Âu Nha Trang")
+        };
+        var vipAdded = false;
+        foreach (var (sysCode, code, name) in vipSeedTargets)
+        {
+            if (existingVipLinks.Add(sysCode))
+            {
+                db.MstCustomerInCustomerGroups.Add(new MstCustomerInCustomerGroup
+                {
+                    CustomerGrpCode = "GRP_VIP",
+                    CustomerCodeSys = sysCode,
+                    SrcOrgID = "ORG_DEFAULT",
+                    NetworkID = "NW_DEFAULT",
+                    mc_CustomerCodeSys = sysCode,
+                    mc_CustomerCode = code,
+                    mc_CustomerName = name,
+                    mcg_CustomerGrpCode = "GRP_VIP",
+                    mcg_CustomerGrpName = "Khách hàng VIP",
+                    mcg_FlagActive = "1",
+                    LogLUDTimeUTC = nowStr,
+                    LogLUBy = "system"
+                });
+                vipAdded = true;
+            }
+        }
+        if (vipAdded) await db.SaveChangesAsync();
     }
 
     /// <summary>DB Postgres cloud cũ: tạo Orgs + thêm cột OrgId nếu thiếu, backfill về org mặc định. Idempotent.</summary>
@@ -3814,6 +3850,9 @@ public static partial class Seeder
             "ALTER TABLE minicskh.\"StoredMediaFiles\" ADD COLUMN IF NOT EXISTS \"StorageProvider\" varchar(32) NOT NULL DEFAULT 'db'",
             "ALTER TABLE minicskh.\"StoredMediaFiles\" ADD COLUMN IF NOT EXISTS \"ExternalUrl\" varchar(600)",
             "ALTER TABLE minicskh.\"StoredMediaFiles\" ADD COLUMN IF NOT EXISTS \"R2Key\" varchar(260)",
+            "CREATE TABLE IF NOT EXISTS minicskh.\"VinaSavedViews\" (\"Id\" serial PRIMARY KEY, \"OrgId\" uuid NOT NULL DEFAULT '" + def + "', \"ViewKey\" varchar(80) NOT NULL DEFAULT '', \"OwnerKey\" varchar(120) NOT NULL DEFAULT 'system', \"AppCode\" varchar(64) NOT NULL DEFAULT 'minicskh', \"ScreenKey\" varchar(120) NOT NULL DEFAULT 'etickets', \"Name\" varchar(120) NOT NULL DEFAULT '', \"Description\" varchar(400), \"PresetCode\" varchar(64), \"FiltersJson\" text NOT NULL DEFAULT '{}', \"ColumnsJson\" text, \"SortField\" varchar(80), \"SortDirection\" varchar(10), \"IsPinned\" boolean NOT NULL DEFAULT false, \"IsSystemPreset\" boolean NOT NULL DEFAULT false, \"DisplayOrder\" integer NOT NULL DEFAULT 0, \"CreatedAtUtc\" timestamp with time zone NOT NULL DEFAULT now(), \"UpdatedAtUtc\" timestamp with time zone NOT NULL DEFAULT now())",
+            "CREATE INDEX IF NOT EXISTS \"IX_VinaSavedViews_Org_App_Screen_Owner\" ON minicskh.\"VinaSavedViews\" (\"OrgId\", \"AppCode\", \"ScreenKey\", \"OwnerKey\")",
+            "CREATE INDEX IF NOT EXISTS \"IX_VinaSavedViews_Org_ViewKey\" ON minicskh.\"VinaSavedViews\" (\"OrgId\", \"ViewKey\")",
         };
         foreach (var t in tables)
             sql.Add($"ALTER TABLE minicskh.\"{t}\" ADD COLUMN IF NOT EXISTS \"OrgId\" uuid NOT NULL DEFAULT '{def}'");
@@ -3930,6 +3969,43 @@ public static partial class Seeder
         }
 
         await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedSavedViewsAsync(AppDbContext db)
+    {
+        var orgId = TenantContext.DefaultOrgId;
+        var existingKeys = (await db.UserSavedViews
+            .IgnoreQueryFilters()
+            .Where(v => v.OrgId == orgId)
+            .Select(v => v.ViewKey)
+            .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var now = DateTime.UtcNow;
+        var added = false;
+        foreach (var spec in CrmSavedViewPresets.Defaults)
+        {
+            if (!existingKeys.Add(spec.ViewKey)) continue;
+            db.UserSavedViews.Add(new UserSavedView
+            {
+                OrgId = orgId,
+                ViewKey = spec.ViewKey,
+                OwnerKey = "system",
+                AppCode = "minicskh",
+                ScreenKey = spec.ScreenKey,
+                Name = spec.Name,
+                Description = spec.Description,
+                PresetCode = spec.PresetCode,
+                FiltersJson = spec.Filter.ToJson(),
+                IsPinned = spec.IsPinned,
+                IsSystemPreset = true,
+                DisplayOrder = spec.DisplayOrder,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            });
+            added = true;
+        }
+        if (added) await db.SaveChangesAsync();
     }
 
     private static string BuildSeedSvgDataUri(string code, string title, string accentHex)
