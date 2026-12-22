@@ -23,7 +23,14 @@ public class ApiAuthController(IAuthSessionService authSvc, ITenantContext tenan
     [HttpGet("orgs")]
     public async Task<IActionResult> Orgs()
     {
+        // ApiKey là chìa khóa dữ liệu của tổ chức: khách không thấy gì, chỉ Admin SSO thấy mọi tổ chức.
+        if (User.Identity?.IsAuthenticated != true)
+            return Ok(new { items = Array.Empty<AuthOrgDto>(), currentOrgKey = (string?)null, currentOrgId = tenant.OrgId });
+
         var list = await authSvc.ListOrgsAsync();
+        var isSsoAdmin = User.Identity.AuthenticationType != "CskhCookie"
+            && User.Claims.Any(c => (c.Type is "role" or System.Security.Claims.ClaimTypes.Role) && (c.Value is "Admin" or "SuperAdmin"));
+        if (!isSsoAdmin) list = list.Where(o => o.Id == tenant.OrgId).ToList();
         Request.Cookies.TryGetValue(TenantContext.CookieName, out var curKey);
         return Ok(new { items = list, currentOrgKey = curKey ?? TenantContext.DefaultApiKey, currentOrgId = tenant.OrgId });
     }

@@ -142,14 +142,14 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
         var orgApiKey = org?.ApiKey ?? TenantContext.DefaultApiKey;
 
         if (string.IsNullOrWhiteSpace(rawSessionCookie))
-            return new AuthUserView(false, null, null, null, null, null, orgId, orgName, orgApiKey);
+            return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
 
         try
         {
             var json = _protector.Unprotect(rawSessionCookie);
             var info = JsonSerializer.Deserialize<AuthSessionPayload>(json);
             if (info == null || string.IsNullOrWhiteSpace(info.UserCode))
-                return new AuthUserView(false, null, null, null, null, null, orgId, orgName, orgApiKey);
+                return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
 
             return new AuthUserView(
                 true,
@@ -165,7 +165,7 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
         catch (Exception ex)
         {
             Serilog.Log.Debug(ex, "Không thể giải mã cookie phiên cskh_user.");
-            return new AuthUserView(false, null, null, null, null, null, orgId, orgName, orgApiKey);
+            return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
         }
     }
 

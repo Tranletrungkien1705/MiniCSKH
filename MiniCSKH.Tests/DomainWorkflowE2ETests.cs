@@ -134,6 +134,13 @@ public class DomainWorkflowE2ETests
         {
             try
             {
+                // Khóa API của tổ chức không được lộ cho khách; phiên cookie chỉ thấy tổ chức hiện tại.
+                Assert.DoesNotContain(TenantContext.DefaultApiKey, await guest.GetStringAsync("/api/v1/auth/orgs"));
+                Assert.DoesNotContain(TenantContext.DefaultApiKey, await guest.GetStringAsync("/api/v1/auth/me"));
+                var ownOrgs = await auth.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/v1/auth/orgs");
+                Assert.All(ownOrgs.GetProperty("items").EnumerateArray(),
+                    o => Assert.Equal(TenantContext.DefaultOrgId, o.GetProperty("id").GetGuid()));
+
                 // Protected SEC-05 mutating endpoints must reject Guest with 401
                 var protectedReqs = new[]
                 {
