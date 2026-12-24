@@ -227,7 +227,7 @@ export function PortalTrackPage() {
   const sendReply = async () => {
     if (!replyText.trim()) return
     try {
-      await api.portalReplyTicket(result.ticket.ticketID, replyText.trim())
+      await api.portalReplyTicket(result.ticket.ticketID, replyText.trim(), verify)
       setReplyText('')
       setMsg({ ok: true, text: 'Đã gửi phản hồi bổ sung tới chuyên viên!' })
       await search()
@@ -236,7 +236,7 @@ export function PortalTrackPage() {
 
   const confirmSolved = async () => {
     try {
-      await api.portalConfirmClosed(result.ticket.ticketID)
+      await api.portalConfirmClosed(result.ticket.ticketID, verify)
       setMsg({ ok: true, text: 'Cảm ơn quý khách đã xác nhận hoàn tất!' })
       await search()
     } catch (ex) { setMsg({ ok: false, text: ex.message }) }

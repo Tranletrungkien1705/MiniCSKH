@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,17 @@ using MiniCSKH.Models;
 using MiniCSKH.Services;
 
 namespace MiniCSKH.Controllers;
+
+/// <summary>
+/// Chỉ cần 4 số cuối điện thoại để mở phiếu nên phải chặn dò số: 10 lần sai mỗi phiếu trong 15 phút.
+/// shortcut: đếm trong bộ nhớ của một tiến trình, chạy nhiều máy chủ thì chuyển sang bảng chung.
+/// </summary>
+public sealed class PortalWrongVerifyLimit : IDisposable
+{
+    public PartitionedRateLimiter<string> Tries { get; } = PartitionedRateLimiter.Create<string, string>(ticketId =>
+        RateLimitPartition.GetFixedWindowLimiter(ticketId, _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(15) }));
+    public void Dispose() => Tries.Dispose();
+}
 
 /// <summary>
 /// API công khai cho Cổng Tự phục vụ Khách hàng (React SPA /portal, /portal/new-ticket, /portal/track)
@@ -20,14 +32,23 @@ public class ApiPortalPublicController(
     IEtTicketService etSvc,
     IEtTicketStateMachine stateMachine,
     ISlaEscalationEngine slaEngine,
-    ISurveyAnalyticsService surveySvc) : ControllerBase
+    ISurveyAnalyticsService surveySvc,
+    PortalWrongVerifyLimit wrongVerify) : ControllerBase
 {
+    /// <summary>Khách chỉ đọc bài đã xuất bản và không bị đặt phạm vi nội bộ/đối tác.</summary>
+    private IQueryable<KbPost> PublicPosts() => db.KbPosts.Where(p => p.IsPublished
+        && !db.KbCategories.Any(c => c.CategoryCode == p.CategoryCode && c.CateShareType != null && c.CateShareType != "PUBLIC")
+        && (!db.KbPostShareTypes.Any(s => s.PostCode == p.PostId && s.FlagActive == "1" && s.CateShareType != "PUBLIC")
+            || db.KbPostShareTypes.Any(s => s.PostCode == p.PostId && s.FlagActive == "1" && s.CateShareType == "PUBLIC")));
+
+    private static object PublicPost(KbPost p) => new { p.PostId, p.Title, p.Summary, p.Content, p.CategoryCode, p.ViewCount, p.CreatedDate, p.ModifiedDate };
+
     // ── Public Portal KB ─────────────────────────────────────────────────────────────
     [AllowAnonymous]
     [HttpGet("portal/kb")]
     public async Task<IActionResult> PortalKb([FromQuery] string? q, [FromQuery] string? category)
     {
-        var query = db.KbPosts.AsNoTracking().Where(p => p.IsPublished);
+        var query = PublicPosts().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(category))
         {
             var cat = category.Trim();
@@ -42,18 +63,18 @@ public class ApiPortalPublicController(
                 (p.Summary ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase) ||
                 p.Content.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
         }
-        return Ok(new { items = list, total = list.Count });
+        return Ok(new { items = list.Select(PublicPost), total = list.Count });
     }
 
     [AllowAnonymous]
     [HttpGet("portal/kb/{postId}")]
     public async Task<IActionResult> PortalKbDetail(string postId)
     {
-        var p = await db.KbPosts.FirstOrDefaultAsync(x => x.PostId == postId.Trim() && x.IsPublished);
+        var p = await PublicPosts().FirstOrDefaultAsync(x => x.PostId == postId.Trim());
         if (p == null) return NotFound(new { error = "Không tìm thấy bài viết hướng dẫn." });
         p.ViewCount++;
         await db.SaveChangesAsync();
-        return Ok(p);
+        return Ok(PublicPost(p));
     }
 
     // ── Public Portal New Ticket ─────────────────────────────────────────────────────
@@ -163,6 +184,27 @@ public class ApiPortalPublicController(
         });
     }
 
+    /// <summary>Mã phiếu đoán được theo ngày và số thứ tự, nên mọi thao tác công khai trên phiếu phải kèm SĐT/Email của chủ phiếu.</summary>
+    private static bool IsTicketOwner(EtTicket t, string? verifyPhoneOrEmail)
+    {
+        var verify = (verifyPhoneOrEmail ?? "").Trim();
+        if (verify.Length < 4) return false;
+        var phone = (t.CustomerPhoneNo ?? t.TicketPhoneNo ?? "").Trim();
+        var email = (t.CustomerEmail ?? "").Trim();
+        return (phone.Length > 0 && phone.EndsWith(verify, StringComparison.OrdinalIgnoreCase))
+            || (email.Length > 0 && email.Equals(verify, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private ObjectResult? DenyUnlessOwner(EtTicket t, string? verifyPhoneOrEmail)
+    {
+        using var quota = wrongVerify.Tries.AttemptAcquire(t.TicketID, 0);
+        if (!quota.IsAcquired)
+            return StatusCode(429, new { ok = false, error = "Phiếu này bị nhập sai thông tin xác thực quá nhiều lần. Vui lòng thử lại sau 15 phút." });
+        if (IsTicketOwner(t, verifyPhoneOrEmail)) return null;
+        wrongVerify.Tries.AttemptAcquire(t.TicketID).Dispose();
+        return StatusCode(403, new { ok = false, error = "Thông tin SĐT hoặc Email xác thực chưa khớp với phiếu." });
+    }
+
     // ── Public Portal Track / Customer Reply / Confirm Closed ────────────────────────
     [AllowAnonymous]
     [HttpPost("portal/tickets/track")]
@@ -172,17 +214,11 @@ public class ApiPortalPublicController(
             return BadRequest(new { ok = false, error = "Vui lòng nhập Mã phiếu (TicketID) và SĐT/Email xác thực." });
 
         var tid = req.TicketID.Trim();
-        var verify = req.VerifyPhoneOrEmail.Trim();
+        var verify = req.VerifyPhoneOrEmail;
         var t = await etSvc.GetByTicketIdAsync(tid);
         if (t == null) return NotFound(new { ok = false, error = $"Không tìm thấy phiếu '{tid}'." });
 
-        var phone = (t.CustomerPhoneNo ?? t.TicketPhoneNo ?? "").Trim();
-        var email = (t.CustomerEmail ?? "").Trim();
-        var phoneMatch = !string.IsNullOrEmpty(phone) && (phone.Equals(verify, StringComparison.OrdinalIgnoreCase) || (verify.Length >= 4 && phone.EndsWith(verify, StringComparison.OrdinalIgnoreCase)));
-        var emailMatch = !string.IsNullOrEmpty(email) && email.Equals(verify, StringComparison.OrdinalIgnoreCase);
-
-        if (!phoneMatch && !emailMatch)
-            return StatusCode(403, new { ok = false, error = "Thông tin SĐT hoặc Email xác thực chưa khớp với phiếu." });
+        if (DenyUnlessOwner(t, verify) is { } denied) return denied;
 
         var publicMessages = t.Messages
             .Where(m => m.ConvMessageType != EtTicketConst.MSG_NOTE)
@@ -222,6 +258,8 @@ public class ApiPortalPublicController(
         var t = await db.EtTickets.FirstOrDefaultAsync(x => x.TicketID == ticketId.Trim());
         if (t == null) return NotFound(new { ok = false, error = $"Không tìm thấy phiếu '{ticketId}'." });
 
+        if (DenyUnlessOwner(t, req.VerifyPhoneOrEmail) is { } denied) return denied;
+
         await etSvc.AddMessageAsync(t.TicketID, new EtTicketMessage
         {
             ConvMessageType = EtTicketConst.MSG_CHAT,
@@ -242,8 +280,12 @@ public class ApiPortalPublicController(
 
     [AllowAnonymous]
     [HttpPost("portal/tickets/{ticketId}/confirm-closed")]
-    public async Task<IActionResult> PortalConfirmClosed(string ticketId)
+    public async Task<IActionResult> PortalConfirmClosed(string ticketId, [FromBody] PortalConfirmReq? req)
     {
+        var t = await db.EtTickets.AsNoTracking().FirstOrDefaultAsync(x => x.TicketID == ticketId.Trim());
+        if (t == null) return NotFound(new { ok = false, error = $"Không tìm thấy phiếu '{ticketId}'." });
+        if (DenyUnlessOwner(t, req?.VerifyPhoneOrEmail) is { } denied) return denied;
+
         var res = await stateMachine.TransitionAsync(ticketId.Trim(), new EtTicketTransitionReq(
             EtTicketConst.STATUS_CLOSED, Reason: "Khách hàng xác nhận đã giải quyết xong trên Portal"), "PORTAL_CUSTOMER");
         return res.Ok ? Ok(new { ok = true, message = res.Message }) : StatusCode(res.HttpStatus, new { ok = false, error = res.Message });
@@ -300,5 +342,6 @@ public class ApiPortalPublicController(
 
     public record PortalCreateTicketReq(string CustomerName, string Subject, string? Description, string? CustomerPhone, string? CustomerEmail, string? TicketType, string? Priority);
     public record PortalTrackReq(string TicketID, string VerifyPhoneOrEmail);
-    public record PortalReplyReq(string Message);
+    public record PortalReplyReq(string Message, string? VerifyPhoneOrEmail = null);
+    public record PortalConfirmReq(string? VerifyPhoneOrEmail);
 }

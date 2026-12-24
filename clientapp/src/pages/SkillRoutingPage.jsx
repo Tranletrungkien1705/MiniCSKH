@@ -71,7 +71,7 @@ const PRIORITY_META = {
 function getLoadColor(pct) {
   if (pct >= 85) return '#dc2626'
   if (pct >= 60) return '#d97706'
-  return '#00703c'
+  return '#8e53b0'
 }
 
 export default function SkillRoutingPage() {
@@ -450,7 +450,7 @@ export default function SkillRoutingPage() {
                 gap: 6,
                 fontSize: 12,
                 fontWeight: 700,
-                color: '#00703c',
+                color: '#8e53b0',
                 background: '#ecfdf5',
                 border: '1px solid #a7f3d0',
                 padding: '3px 10px',
@@ -480,7 +480,7 @@ export default function SkillRoutingPage() {
           <button
             type="button"
             className="btn sm"
-            style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+            style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
             disabled={busy}
             onClick={() => openSimulatorForQueue(queues[0])}
           >
@@ -512,7 +512,7 @@ export default function SkillRoutingPage() {
           role="tab"
           aria-selected={activeTab === 'advisors'}
           className={`btn sm ${activeTab === 'advisors' ? '' : 'ghost'}`}
-          style={activeTab === 'advisors' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'advisors' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => setActiveTab('advisors')}
         >
           <Users size={15} /> Tư vấn viên &amp; Ma trận Kỹ năng ({advisors.length})
@@ -522,7 +522,7 @@ export default function SkillRoutingPage() {
           role="tab"
           aria-selected={activeTab === 'queues'}
           className={`btn sm ${activeTab === 'queues' ? '' : 'ghost'}`}
-          style={activeTab === 'queues' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'queues' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => {
             setActiveTab('queues')
             setSelectedAdvisorIds([])
@@ -535,7 +535,7 @@ export default function SkillRoutingPage() {
           role="tab"
           aria-selected={activeTab === 'assignments'}
           className={`btn sm ${activeTab === 'assignments' ? '' : 'ghost'}`}
-          style={activeTab === 'assignments' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'assignments' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => {
             setActiveTab('assignments')
             setSelectedAdvisorIds([])
@@ -548,7 +548,7 @@ export default function SkillRoutingPage() {
           role="tab"
           aria-selected={activeTab === 'roundrobin'}
           className={`btn sm ${activeTab === 'roundrobin' ? '' : 'ghost'}`}
-          style={activeTab === 'roundrobin' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'roundrobin' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => {
             setActiveTab('roundrobin')
             setSelectedAdvisorIds([])
@@ -839,7 +839,7 @@ export default function SkillRoutingPage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 12.5 }}>
-                      <span style={{ padding: '2px 8px', borderRadius: 999, background: '#ecfdf5', color: '#00703c', fontWeight: 700, border: '1px solid #a7f3d0' }}>
+                      <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f7effb', color: '#8e53b0', fontWeight: 700, border: '1px solid #a7f3d0' }}>
                         Kỹ năng: {q.requiredSkill}
                       </span>
                       {q.isOverloaded ? (
@@ -881,7 +881,7 @@ export default function SkillRoutingPage() {
                       <button
                         type="button"
                         className="btn xs"
-                        style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+                        style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
                         disabled={busy}
                         onClick={() => openSimulatorForQueue(q)}
                       >
@@ -955,7 +955,7 @@ export default function SkillRoutingPage() {
                           </span>
                         ) : (
                           <div>
-                            <div style={{ fontWeight: 700, color: '#00703c' }}>{a.assignedAdvisorName}</div>
+                            <div style={{ fontWeight: 700, color: '#8e53b0' }}>{a.assignedAdvisorName}</div>
                             <div className="mono muted" style={{ fontSize: 11.5 }}>{a.assignedAdvisorCode}</div>
                           </div>
                         )}
@@ -1041,7 +1041,7 @@ export default function SkillRoutingPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
               <div>
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#00703c', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#8e53b0', textTransform: 'uppercase', letterSpacing: 0.4 }}>
                   Weighted Skill-Based Round-Robin Engine
                 </span>
                 <h3 style={{ margin: '2px 0 0', fontSize: 17, color: '#0f172a' }}>
@@ -1130,7 +1130,7 @@ export default function SkillRoutingPage() {
                 <button
                   type="submit"
                   className="btn sm"
-                  style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+                  style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
                   disabled={busy}
                 >
                   <Zap size={15} /> {busy ? 'Đang tính toán...' : 'Chạy thuật toán & Phân bổ ngay'}
@@ -1159,7 +1159,7 @@ export default function SkillRoutingPage() {
                 ) : (
                   <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: 12 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#00703c', fontWeight: 700, fontSize: 14.5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#8e53b0', fontWeight: 700, fontSize: 14.5 }}>
                         <Award size={17} /> Tư vấn viên được chọn: {simResult.chosenAdvisor?.fullName} ({simResult.chosenAdvisor?.advisorCode})
                       </div>
                       <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: '#15803d' }}>
@@ -1196,7 +1196,7 @@ export default function SkillRoutingPage() {
                         {(simResult.candidates || []).map((c) => (
                           <tr key={c.advisorId} style={c.isWinner ? { background: '#f0fdf4' } : undefined}>
                             <td>
-                              <div style={{ fontWeight: 700, color: c.isWinner ? '#00703c' : '#0f172a' }}>
+                              <div style={{ fontWeight: 700, color: c.isWinner ? '#8e53b0' : '#0f172a' }}>
                                 {c.isWinner ? '★ ' : ''}{c.fullName}
                               </div>
                               <div className="muted" style={{ fontSize: 11.5 }}>{c.advisorCode} · {c.onlineStatus}</div>
@@ -1307,7 +1307,7 @@ export default function SkillRoutingPage() {
                 <button
                   type="submit"
                   className="btn sm"
-                  style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+                  style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
                   disabled={busy}
                 >
                   {busy ? 'Đang lưu...' : 'Lưu & Ghi Audit Diff'}

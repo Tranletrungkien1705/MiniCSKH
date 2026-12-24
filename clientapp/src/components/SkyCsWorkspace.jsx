@@ -1,6 +1,6 @@
 /**
  * SkyCsWorkspace.jsx — Khung làm việc chuẩn thương mại SkyCS:
- * - Cột tìm kiếm & lọc bên trái 248px nền trắng, có thể thu gọn, nút "Tìm kiếm" xanh #00703c dính đáy.
+ * - Cột tìm kiếm & lọc bên trái 248px nền trắng, có thể thu gọn, nút "Tìm kiếm" xanh #8e53b0 dính đáy.
  * - Dải tab đếm trạng thái 1-click phía trên lưới dữ liệu.
  * - Thanh công cụ lưới 38px gọn gàng: hiển thị 15/25/50/100, phân trang < 1 >, tổng dòng, ẩn/hiện cột.
  * - Lưới dữ liệu nền trắng thuần chuẩn DevExtreme với viền mảnh #e8ecf0.

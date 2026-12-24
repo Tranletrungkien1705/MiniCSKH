@@ -160,46 +160,40 @@ public class EnterpriseDemoSeedTests
     }
 
     [Fact]
-    public async Task GlobalAdminAccounts_SeededIdempotently_WithSysAdminAndPbkdf2Hash()
+    public async Task QuanTri_ChiTaoTuBienMoiTruong_KhoiDongLaiKhongGhiDeTaiKhoanDaCo()
     {
-        var conn = new SqliteConnection("DataSource=:memory:");
+        using var conn = new SqliteConnection("DataSource=:memory:");
         conn.Open();
-        using (conn)
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options, new TenantContext { OrgId = TenantContext.DefaultOrgId });
+        await Seeder.SeedAsync(db);
+
+        await Seeder.UpsertGlobalAdminsAsync(db, "quantri@thu.vn", null, "2026-12-24 00:00:00");
+        Assert.False(await db.SysUsers.AnyAsync(x => x.UserCode == "quantri@thu.vn"));
+
+        await Seeder.UpsertGlobalAdminsAsync(db, "QuanTri@thu.vn; quantri@thu.vn", "Mk-ban-dau-1", "2026-12-24 00:00:00");
+        var user = await db.SysUsers.SingleAsync(x => x.UserCode == "quantri@thu.vn");
+        Assert.Equal(("1", "1"), (user.FlagSysAdmin, user.FlagActive));
+        Assert.True(PasswordHashHelper.Verify("Mk-ban-dau-1", user.PasswordHash));
+        Assert.True(await db.SysUserInGroups.AnyAsync(g => g.GroupCode == "GRP_ADMIN" && g.UserCode == "quantri@thu.vn"));
+
+        user.PasswordHash = PasswordHashHelper.Hash("Mk-moi-2");
+        user.FlagSysAdmin = "0";
+        user.FlagActive = "0";
+        (await db.SysUsers.FirstAsync(x => x.UserCode != "quantri@thu.vn")).PasswordHash = "";
+        await db.SaveChangesAsync();
+        async Task<List<string>> Accounts() =>
+        [
+            .. await db.SysUsers.AsNoTracking().OrderBy(u => u.UserCode).Select(u => u.UserCode + u.PasswordHash + u.FlagSysAdmin + u.FlagActive).ToListAsync(),
+            .. await db.Agents.AsNoTracking().OrderBy(a => a.Email).Select(a => a.Email + a.PasswordHash + a.IsActive).ToListAsync()
+        ];
+        var before = await Accounts();
+        for (var i = 0; i < 2; i++)
         {
-            var tenant = new TenantContext { OrgId = TenantContext.DefaultOrgId };
-            var opt = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options;
-            var db = new AppDbContext(opt, tenant);
             await Seeder.SeedAsync(db);
-
-            var expectedAdmins = new[] { "kientlt59@mmail.com", "kientlt59@gmail.com", "tltkien1705@gmail.com", "vun75584@gmail.com" };
-            foreach (var email in expectedAdmins)
-            {
-                var u = await db.SysUsers.FirstOrDefaultAsync(x => x.UserCode == email);
-                Assert.NotNull(u);
-                Assert.Equal("1", u!.FlagSysAdmin);
-                Assert.Equal("1", u.FlagActive);
-                Assert.StartsWith("PBKDF2$100000$", u.PasswordHash);
-
-                var parts = u.PasswordHash!.Split('$');
-                Assert.Equal(4, parts.Length);
-                Assert.Equal(16, Convert.FromBase64String(parts[2]).Length);
-                Assert.Equal(32, Convert.FromBase64String(parts[3]).Length);
-                Assert.True(await db.SysUserInGroups.AnyAsync(g => g.GroupCode == "GRP_ADMIN" && g.UserCode == email));
-            }
-
-            var target = await db.SysUsers.FirstAsync(x => x.UserCode == "kientlt59@mmail.com");
-            target.FlagSysAdmin = "0";
-            target.FlagActive = "0";
-            target.PasswordHash = "";
-            await db.SaveChangesAsync();
-
-            await Seeder.SeedAsync(db);
-
-            var restored = await db.SysUsers.AsNoTracking().FirstAsync(x => x.UserCode == "kientlt59@mmail.com");
-            Assert.Equal("1", restored.FlagSysAdmin);
-            Assert.Equal("1", restored.FlagActive);
-            Assert.StartsWith("PBKDF2$100000$", restored.PasswordHash);
-            Assert.Equal(1, await db.SysUsers.CountAsync(x => x.UserCode == "kientlt59@mmail.com"));
+            await Seeder.UpsertGlobalAdminsAsync(db, "QuanTri@thu.vn; quantri@thu.vn", "Mk-ban-dau-1", "2026-12-24 00:00:00");
         }
+
+        Assert.Equal(before, await Accounts());
+        Assert.True(PasswordHashHelper.Verify("Mk-moi-2", user.PasswordHash));
     }
 }

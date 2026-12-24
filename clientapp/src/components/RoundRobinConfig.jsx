@@ -169,7 +169,7 @@ export function RoundRobinConfig({ queues = [], onDispatched, onNotify }) {
           <button
             type="button"
             className="btn sm"
-            style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+            style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
             disabled={busy}
             onClick={() => runRoundRobinNext(false)}
           >
@@ -194,7 +194,7 @@ export function RoundRobinConfig({ queues = [], onDispatched, onNotify }) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {nextResult.noShowFallback ? <AlertTriangle size={17} color="#ea580c" /> : <Award size={17} color="#00703c" />}
+            {nextResult.noShowFallback ? <AlertTriangle size={17} color="#ea580c" /> : <Award size={17} color="#8e53b0" />}
             <div>
               <strong>
                 {nextResult.chosenAdvisor
@@ -250,7 +250,7 @@ export function RoundRobinConfig({ queues = [], onDispatched, onNotify }) {
               </div>
 
               <div style={{ fontSize: 12.5, color: '#334155', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <span style={{ padding: '2px 8px', borderRadius: 999, background: '#ecfdf5', color: '#00703c', fontWeight: 600 }}>
+                <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f7effb', color: '#8e53b0', fontWeight: 600 }}>
                   {ALGO_LABELS[pol.algorithm] || pol.algorithm}
                 </span>
                 <span style={{ padding: '2px 8px', borderRadius: 999, background: '#fff7ed', color: '#c2410c', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -401,7 +401,7 @@ export function RoundRobinConfig({ queues = [], onDispatched, onNotify }) {
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
                 <button type="button" className="btn ghost sm" onClick={() => setEditing(null)}>Hủy</button>
-                <button type="submit" className="btn sm" style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }} disabled={busy}>
+                <button type="submit" className="btn sm" style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }} disabled={busy}>
                   <Save size={14} /> {busy ? 'Đang lưu...' : 'Lưu chính sách'}
                 </button>
               </div>

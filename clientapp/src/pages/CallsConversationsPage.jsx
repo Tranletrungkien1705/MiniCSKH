@@ -48,7 +48,7 @@ export default function CallsConversationsPage() {
             <button
               type="button"
               className="sky-status-tab"
-              style={{ marginLeft: 'auto', color: '#00703c' }}
+              style={{ marginLeft: 'auto', color: '#8e53b0' }}
               onClick={() => nav('/meeting')}
             >
               Phòng họp Video →

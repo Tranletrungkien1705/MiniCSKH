@@ -1,7 +1,7 @@
 /**
  * App.jsx — Khung ứng dụng VinaCore CSKH theo chuẩn thương mại SkyCS:
  * - Row 1 (52px, trắng thuần): [⊞ Ứng dụng góc trái] + Thương hiệu VinaCore CSKH + Thanh menu ngang phân nhóm (hover mở danh sách màn hình trong nhóm, click nhóm KHÔNG chuyển màn đang mở) + Menu mở rộng 210 phân hệ + Topbar controls gọn + 1 User Pill Dropdown.
- * - Row 2 (48px, trắng thuần): Tiêu đề trang sạch + Xuất Excel/PDF + DUY NHẤT 1 nút chính #00703c (+ Thêm mới) + Menu [...].
+ * - Row 2 (48px, trắng thuần): Tiêu đề trang sạch + Xuất Excel/PDF + DUY NHẤT 1 nút chính #8e53b0 (+ Thêm mới) + Menu [...].
  * - Mobile (390x844): Nút Hamburger mở Drawer accordion theo nhóm (click nhóm mở/đóng không nhảy trang), 0 tràn ngang.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'

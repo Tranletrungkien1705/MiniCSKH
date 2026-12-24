@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MiniCSKH.Data;
 using MiniCSKH.Models;
 using MiniCSKH.Services;
@@ -73,6 +74,8 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
     [HttpPost("tickets/{id:int}/status")]
     public async Task<IActionResult> ChangeStatus(int id, [FromBody] StatusReq r)
     {
+        if (!Enum.IsDefined((TicketStatus)r.Status)) return BadRequest(new { error = "Trạng thái không hợp lệ." });
+        if (!await db.Tickets.AnyAsync(t => t.Id == id)) return NotFound(new { error = "Không tìm thấy ticket." });
         await svc.ChangeStatusAsync(id, (TicketStatus)r.Status);
         return Ok(new { ok = true });
     }
@@ -80,6 +83,8 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
     [HttpPost("tickets/{id:int}/priority")]
     public async Task<IActionResult> ChangePriority(int id, [FromBody] PriorityReq r)
     {
+        if (!Enum.IsDefined((TicketPriority)r.Priority)) return BadRequest(new { error = "Mức ưu tiên không hợp lệ." });
+        if (!await db.Tickets.AnyAsync(t => t.Id == id)) return NotFound(new { error = "Không tìm thấy ticket." });
         await svc.ChangePriorityAsync(id, (TicketPriority)r.Priority);
         return Ok(new { ok = true });
     }
@@ -87,6 +92,8 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
     [HttpPost("tickets/{id:int}/assign")]
     public async Task<IActionResult> Assign(int id, [FromBody] AssignReq r)
     {
+        if (!await db.Tickets.AnyAsync(t => t.Id == id)) return NotFound(new { error = "Không tìm thấy ticket." });
+        if (r.AgentId is { } aid && !await db.Agents.AnyAsync(a => a.Id == aid)) return BadRequest(new { error = "Không tìm thấy nhân viên." });
         await svc.AssignAsync(id, r.AgentId);
         return Ok(new { ok = true });
     }
@@ -94,6 +101,8 @@ public class ApiV1Controller(ITicketService svc, ICache cache, ITenantContext te
     [HttpPost("tickets/{id:int}/comments")]
     public async Task<IActionResult> Comment(int id, [FromBody] CommentReq r)
     {
+        if (string.IsNullOrWhiteSpace(r.Body)) return BadRequest(new { error = "Cần nội dung trao đổi." });
+        if (!await db.Tickets.AnyAsync(t => t.Id == id)) return NotFound(new { error = "Không tìm thấy ticket." });
         await svc.AddCommentAsync(id, r.Author ?? "Agent", r.Body ?? "", r.IsInternal);
         return Ok(new { ok = true });
     }

@@ -5,7 +5,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON KhĂ¡ch hĂ ng 360Â° â€” port 1:1 <c>CustomerController.cs</c> â€” <c>Mst_Customer</c>.
+/// API JSON Khách hàng 360° — port 1:1 <c>CustomerController.cs</c> — <c>Mst_Customer</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/customers")]
@@ -15,7 +15,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
     private string CurrentUser() =>
         User?.FindFirst("email")?.Value ?? User?.Identity?.Name ?? User?.FindFirst("sub")?.Value ?? "system";
 
-    /// <summary>TĂ¬m kiáº¿m danh sĂ¡ch khĂ¡ch hĂ ng cĂ³ phĂ¢n trang.</summary>
+    /// <summary>Tìm kiếm danh sách khách hàng có phân trang.</summary>
     [HttpGet]
     public async Task<IActionResult> Search(
         [FromQuery] string? customerCode,
@@ -35,23 +35,23 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
         });
     }
 
-    /// <summary>Láº¥y chi tiáº¿t khĂ¡ch hĂ ng theo mĂ£ nghiá»‡p vá»¥.</summary>
+    /// <summary>Lấy chi tiết khách hàng theo mã nghiệp vụ.</summary>
     [HttpGet("{customerCode}")]
     public async Task<IActionResult> GetByCode(string customerCode)
     {
         var item = await svc.GetByCodeAsync(customerCode);
         if (item == null)
-            return NotFound(new { ok = false, errorCode = MstCustomerErr.Customer_NotFound, error = $"KhĂ´ng tĂ¬m tháº¥y khĂ¡ch hĂ ng '{customerCode}'." });
+            return NotFound(new { ok = false, errorCode = MstCustomerErr.Customer_NotFound, error = $"Không tìm thấy khách hàng '{customerCode}'." });
         return Ok(ToDto(item));
     }
 
-    /// <summary>Láº¥y há»“ sÆ¡ KhĂ¡ch hĂ ng 360Â° gá»“m lá»‹ch sá»­ eTicket, phiáº¿u há»— trá»£, cuá»™c gá»i vĂ  há»™i thoáº¡i.</summary>
+    /// <summary>Lấy hồ sơ Khách hàng 360° gồm lịch sử eTicket, phiếu hỗ trợ, cuộc gọi và hội thoại.</summary>
     [HttpGet("{customerCode}/360")]
     public async Task<IActionResult> Get360(string customerCode)
     {
         var view = await svc.Get360Async(customerCode);
         if (view == null)
-            return NotFound(new { ok = false, errorCode = MstCustomerErr.Customer_NotFound, error = $"KhĂ´ng tĂ¬m tháº¥y khĂ¡ch hĂ ng '{customerCode}'." });
+            return NotFound(new { ok = false, errorCode = MstCustomerErr.Customer_NotFound, error = $"Không tìm thấy khách hàng '{customerCode}'." });
 
         return Ok(new
         {
@@ -101,12 +101,12 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
         });
     }
 
-    /// <summary>Táº¡o má»›i há»“ sÆ¡ khĂ¡ch hĂ ng.</summary>
+    /// <summary>Tạo mới hồ sơ khách hàng.</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MstCustomerCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstCustomerErr.InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = MstCustomerErr.InvalidInput, error = "Body JSON rỗng." });
 
         var entity = new MstCustomer
         {
@@ -124,12 +124,12 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
-    /// <summary>Cáº­p nháº­t tá»«ng pháº§n thĂ´ng tin khĂ¡ch hĂ ng theo mĂ£.</summary>
+    /// <summary>Cập nhật từng phần thông tin khách hàng theo mã.</summary>
     [HttpPut("{customerCode}")]
     public async Task<IActionResult> Update(string customerCode, [FromBody] MstCustomerUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstCustomerErr.InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = MstCustomerErr.InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.UpdateAsync(customerCode, r, CurrentUser());
         return res.Ok
@@ -195,7 +195,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
-    /// <summary>XĂ³a há»“ sÆ¡ khĂ¡ch hĂ ng theo mĂ£.</summary>
+    /// <summary>Xóa hồ sơ khách hàng theo mã.</summary>
     [HttpDelete("{customerCode}")]
     public async Task<IActionResult> Delete(string customerCode)
     {
@@ -222,7 +222,7 @@ public class ApiCustomerController(IMstCustomerService svc) : ControllerBase
     };
 }
 
-/// <summary>Dá»¯ liá»‡u Ä‘áº§u vĂ o khi táº¡o má»›i há»“ sÆ¡ khĂ¡ch hĂ ng.</summary>
+/// <summary>Dữ liệu đầu vào khi tạo mới hồ sơ khách hàng.</summary>
 public class MstCustomerCreateDto
 {
     public string? CustomerCode { get; set; }

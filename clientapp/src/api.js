@@ -368,8 +368,8 @@ export const api = {
   portalKbDetail: (postId) => apiFetch(`/portal/kb/${encodeURIComponent(postId)}`),
   portalCreateTicket: (b) => apiFetch('/portal/tickets', { method: 'POST', body: b }),
   portalTrackTicket: (b) => apiFetch('/portal/tickets/track', { method: 'POST', body: b }),
-  portalReplyTicket: (ticketId, message) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/reply`, { method: 'POST', body: { message } }),
-  portalConfirmClosed: (ticketId) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/confirm-closed`, { method: 'POST', body: {} }),
+  portalReplyTicket: (ticketId, message, verifyPhoneOrEmail) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/reply`, { method: 'POST', body: { message, verifyPhoneOrEmail } }),
+  portalConfirmClosed: (ticketId, verifyPhoneOrEmail) => apiFetch(`/portal/tickets/${encodeURIComponent(ticketId)}/confirm-closed`, { method: 'POST', body: { verifyPhoneOrEmail } }),
 
   publicSurveyGet: (token) => apiFetch(`/public/surveys/${encodeURIComponent(token)}`),
   publicSurveySubmit: (token, b) => apiFetch(`/public/surveys/${encodeURIComponent(token)}`, { method: 'POST', body: b }),

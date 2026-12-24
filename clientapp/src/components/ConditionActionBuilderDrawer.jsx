@@ -240,7 +240,7 @@ export function ConditionActionBuilderDrawer({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
           <div>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#00703c', textTransform: 'uppercase', letterSpacing: 0.4 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#8e53b0', textTransform: 'uppercase', letterSpacing: 0.4 }}>
               Condition → Action Rule Builder &amp; Dry-Run
             </span>
             <h3 style={{ margin: '2px 0 0', fontSize: 17, color: '#0f172a' }}>
@@ -437,7 +437,7 @@ export function ConditionActionBuilderDrawer({
               className="btn ghost sm"
               disabled={dryRunBusy || busy}
               onClick={handleDryRun}
-              style={{ borderColor: '#00703c', color: '#00703c' }}
+              style={{ borderColor: '#8e53b0', color: '#8e53b0' }}
             >
               <FlaskConical size={14} /> {dryRunBusy ? 'Đang chạy thử...' : 'Chạy thử (Dry-run không ghi DB)'}
             </button>
@@ -447,7 +447,7 @@ export function ConditionActionBuilderDrawer({
               <button
                 type="submit"
                 className="btn sm"
-                style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+                style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
                 disabled={busy}
               >
                 <Save size={14} /> {busy ? 'Đang lưu...' : (rule?.id ? 'Cập nhật luật' : 'Lưu luật mới')}
@@ -460,7 +460,7 @@ export function ConditionActionBuilderDrawer({
         {dryRunResult && (
           <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#00703c', fontSize: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#8e53b0', fontSize: 14 }}>
                 <CheckCircle2 size={16} />
                 <span>Kết quả Dry-Run: Khớp {dryRunResult.matchedCount} / {dryRunResult.evaluatedTicketsCount} phiếu đang mở</span>
               </div>

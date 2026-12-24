@@ -91,7 +91,7 @@ public class TicketService(AppDbContext db) : ITicketService
     {
         var t = await db.Tickets.FirstOrDefaultAsync(x => x.Id == ticketId) ?? throw new KeyNotFoundException();
         db.Comments.Add(new TicketComment { TicketId = ticketId, Author = author, Body = body, IsInternal = isInternal });
-        t.FirstResponseAt ??= DateTime.Now;
+        if (!isInternal) t.FirstResponseAt ??= DateTime.Now; // ghi chú nội bộ không phải là đã trả lời khách
         await db.SaveChangesAsync();
     }
 
@@ -107,6 +107,7 @@ public class TicketService(AppDbContext db) : ITicketService
     {
         var t = await db.Tickets.FirstOrDefaultAsync(x => x.Id == ticketId) ?? throw new KeyNotFoundException();
         t.Status = status;
+        if (t.IsOpen) { t.ResolvedAt = null; t.ClosedAt = null; } // mở lại: lần xử lý xong sau mới là mốc thật
         if (status == TicketStatus.Resolved) t.ResolvedAt ??= DateTime.Now;
         if (status == TicketStatus.Closed) t.ClosedAt ??= DateTime.Now;
         // Xử lý xong (Resolved) → gửi phiếu khảo sát hài lòng (CSAT), 1 phiếu/ticket.

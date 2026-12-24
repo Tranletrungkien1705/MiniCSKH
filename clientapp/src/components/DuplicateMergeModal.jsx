@@ -77,7 +77,7 @@ export function DuplicateScannerBanner({
           <button
             type="button"
             className="btn xs"
-            style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+            style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
             onClick={() => onOpenMerge(pairs[0])}
           >
             <GitMerge size={13} /> So sánh &amp; Gộp ngay ({pairs.length})
@@ -111,7 +111,7 @@ export function SelectWinnerField({
             justifyContent: 'flex-start',
             textAlign: 'left',
             ...(choice === 'winner'
-              ? { background: '#ecfdf5', color: '#00703c', borderColor: '#10b981', fontWeight: 700 }
+              ? { background: '#f7effb', color: '#8e53b0', borderColor: '#a877c5', fontWeight: 700 }
               : {}),
           }}
           onClick={() => onSelectChoice('winner', winnerValue || '')}
@@ -378,7 +378,7 @@ export function DuplicateMergeModal({
           }}
         >
           <div>
-            Hồ sơ giữ lại (Winner): <strong style={{ color: '#00703c' }}>{winner.customerCode}</strong>
+            Hồ sơ giữ lại (Winner): <strong style={{ color: '#8e53b0' }}>{winner.customerCode}</strong>
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>⇐</span>
             Hồ sơ gộp &amp; lưu trữ (Loser): <strong style={{ color: '#c2410c' }}>{loser.customerCode}</strong>
           </div>
@@ -403,7 +403,7 @@ export function DuplicateMergeModal({
               <thead>
                 <tr>
                   <th>Trường thông tin</th>
-                  <th style={{ color: '#00703c' }}>Hồ sơ chính ({winner.customerCode})</th>
+                  <th style={{ color: '#8e53b0' }}>Hồ sơ chính ({winner.customerCode})</th>
                   <th style={{ color: '#c2410c' }}>Hồ sơ gộp ({loser.customerCode})</th>
                   <th>Giá trị giữ lại</th>
                 </tr>
@@ -496,7 +496,7 @@ export function DuplicateMergeModal({
             <button
               type="submit"
               className="btn sm"
-              style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+              style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
               disabled={busy}
             >
               <GitMerge size={14} /> {busy ? 'Đang hợp nhất & relink FK...' : 'Xác nhận Gộp & Relink 360°'}

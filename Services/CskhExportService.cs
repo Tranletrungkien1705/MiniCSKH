@@ -457,8 +457,9 @@ public sealed partial class CskhExportService(AppDbContext db) : ICskhExportServ
             .ToList();
     }
 
-    private static object? GetCellValue(Dictionary<string, object?> row, string key)
+    private static object? GetCellValue(Dictionary<string, object?>? row, string key)
     {
+        if (row is null) return null;
         if (row.TryGetValue(key, out var val)) return val;
         foreach (var kv in row)
             if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase)) return kv.Value;

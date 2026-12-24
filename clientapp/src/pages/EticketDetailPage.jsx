@@ -1014,7 +1014,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
 
         <div className="fp-title-row">
           <div className="fp-title-main">
-            <span className="mono" style={{ fontWeight: 800, color: '#00703c', fontSize: 15 }}>
+            <span className="mono" style={{ fontWeight: 800, color: '#8e53b0', fontSize: 15 }}>
               {t?.ticketID || ticketId}
             </span>
             <h1 className="fp-title-h1">{t?.ticketName || (loading ? 'Đang tải phiếu eTicket...' : ticketId)}</h1>
@@ -1064,7 +1064,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
         {pendingTransition && (
           <div className="et-inline-panel">
             <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-              <strong style={{ color: '#00703c', fontSize: 13 }}>
+              <strong style={{ color: '#8e53b0', fontSize: 13 }}>
                 Xác nhận chuyển {ticketId} → {pendingTransition.targetStatus}
               </strong>
               <button type="button" className="btn ghost xs" onClick={() => setPendingTransition(null)}>
@@ -1152,7 +1152,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
             <div className="et-card">
               <div className="et-card-head">
                 <span>Tiến trình SLA</span>
-                <span className="mono" style={{ fontSize: 11.5, color: '#00703c' }}>
+                <span className="mono" style={{ fontSize: 11.5, color: '#8e53b0' }}>
                   Hạng {t.slaLevel || 'A'}
                 </span>
               </div>
@@ -1523,7 +1523,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                               alignItems: 'center',
                               justifyContent: 'center',
                               gap: 6,
-                              color: '#00703c',
+                              color: '#8e53b0',
                               fontWeight: 700,
                               fontSize: 12,
                               textDecoration: 'none',
@@ -1600,7 +1600,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
               <div className="et-thread-bar">
                 <div className="row" style={{ gap: 8 }}>
                   <strong style={{ fontSize: 13 }}>
-                    <MessageSquare size={14} style={{ verticalAlign: -2, marginRight: 5, color: '#00703c' }} />
+                    <MessageSquare size={14} style={{ verticalAlign: -2, marginRight: 5, color: '#8e53b0' }} />
                     Luồng trao đổi đa kênh ({t.messages?.length || 0})
                   </strong>
                   <div className="sky-seg" role="tablist" aria-label="Lọc luồng trao đổi">
@@ -1818,7 +1818,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
             <div className="et-card">
               <div className="et-card-head">
                 <span>
-                  <User size={13} style={{ verticalAlign: -2, marginRight: 5, color: '#00703c' }} />
+                  <User size={13} style={{ verticalAlign: -2, marginRight: 5, color: '#8e53b0' }} />
                   Khách hàng 360°
                 </span>
                 {linkedCustCode && (
@@ -1838,7 +1838,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                   {linkedCustCode ? (
                     <Link
                       to={`/customers/${encodeURIComponent(linkedCustCode)}`}
-                      style={{ fontWeight: 700, fontSize: 13.5, color: '#00703c', textDecoration: 'none', display: 'block' }}
+                      style={{ fontWeight: 700, fontSize: 13.5, color: '#8e53b0', textDecoration: 'none', display: 'block' }}
                     >
                       {linkedCustName}
                     </Link>
@@ -1909,7 +1909,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                       className={`et-recent-ticket ${isCur ? 'is-current' : ''}`}
                     >
                       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 3 }}>
-                        <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: '#00703c' }}>
+                        <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: '#8e53b0' }}>
                           {rt.ticketID}
                         </span>
                         <StatusBadge value={rt.ticketStatus} />
@@ -1945,7 +1945,7 @@ function EticketThreePaneWorkspace({ ticketId, currentUser }) {
                       key={opt}
                       type="button"
                       className={`et-canned-chip ${evalDraft === opt ? 'active' : ''}`}
-                      style={evalDraft === opt ? { borderColor: '#00703c', color: '#00703c', background: '#ecfdf5' } : undefined}
+                      style={evalDraft === opt ? { borderColor: '#8e53b0', color: '#8e53b0', background: '#f7effb' } : undefined}
                       onClick={() => setEvalDraft(opt)}
                     >
                       {opt}

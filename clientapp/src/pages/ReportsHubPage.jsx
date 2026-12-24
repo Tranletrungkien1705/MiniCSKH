@@ -12,7 +12,7 @@ import { Flash, Modal, Pager, StatusBadge, clickableRowProps, getPropCI } from '
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 import { useVinaI18n } from '../vinacore-ui/i18n/VinaI18nProvider'
 
-const DONUT_PALETTE = ['#00703c', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#0f766e', '#64748b']
+const DONUT_PALETTE = ['#8e53b0', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#0f766e', '#64748b']
 
 function aggregateBarSeries(rows, chart) {
   if (!rows?.length || !chart?.labelKey) return []
@@ -31,7 +31,7 @@ function aggregateBarSeries(rows, chart) {
     .map(([label, value], i) => ({
       label,
       value: Number.isInteger(value) ? value : Math.round(value * 100) / 100,
-      color: i === 0 ? '#00703c' : i === 1 ? '#0f766e' : '#14b8a6'
+      color: i === 0 ? '#8e53b0' : i === 1 ? '#0f766e' : '#14b8a6'
     }))
 }
 

@@ -528,6 +528,7 @@ public sealed class EtTicketWorkflowEngine(AppDbContext db) : IEtTicketStateMach
                      && t.TicketStatus != EtTicketConst.STATUS_SOLVED
                      && t.TicketStatus != EtTicketConst.STATUS_CANCEL
                      && t.TicketStatus != EtTicketConst.STATUS_CANCELLED)
+            .OrderBy(t => t.Id)
             .ToListAsync(ct);
 
         int warn75 = 0, esc90 = 0, breach100 = 0, paused = 0;
@@ -536,6 +537,24 @@ public sealed class EtTicketWorkflowEngine(AppDbContext db) : IEtTicketStateMach
             .Select(l => l.TicketID + "|" + l.EventType)
             .ToListAsync(ct);
         var ledgerKeys = existingLedgers.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        // Khi deploy, hai tiến trình cùng quét: chỉ lượt đổi được mức cảnh báo trong cơ sở dữ liệu mới ghi sự kiện.
+        async Task RecordOnceAsync(EtTicket t, string eventType, string level, string note)
+        {
+            if (!ledgerKeys.Add($"{t.TicketID}|{eventType}")) return;
+            if (await db.EtTickets.Where(x => x.Id == t.Id && x.SlaWarningLevel != level)
+                    .ExecuteUpdateAsync(u => u.SetProperty(x => x.SlaWarningLevel, level), ct) == 0) return;
+            db.EtTicketSlaLedgers.Add(new EtTicketSlaLedger
+            {
+                TicketID = t.TicketID,
+                EventType = eventType,
+                OccurredAtUtc = utcStr,
+                EffectiveMinutesElapsed = t.ProcessTime,
+                Note = note,
+                ActorCode = "SLA_ENGINE"
+            });
+        }
 
         foreach (var t in openTickets)
         {
@@ -552,53 +571,20 @@ public sealed class EtTicketWorkflowEngine(AppDbContext db) : IEtTicketStateMach
             {
                 warn75++;
                 t.TicketWarning = "CẢNH BÁO 75% SLA";
-                if (ledgerKeys.Add($"{t.TicketID}|WARN_75"))
-                {
-                    db.EtTicketSlaLedgers.Add(new EtTicketSlaLedger
-                    {
-                        TicketID = t.TicketID,
-                        EventType = "WARN_75",
-                        OccurredAtUtc = utcStr,
-                        EffectiveMinutesElapsed = elapsed,
-                        Note = "Đã tiêu thụ >= 75% quỹ thời gian SLA.",
-                        ActorCode = "SLA_ENGINE"
-                    });
-                }
+                await RecordOnceAsync(t, "WARN_75", "WARN_75", "Đã tiêu thụ >= 75% quỹ thời gian SLA.");
             }
             else if (level == "ESCALATED_90")
             {
                 esc90++;
                 t.EscalationLevel = Math.Max(1, t.EscalationLevel);
                 t.TicketWarning = "LEO THANG 90% SLA";
-                if (ledgerKeys.Add($"{t.TicketID}|ESCALATE_90"))
-                {
-                    db.EtTicketSlaLedgers.Add(new EtTicketSlaLedger
-                    {
-                        TicketID = t.TicketID,
-                        EventType = "ESCALATE_90",
-                        OccurredAtUtc = utcStr,
-                        EffectiveMinutesElapsed = elapsed,
-                        Note = "Tự động cảnh báo leo thang Supervisor (>= 90% SLA).",
-                        ActorCode = "SLA_ENGINE"
-                    });
-                }
+                await RecordOnceAsync(t, "ESCALATE_90", "ESCALATED_90", "Tự động cảnh báo leo thang Supervisor (>= 90% SLA).");
             }
             else if (level == "BREACH_100")
             {
                 breach100++;
                 t.TicketWarning = "VI PHẠM SLA";
-                if (ledgerKeys.Add($"{t.TicketID}|BREACH_100"))
-                {
-                    db.EtTicketSlaLedgers.Add(new EtTicketSlaLedger
-                    {
-                        TicketID = t.TicketID,
-                        EventType = "BREACH_100",
-                        OccurredAtUtc = utcStr,
-                        EffectiveMinutesElapsed = elapsed,
-                        Note = "Vượt 100% thời gian cam kết SLA.",
-                        ActorCode = "SLA_ENGINE"
-                    });
-                }
+                await RecordOnceAsync(t, "BREACH_100", "BREACH_100", "Vượt 100% thời gian cam kết SLA.");
             }
             else
             {
@@ -606,8 +592,8 @@ public sealed class EtTicketWorkflowEngine(AppDbContext db) : IEtTicketStateMach
             }
         }
 
-        if (openTickets.Count > 0)
-            await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         return new SlaEvaluationSummary(openTickets.Count, warn75, esc90, breach100, paused);
     }
@@ -618,7 +604,7 @@ public sealed class SlaEscalationHostedService(IServiceScopeFactory scopeFactory
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
+        await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); // a first start on an empty database is still creating tables
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
         while (!stoppingToken.IsCancellationRequested)
         {

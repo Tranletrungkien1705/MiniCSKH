@@ -45,6 +45,7 @@ public static class MstSlaErr
 public class MstSla : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string SLAID { get; set; } = "";                     // Mst_SLA.cs:11 — Mã SLA (PK nghiệp vụ)
@@ -77,6 +78,7 @@ public class MstSla : IOrgOwned
 public class MstSlaTicketType : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string SLAID { get; set; } = "";                     // Mst_SLATicketType.cs:11
@@ -92,6 +94,7 @@ public class MstSlaTicketType : IOrgOwned
 public class MstSlaWorkingDay : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string SLAID { get; set; } = "";                     // Mst_SLAWorkingDay.cs:11

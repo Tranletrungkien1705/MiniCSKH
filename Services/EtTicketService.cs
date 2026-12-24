@@ -633,6 +633,11 @@ public class EtTicketService(AppDbContext db) : IEtTicketService
         var now = DateTime.Now;
         var nowStr = now.ToString(Fmt);
         var prev = t.TicketStatus;
+        if (prev == st) // bấm lại không được dời giờ đóng và thời gian xử lý đã chốt
+        {
+            await HydrateChildrenAsync(t);
+            return new(true, 200, null, $"{t.TicketID} đang ở trạng thái {st}.", t);
+        }
         t.TicketStatus = st;
         if (!string.IsNullOrWhiteSpace(evaluate)) t.TicketEvaluate = evaluate.Trim();
         ApplyStatusTimestamps(t, st, now, nowStr, currentUser);

@@ -5,7 +5,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Knowledge Base â€” port 1:1 <c>KbController.cs</c> â€” <c>KB_Post</c>.
+/// API JSON Knowledge Base — port 1:1 <c>KbController.cs</c> — <c>KB_Post</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/kb-posts")]
@@ -39,7 +39,7 @@ public class ApiKbPostController(IKbPostService svc) : ControllerBase
     {
         var post = await svc.GetByPostIdAsync(postId, countView);
         if (post == null)
-            return NotFound(new { ok = false, errorCode = KbPostErr.Kb_PostNotFound, error = $"KhĂ´ng tĂ¬m tháº¥y bĂ i viáº¿t '{postId}'." });
+            return NotFound(new { ok = false, errorCode = KbPostErr.Kb_PostNotFound, error = $"Không tìm thấy bài viết '{postId}'." });
         return Ok(ToDto(post));
     }
 
@@ -47,7 +47,7 @@ public class ApiKbPostController(IKbPostService svc) : ControllerBase
     public async Task<IActionResult> Create([FromBody] KbPostCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = KbPostErr.InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = KbPostErr.InvalidInput, error = "Body JSON rỗng." });
 
         var entity = new KbPost
         {
@@ -69,7 +69,7 @@ public class ApiKbPostController(IKbPostService svc) : ControllerBase
     public async Task<IActionResult> Update(string postId, [FromBody] KbPostUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = KbPostErr.InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = KbPostErr.InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.UpdateAsync(postId, r, CurrentUser());
         return res.Ok

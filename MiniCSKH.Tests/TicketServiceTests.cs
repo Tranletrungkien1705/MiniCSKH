@@ -126,4 +126,33 @@ public class TicketServiceTests
             Assert.Single(foundUnderscoreOnly);
         }
     }
+
+    [Fact]
+    public async Task InternalNote_IsNotFirstResponse_AndReopenClearsResolvedTime()
+    {
+        var (_, svc, conn) = await NewSvc(); using (conn)
+        {
+            var id = await svc.CreateAsync(New());
+            await svc.AddCommentAsync(id, "NV", "ghi chú nội bộ", isInternal: true);
+            Assert.Null((await svc.GetAsync(id))!.FirstResponseAt);
+            await svc.ChangeStatusAsync(id, TicketStatus.Resolved);
+            await svc.ChangeStatusAsync(id, TicketStatus.InProgress);
+            Assert.Null((await svc.GetAsync(id))!.ResolvedAt);
+        }
+    }
+
+    [Fact]
+    public async Task NewAndEditedRecords_StayInSessionOrg()
+    {
+        var (db, svc, conn) = await NewSvc(); using (conn)
+        {
+            var other = Guid.NewGuid();
+            var t = New(); t.OrgId = other;
+            var id = await svc.CreateAsync(t);
+            var saved = await db.Tickets.FirstAsync(x => x.Id == id);
+            Assert.Equal(TenantContext.DefaultOrgId, saved.OrgId);
+            saved.OrgId = other; await db.SaveChangesAsync();
+            Assert.Equal(TenantContext.DefaultOrgId, (await db.Tickets.AsNoTracking().FirstAsync(x => x.Id == id)).OrgId);
+        }
+    }
 }

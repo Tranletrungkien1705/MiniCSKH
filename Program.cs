@@ -35,6 +35,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     else o.UseSqlite(conn);
 });
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddSingleton<MiniCSKH.Controllers.PortalWrongVerifyLimit>();
 builder.Services.AddScoped<ISkyCsService, SkyCsService>();   // cụm port 1:1 từ 2023.8A.SkyCS (SLA/Conversation/Work)
 builder.Services.AddScoped<IEtTicketService, EtTicketService>(); // cụm port 1:1 eTicket V20 (ETTicketController.cs)
 builder.Services.AddScoped<IReportService, ReportService>(); // cụm port 1:1 Báo cáo KPI/SLA (ReportController.cs)
@@ -200,8 +201,9 @@ builder.Services.AddSignalR();   // kênh signaling WebRTC (SDP/ICE) cho gọi t
 
 var app = builder.Build();
 
-static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger)
+static async Task InitializeDatabaseAsync(IServiceProvider services, Microsoft.Extensions.Logging.ILogger logger, string conn)
 {
+    await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "minicskh");
     using var scope = services.CreateScope();
     await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), includeRichEnterpriseDemo: true);
     logger.LogInformation("Khởi tạo cơ sở dữ liệu MiniCSKH hoàn tất.");
@@ -217,7 +219,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
             {
                 try
                 {
-                    await InitializeDatabaseAsync(app.Services, app.Logger);
+                    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
                     return;
                 }
                 catch (Exception ex)
@@ -234,7 +236,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
 }
 else
 {
-    await InitializeDatabaseAsync(app.Services, app.Logger);
+    await InitializeDatabaseAsync(app.Services, app.Logger, conn);
 }
 
 app.UseForwardedHeaders();
@@ -267,6 +269,8 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+app.UseLegacyReadOnlyGuard();
+app.UseAccountAdminGuard();
 app.UseCors();
 app.UseAuthorization();
 
@@ -358,3 +362,5 @@ sealed class AuthenticatedOrPublicPathHandler(IHttpContextAccessor accessor)
         return Task.CompletedTask;
     }
 }
+
+public partial class Program;

@@ -5,7 +5,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Chiáº¿n dá»‹ch Zalo OA/ZNS â€” port 1:1 <c>Cpn_ZaloCampaignController.cs</c> â€” <c>Cpn_ZaloCampaign</c>.
+/// API JSON Chiến dịch Zalo OA/ZNS — port 1:1 <c>Cpn_ZaloCampaignController.cs</c> — <c>Cpn_ZaloCampaign</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/cpn-zalo-campaigns")]
@@ -39,7 +39,7 @@ public class ApiCpnZaloCampaignController(ICpnSurveyZaloService svc) : Controlle
     {
         var view = await svc.GetZaloCampaignDetailAsync(code);
         if (view == null)
-            return NotFound(new { ok = false, errorCode = CpnSurveyZaloErr.Cpn_ZaloCampaign_CheckDB_ZaloCpnCodeNotFound, error = $"KhĂ´ng tĂ¬m tháº¥y chiáº¿n dá»‹ch Zalo '{code}'." });
+            return NotFound(new { ok = false, errorCode = CpnSurveyZaloErr.Cpn_ZaloCampaign_CheckDB_ZaloCpnCodeNotFound, error = $"Không tìm thấy chiến dịch Zalo '{code}'." });
 
         return Ok(new
         {
@@ -52,7 +52,7 @@ public class ApiCpnZaloCampaignController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> Create([FromBody] CpnZaloCampaignCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rỗng." });
 
         var entity = new CpnZaloCampaign
         {
@@ -76,7 +76,7 @@ public class ApiCpnZaloCampaignController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> Update(string code, [FromBody] CpnZaloCampaignUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.UpdateZaloCampaignAsync(code, r, CurrentUser());
         return res.Ok
@@ -88,7 +88,7 @@ public class ApiCpnZaloCampaignController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> AddRecipient(string code, [FromBody] ZaloRecipientReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnZaloCampaignAdd_InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.AddZaloRecipientAsync(code, r, CurrentUser());
         return res.Ok

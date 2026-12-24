@@ -26,6 +26,7 @@ public static class MstCampaignTypeErr
 public class MstCampaignType : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string CampaignTypeCode { get; set; } = "";          // TblMst_CampaignType.CampaignTypeCode (PK nghiệp vụ)

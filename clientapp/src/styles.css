@@ -1,34 +1,33 @@
 /* ============================================================================
    VinaCore CSKH — SkyCS Commercial UI/UX Design System
-   - 95% Pure White & Neutral Surface + #00703c Forest Green Accent
+   - 95% Pure White & Neutral Surface + #8e53b0 Lilac Accent
    - 2-Tier Pure-White Horizontal Topbar (52px Row 1 + 48px Row 2)
    - Collapsible 248px Left Filter Pane + Full-Height Pure-White Data Grid
    - Zero-overflow Responsive Desktop (1440x900) & Mobile (390x844)
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --brand: #00703c;
-  --brand-hover: #005a30;
-  --brand-soft: #ecfdf5;
-  --brand-border: #a7f3d0;
-  --accent: #059669;
+  --brand: #8e53b0;
+  --brand-hover: #6f3a90;
+  --brand-soft: #f7effb;
+  --brand-border: #dcc3ea;
+  --accent: #a877c5;
 
-  /* Override shared platform blue variables to forest green */
-  --vc-blue: #00703c;
-  --vc-blue-soft: #ecfdf5;
-  --vc-brand: #00703c;
-  --vc-brand-dk: #005a30;
-  --vc-brand-soft: #ecfdf5;
+  /* Override shared platform blue variables to lilac */
+  --vc-blue: #8e53b0;
+  --vc-blue-soft: #f7effb;
+  --vc-brand: #8e53b0;
+  --vc-brand-dk: #6f3a90;
+  --vc-brand-soft: #f7effb;
 
   /* Compatibility aliases */
   --primary: var(--brand);
   --primary-hover: var(--brand-hover);
   --ink: #111827;
 
-  --bg: #f3f6f5;
+  --bg: #faf6fc;
   --surface: #ffffff;
-  --surface-subtle: #f7faf9;
+  --surface-subtle: #fbf8fd;
   --text: #111827;
   --text-secondary: #4b5563;
   --text-muted: #64748b;
@@ -56,7 +55,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
-  font-family: 'Inter', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 13px;
   line-height: 1.45;
   color: var(--text);
@@ -75,7 +74,7 @@ body {
   box-shadow: var(--shadow-xs) !important;
 }
 .vc-wf-eyebrow { color: var(--brand) !important; }
-.vc-wf-dot { background: var(--brand) !important; box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.16) !important; }
+.vc-wf-dot { background: var(--brand) !important; box-shadow: 0 0 0 3px rgba(142, 83, 176, 0.16) !important; }
 .vc-wf-next-btn { background: var(--brand) !important; border-color: var(--brand) !important; }
 .vc-wf-next-btn:hover { background: var(--brand-hover) !important; }
 .vc-wf-toggle-btn {
@@ -99,27 +98,27 @@ body {
   min-height: 36px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  background: #00703c !important;
+  background: #8e53b0 !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 4px 14px rgba(0, 112, 60, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(142, 83, 176, 0.28) !important;
 }
 .vc-copilot-fab:hover {
-  background: #005a30 !important;
+  background: #6f3a90 !important;
 }
-.vc-copilot-header { background: #00703c !important; }
-.vc-msg-user { background: #00703c !important; }
+.vc-copilot-header { background: #8e53b0 !important; }
+.vc-msg-user { background: #8e53b0 !important; }
 .vc-prompt-chip {
   border-color: var(--brand-border) !important;
   background: var(--brand-soft) !important;
   color: var(--brand) !important;
 }
 .vc-btn-primary {
-  background: #00703c !important;
-  border-color: #00703c !important;
+  background: #8e53b0 !important;
+  border-color: #8e53b0 !important;
 }
 .vc-btn-primary:hover:not(:disabled) {
-  background: #005a30 !important;
+  background: #6f3a90 !important;
 }
 
 /* Crisp Soft-Curved Topbar Hub Buttons */
@@ -228,7 +227,7 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  background: #00703c;
+  background: #8e53b0;
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -239,7 +238,7 @@ body {
   font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #00703c;
+  color: #8e53b0;
   white-space: nowrap;
 }
 .sky-brand-name span {
@@ -284,13 +283,13 @@ body {
 }
 .sky-nav-tab:hover,
 .sky-nav-tab.is-open {
-  color: #00703c;
+  color: #8e53b0;
   background: #effaf4;
 }
 .sky-nav-tab.active {
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 600;
-  background: #ecfdf5;
+  background: #f7effb;
 }
 .sky-nav-tab.active::after {
   content: '';
@@ -300,7 +299,7 @@ body {
   bottom: -10px;
   height: 2.5px;
   border-radius: 999px;
-  background: #00703c;
+  background: #8e53b0;
 }
 .sky-nav-caret {
   color: #9ca3af;
@@ -310,7 +309,7 @@ body {
 .sky-nav-tab:hover .sky-nav-caret,
 .sky-nav-tab.active .sky-nav-caret,
 .sky-nav-tab.is-open .sky-nav-caret {
-  color: #00703c;
+  color: #8e53b0;
 }
 .sky-nav-tab.is-open .sky-nav-caret {
   transform: rotate(180deg);
@@ -373,8 +372,8 @@ body {
 .sky-dd-search input:focus {
   outline: none;
   background: #ffffff;
-  border-color: #00703c;
-  box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.12);
+  border-color: #8e53b0;
+  box-shadow: 0 0 0 3px rgba(142, 83, 176, 0.12);
 }
 .sky-overflow-group-list {
   display: flex;
@@ -403,8 +402,8 @@ body {
 }
 .sky-overflow-group-btn:hover,
 .sky-overflow-group-btn.active {
-  background: #ecfdf5;
-  color: #00703c;
+  background: #f7effb;
+  color: #8e53b0;
   font-weight: 600;
 }
 .sky-overflow-group-name {
@@ -422,7 +421,7 @@ body {
   flex-shrink: 0;
 }
 .sky-overflow-group-btn.active .sky-overflow-group-count {
-  background: #00703c;
+  background: #8e53b0;
   color: #ffffff;
 }
 .sky-overflow-sublist {
@@ -458,8 +457,8 @@ body {
   padding-right: 4px;
 }
 .sky-menu-item.active {
-  background: #ecfdf5;
-  color: #00703c;
+  background: #f7effb;
+  color: #8e53b0;
   font-weight: 600;
 }
 
@@ -485,8 +484,8 @@ body {
   cursor: pointer;
 }
 .sky-mobile-group-btn.active {
-  background: #ecfdf5;
-  color: #00703c;
+  background: #f7effb;
+  color: #8e53b0;
 }
 .sky-mobile-group-left {
   display: inline-flex;
@@ -510,7 +509,7 @@ body {
 }
 .sky-mobile-sublink.active {
   background: #f0fdf4;
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 600;
 }
 .sky-nav-more-wrap {
@@ -535,10 +534,10 @@ body {
 }
 .sky-nav-more-btn:hover,
 .sky-nav-more-btn.active {
-  color: #00703c;
+  color: #8e53b0;
 }
 .sky-nav-more-btn.active {
-  border-bottom-color: #00703c;
+  border-bottom-color: #8e53b0;
 }
 
 /* Right Controls on Row 1 */
@@ -581,7 +580,7 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #00703c;
+  background: #8e53b0;
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -658,7 +657,7 @@ body {
 }
 .sky-menu-item:hover {
   background: #f3f4f6;
-  color: #00703c;
+  color: #8e53b0;
 }
 .sky-menu-item.danger {
   color: #dc2626;
@@ -710,6 +709,7 @@ body {
   gap: 12px;
   width: 100%;
 }
+html body div.sky-subbar { padding: 12px 20px 6px; } /* the shared skin zeroes it */
 .sky-page-title {
   margin: 0;
   font-size: 17px;
@@ -733,22 +733,22 @@ body {
   gap: 6px;
   height: 36px;
   padding: 0 16px;
-  border: 1px solid #00703c;
+  border: 1px solid #8e53b0;
   border-radius: 10px;
-  background: linear-gradient(180deg, #007d44 0%, #006b39 100%);
+  background: linear-gradient(180deg, #9d63bf 0%, #7d459e 100%);
   color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 8px -2px rgba(0, 112, 60, 0.35);
+  box-shadow: 0 2px 8px -2px rgba(142, 83, 176, 0.35);
   transition: all .18s var(--ease-fluid);
 }
 .sky-primary-cta:hover {
-  background: #005a30;
+  background: #6f3a90;
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -3px rgba(0, 112, 60, 0.38);
+  box-shadow: 0 6px 14px -3px rgba(142, 83, 176, 0.38);
 }
 .sky-subtle-btn {
   display: inline-flex;
@@ -772,7 +772,7 @@ body {
 .sky-subtle-btn:hover:not(:disabled) {
   background: #f0fdf7;
   border-color: var(--brand-border);
-  color: #00703c;
+  color: #8e53b0;
   transform: translateY(-0.5px);
 }
 .sky-subtle-btn:disabled {
@@ -797,7 +797,7 @@ body {
 .sky-more-action-btn:hover {
   background: #f0fdf7;
   border-color: var(--brand-border);
-  color: #00703c;
+  color: #8e53b0;
 }
 
 /* Main Content Area — FULL-WIDTH 100% (không còn bó khung 1560px dư khoảng trống 2 bên) */
@@ -852,7 +852,7 @@ body {
   width: 14px;
   height: 14px;
   margin: 0;
-  accent-color: #00703c;
+  accent-color: #8e53b0;
 }
 .sky-dd-unified-grid {
   display: grid;
@@ -880,11 +880,11 @@ body {
 }
 .sky-dd-flat-item:hover {
   background: #f0fdf7;
-  color: #00703c;
+  color: #8e53b0;
 }
 .sky-dd-flat-item.active {
-  background: #ecfdf5;
-  color: #00703c;
+  background: #f7effb;
+  color: #8e53b0;
   font-weight: 600;
 }
 .sky-dd-flat-dot {
@@ -897,7 +897,7 @@ body {
 }
 .sky-dd-flat-item:hover .sky-dd-flat-dot,
 .sky-dd-flat-item.active .sky-dd-flat-dot {
-  background: #00703c;
+  background: #8e53b0;
 }
 .sky-dd-flat-label {
   overflow: hidden;
@@ -941,7 +941,7 @@ body {
   color: #0f172a;
   letter-spacing: -0.02em;
 }
-.sky-cat-kpi-val.ok { color: #00703c; }
+.sky-cat-kpi-val.ok { color: #8e53b0; }
 .sky-catalog-card {
   width: 100%;
   border-radius: var(--radius-lg) !important;
@@ -954,9 +954,9 @@ body {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #a7f3d0;
-  background: #ecfdf5;
-  color: #00703c;
+  border: 1px solid #dcc3ea;
+  background: #f7effb;
+  color: #8e53b0;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -965,7 +965,7 @@ body {
   transition: all .15s var(--ease-fluid);
 }
 .sky-inline-file-chip:hover {
-  background: #00703c;
+  background: #8e53b0;
   color: #ffffff;
 }
 .sky-inline-file-chip span {
@@ -1001,8 +1001,8 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #ecfdf5;
-  color: #00703c;
+  background: #f7effb;
+  color: #8e53b0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1071,10 +1071,10 @@ body {
   justify-content: center;
   gap: 8px;
   padding: 14px 16px;
-  border: 1.5px dashed #059669;
+  border: 1.5px dashed #8e53b0;
   border-radius: 12px;
   background: #f0fdf7;
-  color: #00703c;
+  color: #8e53b0;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -1148,7 +1148,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #00703c;
+  color: #8e53b0;
   font-size: 13.5px;
   font-weight: 700;
 }
@@ -1205,8 +1205,8 @@ body {
 .sky-filter-body select:focus {
   outline: none;
   background: #ffffff;
-  border-color: #00703c;
-  box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.12);
+  border-color: #8e53b0;
+  box-shadow: 0 0 0 3px rgba(142, 83, 176, 0.12);
 }
 .sky-filter-foot {
   padding: 12px 16px 14px;
@@ -1223,19 +1223,19 @@ body {
   height: 38px;
   border: none;
   border-radius: 10px;
-  background: linear-gradient(180deg, #007d44 0%, #006b39 100%);
+  background: linear-gradient(180deg, #9d63bf 0%, #7d459e 100%);
   color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 2px 8px -2px rgba(0, 112, 60, 0.3);
+  box-shadow: 0 2px 8px -2px rgba(142, 83, 176, 0.3);
   transition: all .18s var(--ease-fluid);
   font-weight: 600;
   cursor: pointer;
   transition: background .12s;
 }
 .sky-search-submit:hover:not(:disabled) {
-  background: #005a30;
+  background: #6f3a90;
 }
 .sky-search-submit:disabled {
   opacity: 0.6;
@@ -1253,7 +1253,7 @@ body {
   text-align: center;
 }
 .sky-reset-link:hover {
-  color: #00703c;
+  color: #8e53b0;
   text-decoration: underline;
 }
 
@@ -1304,14 +1304,14 @@ body {
   transition: all .16s var(--ease-fluid);
 }
 .sky-status-tab:hover {
-  color: #00703c;
+  color: #8e53b0;
   background: rgba(236, 253, 245, 0.55);
 }
 .sky-status-tab.active {
   background: #ffffff;
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 600;
-  border-bottom-color: #00703c;
+  border-bottom-color: #8e53b0;
 }
 .sky-status-count {
   font-size: 12.5px;
@@ -1365,7 +1365,7 @@ body {
 }
 .sky-filter-reopen-btn:hover {
   border-color: var(--brand-border);
-  color: #00703c;
+  color: #8e53b0;
   background: var(--brand-soft);
 }
 .sky-mobile-filter-btn {
@@ -1437,7 +1437,7 @@ body {
 .sky-icon-btn:hover:not(:disabled),
 .sky-icon-btn.active {
   background: #f3f4f6;
-  color: #00703c;
+  color: #8e53b0;
   border-color: var(--border);
 }
 .sky-icon-btn:disabled {
@@ -1471,7 +1471,7 @@ body {
 .sky-link-xs {
   border: none;
   background: transparent;
-  color: #00703c;
+  color: #8e53b0;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1573,7 +1573,7 @@ table.sky-grid .sky-col-stt-cell {
   border: none;
   background: transparent;
   padding: 0;
-  color: #00703c;
+  color: #8e53b0;
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -1582,7 +1582,7 @@ table.sky-grid .sky-col-stt-cell {
 }
 .sky-id-link:hover {
   text-decoration: underline;
-  color: #005a30;
+  color: #6f3a90;
 }
 .sky-row-actions {
   display: inline-flex;
@@ -1604,7 +1604,7 @@ table.sky-grid .sky-col-stt-cell {
 }
 .sky-row-ico:hover {
   background: #f3f4f6;
-  color: #00703c;
+  color: #8e53b0;
 }
 .sky-row-ico.danger {
   color: #ef4444;
@@ -1655,7 +1655,7 @@ table.sky-grid .sky-col-stt-cell {
 }
 .sky-seg-btn.active {
   background: #ffffff;
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
@@ -1781,7 +1781,7 @@ table.sky-grid .sky-col-stt-cell {
 }
 .delta-up {
   color: #047857;
-  background: #ecfdf5;
+  background: #f7effb;
 }
 .delta-down {
   color: #b91c1c;
@@ -1884,7 +1884,7 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(0, 112, 60, 0.14);
+  box-shadow: 0 0 0 2px rgba(142, 83, 176, 0.14);
 }
 input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--brand); cursor: pointer; }
 
@@ -1943,11 +1943,11 @@ tbody tr.clickable:hover { background: #f4faf7; }
   white-space: nowrap;
   border: 1px solid transparent;
 }
-.badge.success { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.badge.success { background: #f7effb; color: #047857; border-color: #dcc3ea; }
 .badge.warning { background: #fef9c3; color: #854d0e; border-color: #fde047; }
 .badge.danger  { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 .badge.info    { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
-.badge.primary { background: #ecfdf5; color: #00703c; border-color: #a7f3d0; }
+.badge.primary { background: #f7effb; color: #8e53b0; border-color: #dcc3ea; }
 .badge.dark    { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
 .badge.secondary, .pill { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
 
@@ -1968,7 +1968,7 @@ tbody tr.clickable:hover { background: #f4faf7; }
 .sky-status-pill.processing { background: #0284c7; color: #ffffff; }
 .sky-status-pill.onhold     { background: #f59e0b; color: #ffffff; }
 .sky-status-pill.escalated  { background: #dc2626; color: #ffffff; }
-.sky-status-pill.solved     { background: #00703c; color: #ffffff; }
+.sky-status-pill.solved     { background: #8e53b0; color: #ffffff; }
 .sky-status-pill.closed     { background: #6b7280; color: #ffffff; }
 
 .flash {
@@ -2010,7 +2010,7 @@ tbody tr.clickable:hover { background: #f4faf7; }
 .step-node { display: flex; align-items: center; flex: 1; min-width: 110px; }
 .step-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; background: #e5e7eb; color: #6b7280; }
 .step-node.done .step-dot { background: var(--ok); color: #ffffff; }
-.step-node.active .step-dot { background: var(--brand); color: #ffffff; box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.16); }
+.step-node.active .step-dot { background: var(--brand); color: #ffffff; box-shadow: 0 0 0 3px rgba(142, 83, 176, 0.16); }
 .step-label { margin-left: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 .step-node.done .step-label, .step-node.active .step-label { color: var(--text); }
 .step-line { flex: 1; height: 2px; background: #e5e7eb; margin: 0 8px; min-width: 16px; }
@@ -2047,8 +2047,8 @@ tbody tr.clickable:hover { background: #f4faf7; }
   padding: 6px 18px;
 }
 .cskh-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: #111827; }
-.cskh-brand-mark { width: 30px; height: 30px; border-radius: 7px; background: #00703c; color: #fff; display: grid; place-items: center; }
-.cskh-brand-name { font-size: 14.5px; font-weight: 800; color: #00703c; }
+.cskh-brand-mark { width: 30px; height: 30px; border-radius: 7px; background: #8e53b0; color: #fff; display: grid; place-items: center; }
+.cskh-brand-name { font-size: 14.5px; font-weight: 800; color: #8e53b0; }
 .cskh-brand-sub { font-size: 11px; color: var(--text-muted); }
 .cskh-portal-tabs { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
 .cskh-portal-tab { padding: 6px 12px; border-radius: 6px; color: var(--text-secondary); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
@@ -2151,7 +2151,7 @@ tbody tr.clickable:hover { background: #f4faf7; }
 .sky-mobile-link:hover,
 .sky-mobile-link.active {
   background: var(--brand-soft);
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 600;
 }
 .sky-mobile-drawer-foot {
@@ -2510,10 +2510,10 @@ tbody tr.clickable:hover { background: #f4faf7; }
 .et-vstep.active .et-vstep-dot {
   background: var(--brand);
   color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.16);
+  box-shadow: 0 0 0 3px rgba(142, 83, 176, 0.16);
 }
 .et-vstep.active .et-vstep-label {
-  color: #00703c;
+  color: #8e53b0;
   font-weight: 700;
 }
 
@@ -2665,7 +2665,7 @@ tbody tr.clickable:hover { background: #f4faf7; }
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #00703c;
+  background: #8e53b0;
   color: #ffffff;
   font-weight: 700;
   font-size: 14px;

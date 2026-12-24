@@ -5,7 +5,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Quáº£n lĂ½ PhĂ²ng ban / ÄÆ¡n vá»‹ â€” port 1:1 <c>Mst_DepartmentController.cs</c> â€” <c>Mst_Department</c>.
+/// API JSON Quản lý Phòng ban / Đơn vị — port 1:1 <c>Mst_DepartmentController.cs</c> — <c>Mst_Department</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/departments")]
@@ -42,7 +42,7 @@ public class ApiMstDepartmentController(IMstDepartmentService svc) : ControllerB
     {
         var item = await svc.GetByCodeAsync(departmentCode);
         if (item == null)
-            return NotFound(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_CheckDB_DepartmentCodeNotFound, error = $"KhĂ´ng tĂ¬m tháº¥y phĂ²ng ban '{departmentCode}'." });
+            return NotFound(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_CheckDB_DepartmentCodeNotFound, error = $"Không tìm thấy phòng ban '{departmentCode}'." });
 
         var count = await svc.CountUsersInDepartmentAsync(item.DepartmentCode);
         return Ok(ToDto(item, count, null));
@@ -52,7 +52,7 @@ public class ApiMstDepartmentController(IMstDepartmentService svc) : ControllerB
     public async Task<IActionResult> Create([FromBody] MstDepartmentCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_Create_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_Create_InvalidInput, error = "Body JSON rỗng." });
 
         var entity = new MstDepartment
         {
@@ -75,7 +75,7 @@ public class ApiMstDepartmentController(IMstDepartmentService svc) : ControllerB
     public async Task<IActionResult> Update(string departmentCode, [FromBody] MstDepartmentUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_Update_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = MstDepartmentErr.Mst_Department_Update_InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.UpdateAsync(departmentCode, r, CurrentUser());
         return res.Ok

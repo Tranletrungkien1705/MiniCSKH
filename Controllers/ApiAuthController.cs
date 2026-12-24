@@ -112,16 +112,18 @@ public class ApiAuthController(IAuthSessionService authSvc, ITenantContext tenan
         if (exists)
             return Conflict(new { ok = false, error = $"Tài khoản '{email}' đã tồn tại." });
 
-        var agent = new Agent
+        // Ai cũng gọi được API này: tài khoản mới ở trạng thái ngưng, quản trị viên bật thì mới xem được dữ liệu khách hàng.
+        db.SysUsers.Add(new SysUser
         {
             OrgId = targetOrgId,
-            Name = fullName,
-            Email = email,
+            UserCode = email,
+            UserName = fullName,
+            EMail = email,
+            PhoneNo = req.Phone,
             DepartmentCode = "CSKH",
-            IsActive = true,
+            FlagActive = SysUserGroupConst.FLAG_INACTIVE,
             PasswordHash = PasswordHashHelper.Hash(password)
-        };
-        db.Agents.Add(agent);
+        });
         await db.SaveChangesAsync(ct);
 
         var consentStore = HttpContext.RequestServices.GetService<VinaConsentStore>();
@@ -142,20 +144,7 @@ public class ApiAuthController(IAuthSessionService authSvc, ITenantContext tenan
                 ct);
         }
 
-        var loginRes = await authSvc.LoginAsync(email, password, org?.ApiKey);
-        if (!loginRes.Ok)
-            return StatusCode(loginRes.HttpStatus, new { ok = false, error = loginRes.Error });
-
-        var opt = new CookieOptions { HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax, Expires = DateTimeOffset.UtcNow.AddDays(7) };
-        Response.Cookies.Append(UserCookieName, loginRes.EncodedSessionCookie!, opt);
-        if (loginRes.Organization != null)
-        {
-            var orgOpt = new CookieOptions { HttpOnly = false, IsEssential = true, SameSite = SameSiteMode.Lax, Expires = DateTimeOffset.UtcNow.AddDays(30) };
-            Response.Cookies.Append(TenantContext.CookieName, loginRes.Organization.ApiKey, orgOpt);
-            Response.Cookies.Append("org_name", loginRes.Organization.Name, orgOpt);
-        }
-
-        return Ok(new { ok = true, user = loginRes.User });
+        return Ok(new { ok = true, pendingApproval = true, message = "Đã ghi nhận đăng ký. Tài khoản dùng được sau khi quản trị viên kích hoạt ở màn Người dùng hệ thống." });
     }
 
     /// <summary>Đăng xuất khỏi phiên làm việc hiện tại và xóa cookie phiên.</summary>

@@ -11,7 +11,7 @@ import { formatFriendlyCatalogTitle } from '../utils/friendlyTitles'
 import { Flash, Modal, Pager, PickerField, StatusBadge, clickableRowProps, getPropCI } from '../components/UiKit'
 import { useVinaPageExport } from '../vinacore-ui/components/VinaPageExportContext'
 
-const MEDIA_SPLIT_RX = /(?:\r?\n|;\s*(?=https?:|data:|\/)|,\s*(?=https?:|data:|\/))/i
+const MEDIA_SPLIT_RX = /(?:\r?\n|;\s*(?=https?:|data:|\/)|(?<!base64),\s*(?=https?:|data:|\/))/i
 
 function splitMediaUrls(raw) {
   if (!raw) return []
@@ -28,7 +28,7 @@ function buildCskhSvgFallback(row, mod) {
     row?.specCode || row?.productCode || row?.customerSourceCode || row?.customerGrpCode ||
     row?.customerType || mod?.code || 'CSKH'
   ).replace(/[<>&"']/g, '').slice(0, 20)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150" viewBox="0 0 240 150"><rect width="240" height="150" rx="10" fill="#00703c"/><text x="50%" y="44%" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle">${code}</text><text x="50%" y="66%" fill="#dcfce7" font-family="sans-serif" font-size="11" text-anchor="middle">${title}</text></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150" viewBox="0 0 240 150"><rect width="240" height="150" rx="10" fill="#8e53b0"/><text x="50%" y="44%" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle">${code}</text><text x="50%" y="66%" fill="#dcfce7" font-family="sans-serif" font-size="11" text-anchor="middle">${title}</text></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 

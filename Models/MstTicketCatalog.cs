@@ -39,6 +39,7 @@ public static class MstTicketCatalogErr
 public class MstTicketStatus : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // Mst_TicketStatus.cs:11
@@ -59,6 +60,7 @@ public class MstTicketStatus : IOrgOwned
 public class MstTicketPriority : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // TblMst_TicketPriority.OrgID
@@ -79,6 +81,7 @@ public class MstTicketPriority : IOrgOwned
 public class MstTicketSource : IOrgOwned
 {
     public int Id { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid OrgId { get; set; }
 
     public string? OrgID { get; set; }                          // TblMst_TicketSource.OrgID

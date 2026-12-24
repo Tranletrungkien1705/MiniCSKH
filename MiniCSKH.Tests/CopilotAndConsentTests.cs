@@ -60,11 +60,32 @@ public sealed class CopilotAndConsentTests
         });
         Assert.Equal(HttpStatusCode.OK, okRegResp.StatusCode);
 
-        var latestResp = await http.GetAsync("/api/v1/consent/me?userId=newagent@cskh.vn");
-        Assert.Equal(HttpStatusCode.OK, latestResp.StatusCode);
-        var latest = await latestResp.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.True(latest.GetProperty("hasAcceptedTier1").GetBoolean());
-        Assert.True(latest.GetProperty("latestRecord").GetProperty("consentProfileAndLogin").GetBoolean());
+        // Chưa đăng nhập thì không đọc được hồ sơ đồng thuận của ai, kể cả email vừa đăng ký; bản ghi vẫn phải nằm trong DB
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/v1/consent/me?userId=newagent@cskh.vn")).StatusCode);
+        await using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={host.DbPath};Pooling=False"))
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM \"VinaCoreUserConsents\" WHERE \"Email\" = 'newagent@cskh.vn' AND \"ConsentProfileAndLogin\" = 1";
+            Assert.Equal(1L, await cmd.ExecuteScalarAsync());
+        }
+
+        // Tự đăng ký chưa được xem dữ liệu khách hàng cho tới khi quản trị viên kích hoạt
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/v1/customers")).StatusCode);
+        Assert.False((await http.PostAsJsonAsync("/api/v1/auth/login", new { email = "newagent@cskh.vn", password = "secret123" })).IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task PublicPortal_RequiresOwnerPhone_ToReplyOrConfirm()
+    {
+        await using var host = await CskhApiHost.StartAsync();
+        using var http = new HttpClient { BaseAddress = host.BaseAddress };
+        var made = await (await http.PostAsJsonAsync("/api/v1/portal/tickets", new { customerName = "Khách Thử", subject = "Hỏi đơn hàng", customerPhone = "0911000222" })).Content.ReadFromJsonAsync<JsonElement>();
+        var url = $"/api/v1/portal/tickets/{made.GetProperty("ticketID").GetString()}";
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsJsonAsync($"{url}/reply", new { message = "giả mạo" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsJsonAsync($"{url}/reply", new { message = "giả mạo", verifyPhoneOrEmail = "0999999999" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsJsonAsync($"{url}/confirm-closed", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync($"{url}/reply", new { message = "Tôi cần thêm thông tin", verifyPhoneOrEmail = "0911000222" })).StatusCode);
     }
 
     [Fact]
@@ -153,6 +174,7 @@ public sealed class CopilotAndConsentTests
         private readonly Process _process;
         private readonly string _dbPath;
         public Uri BaseAddress { get; }
+        public string DbPath => _dbPath;
 
         private CskhApiHost(Process process, string dbPath, Uri baseAddress)
         {

@@ -1,6 +1,6 @@
 /**
  * CustomersPage.jsx — Quản lý Hồ sơ Khách hàng 360° theo chuẩn thương mại SkyCS.
- * - Cột tìm kiếm & lọc bên trái 248px có thể thu gọn + nút Tìm kiếm xanh #00703c dính đáy.
+ * - Cột tìm kiếm & lọc bên trái 248px có thể thu gọn + nút Tìm kiếm xanh #8e53b0 dính đáy.
  * - Lưới dữ liệu nền trắng thuần chuẩn DevExtreme (data-no-row-detail="true"):
  *   + Thêm Khách hàng, mã KH, tên KH, bút sửa và nhấp đúp dòng điều hướng thẳng sang /customers/new và /customers/:code (Full-Page 360°).
  */

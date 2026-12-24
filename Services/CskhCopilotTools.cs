@@ -30,7 +30,7 @@ public static class CskhCopilotHelper
                 .ToList();
 
             if (roles.Count == 0)
-                roles.Add("Agent");
+                roles.Add("User"); // không tự gán vai nghiệp vụ
 
             return new CopilotActorContext(
                 uid,

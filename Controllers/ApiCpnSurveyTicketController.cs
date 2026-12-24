@@ -5,7 +5,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// API JSON Chiáº¿n dá»‹ch kháº£o sĂ¡t eTicket â€” port 1:1 <c>Cpn_SurveyTicketController.cs</c> â€” <c>Cpn_SurveyTicket</c>.
+/// API JSON Chiến dịch khảo sát eTicket — port 1:1 <c>Cpn_SurveyTicketController.cs</c> — <c>Cpn_SurveyTicket</c>.
 /// </summary>
 [ApiController]
 [Route("api/v1/cpn-survey-tickets")]
@@ -39,7 +39,7 @@ public class ApiCpnSurveyTicketController(ICpnSurveyZaloService svc) : Controlle
     {
         var view = await svc.GetSurveyTicketDetailAsync(code);
         if (view == null)
-            return NotFound(new { ok = false, errorCode = CpnSurveyZaloErr.Cpn_SurveyTicket_CheckDB_FrmSurveyNotFound, error = $"KhĂ´ng tĂ¬m tháº¥y chiáº¿n dá»‹ch kháº£o sĂ¡t '{code}'." });
+            return NotFound(new { ok = false, errorCode = CpnSurveyZaloErr.Cpn_SurveyTicket_CheckDB_FrmSurveyNotFound, error = $"Không tìm thấy chiến dịch khảo sát '{code}'." });
 
         return Ok(new
         {
@@ -52,7 +52,7 @@ public class ApiCpnSurveyTicketController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> Create([FromBody] CpnSurveyTicketCreateDto? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketCreate_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketCreate_InvalidInput, error = "Body JSON rỗng." });
 
         var entity = new CpnSurveyTicket
         {
@@ -78,7 +78,7 @@ public class ApiCpnSurveyTicketController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> Update(string code, [FromBody] CpnSurveyTicketUpdateReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketUpdate_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketUpdate_InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.UpdateSurveyTicketAsync(code, r, CurrentUser());
         return res.Ok
@@ -99,7 +99,7 @@ public class ApiCpnSurveyTicketController(ICpnSurveyZaloService svc) : Controlle
     public async Task<IActionResult> RecordResponse(string code, [FromBody] EtTicketSurveyReq? r)
     {
         if (r == null)
-            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketUpdate_InvalidInput, error = "Body JSON rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = CpnSurveyZaloErr.CpnSurveyTicketUpdate_InvalidInput, error = "Body JSON rỗng." });
 
         var res = await svc.RecordTicketSurveyAsync(code, r, CurrentUser());
         return res.Ok

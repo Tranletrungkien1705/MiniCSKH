@@ -421,7 +421,7 @@ export default function SlaAutomationPage() {
                 gap: 6,
                 fontSize: 12,
                 fontWeight: 700,
-                color: '#00703c',
+                color: '#8e53b0',
                 background: '#ecfdf5',
                 border: '1px solid #a7f3d0',
                 padding: '3px 10px',
@@ -451,7 +451,7 @@ export default function SlaAutomationPage() {
           <button
             type="button"
             className="btn sm"
-            style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+            style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
             disabled={busy}
             onClick={handleRunWatchdog}
           >
@@ -489,7 +489,7 @@ export default function SlaAutomationPage() {
           role="tab"
           aria-selected={activeTab === 'rules'}
           className={`btn sm ${activeTab === 'rules' ? '' : 'ghost'}`}
-          style={activeTab === 'rules' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'rules' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => {
             setActiveTab('rules')
             setSelectedDupIds([])
@@ -502,7 +502,7 @@ export default function SlaAutomationPage() {
           role="tab"
           aria-selected={activeTab === 'duplicates'}
           className={`btn sm ${activeTab === 'duplicates' ? '' : 'ghost'}`}
-          style={activeTab === 'duplicates' ? { background: '#00703c', color: '#fff', borderColor: '#00703c' } : undefined}
+          style={activeTab === 'duplicates' ? { background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' } : undefined}
           onClick={() => {
             setActiveTab('duplicates')
             setSelectedRuleIds([])
@@ -637,7 +637,7 @@ export default function SlaAutomationPage() {
                           <td>
                             <div style={{ fontWeight: 600, color: '#0f172a' }}>{r.name}</div>
                             <div className="muted" style={{ fontSize: 12 }}>{r.triggerCondition}</div>
-                            <div style={{ fontSize: 12, color: '#00703c', marginTop: 2 }}>→ {r.actionDescription}</div>
+                            <div style={{ fontSize: 12, color: '#8e53b0', marginTop: 2 }}>→ {r.actionDescription}</div>
                           </td>
                           <td className="tabular-nums" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                             {formatDurationVi(r.thresholdMinutes)}
@@ -869,7 +869,7 @@ export default function SlaAutomationPage() {
                     {/* Side-by-Side mini preview */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
                       <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8, padding: 10 }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: '#00703c', marginBottom: 4 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: '#8e53b0', marginBottom: 4 }}>
                           HỒ SƠ CHÍNH · {pair.primary.customerCode}
                         </div>
                         <div style={{ fontWeight: 700, fontSize: 13.5, color: '#0f172a' }}>{pair.primary.fullName}</div>
@@ -921,7 +921,7 @@ export default function SlaAutomationPage() {
                           <button
                             type="button"
                             className="btn xs"
-                            style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }}
+                            style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }}
                             disabled={busy}
                             onClick={() => openMergeModal(pair)}
                           >
@@ -1043,7 +1043,7 @@ export default function SlaAutomationPage() {
                       <td style={{ fontWeight: 600 }}>Cộng dồn 360°</td>
                       <td className="tabular-nums">{mergeTarget.primary.ticketCount} ticket · {fmtVnd(mergeTarget.primary.totalRevenue)}</td>
                       <td className="tabular-nums">{mergeTarget.secondary.ticketCount} ticket · {fmtVnd(mergeTarget.secondary.totalRevenue)}</td>
-                      <td className="tabular-nums" style={{ fontWeight: 700, color: '#00703c' }}>
+                      <td className="tabular-nums" style={{ fontWeight: 700, color: '#8e53b0' }}>
                         {mergeTarget.primary.ticketCount + mergeTarget.secondary.ticketCount} ticket ·{' '}
                         {fmtVnd(mergeTarget.primary.totalRevenue + mergeTarget.secondary.totalRevenue)}
                       </td>
@@ -1065,7 +1065,7 @@ export default function SlaAutomationPage() {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button type="button" className="btn ghost sm" onClick={() => setMergeTarget(null)}>Hủy</button>
-                <button type="submit" className="btn sm" style={{ background: '#00703c', color: '#fff', borderColor: '#00703c' }} disabled={busy}>
+                <button type="submit" className="btn sm" style={{ background: '#8e53b0', color: '#fff', borderColor: '#8e53b0' }} disabled={busy}>
                   <GitMerge size={14} /> {busy ? 'Đang gộp...' : 'Xác nhận Gộp hồ sơ 360°'}
                 </button>
               </div>

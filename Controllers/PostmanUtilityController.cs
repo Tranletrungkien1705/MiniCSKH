@@ -7,7 +7,7 @@ using MiniCSKH.Services;
 namespace MiniCSKH.Controllers;
 
 /// <summary>
-/// 6 nhĂ³m endpoint tiá»‡n Ă­ch Postman cuá»‘i cá»§a 2023.8A.SkyCS (05.Refs/Postman):
+/// 6 nhóm endpoint tiện ích Postman cuối của 2023.8A.SkyCS (05.Refs/Postman):
 /// MstCustomerExcel/Import|Export, RptSLA/Search|Export, RptMissedCalls/Export,
 /// RptETTicketProcessingOverdueByAgent/Search, Guest/SearchGuest, AccInosAccount/Update.
 /// </summary>
@@ -72,7 +72,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
     private static int? GetInt(Dictionary<string, string?> map, string key) =>
         map.TryGetValue(key, out var v) && int.TryParse(v, out var n) ? n : null;
 
-    // â”€â”€ 1. MstCustomerExcel/Import & Export â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 1. MstCustomerExcel/Import & Export ──────────────────────────────────────────────
 
     [HttpPost("MstCustomerExcel/Import")]
     [HttpPost("api/v1/mst-customer-excel/import")]
@@ -85,7 +85,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
             if (file != null)
             {
                 if (file.Length == 0)
-                    return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFileEmpty, error = "File import rá»—ng." });
+                    return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFileEmpty, error = "File import rỗng." });
                 using var sr = new StreamReader(file.OpenReadStream(), Encoding.UTF8);
                 var csv = await sr.ReadToEndAsync();
                 var resCsv = await svc.ImportCustomersCsvAsync(csv, CurrentUser());
@@ -100,13 +100,13 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
                     ? Ok(new { ok = true, message = resCsv.Message, imported = resCsv.Data.Count, items = resCsv.Data })
                     : StatusCode(resCsv.HttpStatus, new { ok = false, errorCode = resCsv.ErrorCode, error = resCsv.Message });
             }
-            return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "Thiáº¿u file CSV/Excel Ä‘á»ƒ import." });
+            return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "Thiếu file CSV/Excel để import." });
         }
 
         using var reader = new StreamReader(Request.Body, Encoding.UTF8);
         var body = await reader.ReadToEndAsync();
         if (string.IsNullOrWhiteSpace(body))
-            return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFileEmpty, error = "Dá»¯ liá»‡u import rá»—ng." });
+            return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFileEmpty, error = "Dữ liệu import rỗng." });
 
         var trimmed = body.TrimStart();
         if (trimmed.StartsWith('{'))
@@ -129,11 +129,11 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
                         ? Ok(new { ok = true, message = res.Message, imported = res.Data.Count, items = res.Data })
                         : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
                 }
-                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import cáº§n 'items' hoáº·c 'csv'." });
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import cần 'items' hoặc 'csv'." });
             }
             catch (JsonException)
             {
-                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import khĂ´ng há»£p lá»‡." });
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import không hợp lệ." });
             }
         }
         if (trimmed.StartsWith('['))
@@ -148,7 +148,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
             }
             catch (JsonException)
             {
-                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import khĂ´ng há»£p lá»‡." });
+                return BadRequest(new { ok = false, errorCode = PostmanUtilityErr.Cpn_Campaign_Import_InvalidExcelFile, error = "JSON import không hợp lệ." });
             }
         }
 
@@ -176,7 +176,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
         return File(res.CsvBytes, "text/csv; charset=utf-8", res.FileName);
     }
 
-    // â”€â”€ 2. RptSLA/Search & Export â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 2. RptSLA/Search & Export ────────────────────────────────────────────────────────
 
     private async Task<RptSlaSearchReq> BindRptSlaReqAsync()
     {
@@ -221,7 +221,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
         return File(res.CsvBytes, "text/csv; charset=utf-8", res.FileName);
     }
 
-    // â”€â”€ 3. RptMissedCalls/Export (& Search alias) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 3. RptMissedCalls/Export (& Search alias) ────────────────────────────────────────
 
     [HttpGet("RptMissedCalls/Search"), HttpPost("RptMissedCalls/Search")]
     public async Task<IActionResult> SearchMissedCallsPostman()
@@ -252,7 +252,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
         return File(res.CsvBytes, "text/csv; charset=utf-8", res.FileName);
     }
 
-    // â”€â”€ 4. RptETTicketProcessingOverdueByAgent/Search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 4. RptETTicketProcessingOverdueByAgent/Search ────────────────────────────────────
 
     [HttpGet("RptETTicketProcessingOverdueByAgent/Search"), HttpPost("RptETTicketProcessingOverdueByAgent/Search")]
     [HttpGet("api/v1/rpt-et-overdue-by-agent/search"), HttpPost("api/v1/rpt-et-overdue-by-agent/search")]
@@ -278,7 +278,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
             : StatusCode(res.HttpStatus, new { ok = false, errorCode = res.ErrorCode, error = res.Message });
     }
 
-    // â”€â”€ 5. Guest/SearchGuest â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 5. Guest/SearchGuest ─────────────────────────────────────────────────────────────
 
     [HttpGet("Guest/SearchGuest"), HttpPost("Guest/SearchGuest")]
     [HttpGet("api/v1/guest/search"), HttpPost("api/v1/guest/search")]
@@ -297,7 +297,7 @@ public class PostmanUtilityController(IPostmanUtilityService svc, ICampaignCredi
         return Ok(new { ok = true, items = res.Items, total = res.Total, page = res.Page, pageSize = res.PageSize });
     }
 
-    // â”€â”€ 6. AccInosAccount/Update â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── 6. AccInosAccount/Update ─────────────────────────────────────────────────────────
 
     [HttpPost("AccInosAccount/Update"), HttpPut("AccInosAccount/Update")]
     [HttpPut("api/v1/acc-inos-account/update"), HttpPost("api/v1/acc-inos-account/update")]

@@ -1,6 +1,6 @@
 /**
  * EticketsPage.jsx — Quản lý Phiếu hỗ trợ eTicket Đa kênh theo chuẩn thương mại SkyCS.
- * - Cột tìm kiếm & lọc bên trái 248px có thể thu gọn + nút Tìm kiếm xanh #00703c dính đáy.
+ * - Cột tìm kiếm & lọc bên trái 248px có thể thu gọn + nút Tìm kiếm xanh #8e53b0 dính đáy.
  * - Dải tab đếm trạng thái 1-click phía trên lưới: Tất cả | Chưa xử lý | Đang xử lý | Quá hạn SLA | Đã giải quyết | Đã đóng.
  * - Lưới dữ liệu nền trắng thuần chuẩn DevExtreme (data-no-row-detail="true"):
  *   + Tạo eTicket, mã eTicket, bút sửa và nhấp đúp dòng điều hướng thẳng sang /etickets/new và /etickets/:ticketId (3-Pane Full-Page).
@@ -126,6 +126,7 @@ export default function EticketsPage({ currentUser }) {
   const openCreateFromQuery = sp.get('new') === '1'
   const createForCode = sp.get('createFor')
   const slaOnly = sp.get('sla') === 'breached'
+  const initialAgent = sp.get('agent') || ''
 
   // Tương thích ngược các đường dẫn cũ (?ticketId=..., ?new=1, ?createFor=...) -> điều hướng toàn trang
   useEffect(() => {
@@ -161,6 +162,7 @@ export default function EticketsPage({ currentUser }) {
       currentUser={currentUser}
       initialStatus={initialStatus}
       slaOnly={slaOnly}
+      initialAgent={initialAgent}
       onSwitchMode={switchMode}
     />
   ) : (
@@ -175,6 +177,7 @@ export default function EticketsPage({ currentUser }) {
 function EticketV20Panel({
   initialStatus = '',
   slaOnly = false,
+  initialAgent = '',
   onSwitchMode,
 }) {
   const nav = useNavigate()
@@ -196,7 +199,7 @@ function EticketV20Panel({
     TicketName: '',
     TicketID: '',
     TicketPriority: '',
-    AgentCode: '',
+    AgentCode: initialAgent,
   })
   const [applied, setApplied] = useState({
     DepartmentCode: '',
@@ -204,7 +207,7 @@ function EticketV20Panel({
     TicketName: '',
     TicketID: '',
     TicketPriority: '',
-    AgentCode: '',
+    AgentCode: initialAgent,
     PendingApprovalToday: false,
     CreatedTodayOnly: false,
     SlaOverdueOnly: false,

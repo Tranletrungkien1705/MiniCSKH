@@ -55,7 +55,7 @@ public static partial class Seeder
         else
         {
             var demoAgents = await db.Agents
-                .Where(a => a.DepartmentCode == null || a.DepartmentCode == "" || a.PasswordHash == null || a.PasswordHash == "")
+                .Where(a => a.DepartmentCode == null || a.DepartmentCode == "")
                 .ToListAsync();
             var changed = false;
             foreach (var ag in demoAgents)
@@ -63,11 +63,6 @@ public static partial class Seeder
                 if (string.IsNullOrEmpty(ag.DepartmentCode))
                 {
                     ag.DepartmentCode = ag.Email.Contains("minh", StringComparison.OrdinalIgnoreCase) ? "TECH" : "CSKH";
-                    changed = true;
-                }
-                if (string.IsNullOrWhiteSpace(ag.PasswordHash) && ag.Email is "ha@cskh.vn" or "minh@cskh.vn" or "lan@cskh.vn")
-                {
-                    ag.PasswordHash = demoPassHash;
                     changed = true;
                 }
             }
@@ -1184,19 +1179,6 @@ public static partial class Seeder
                 });
             await db.SaveChangesAsync();
         }
-        else
-        {
-            var demoUsersNeedHash = await db.SysUsers
-                .Where(u => (u.PasswordHash == null || u.PasswordHash == "") &&
-                    (u.UserCode == "ha@cskh.vn" || u.UserCode == "minh@cskh.vn" || u.UserCode == "lan@cskh.vn"))
-                .ToListAsync();
-            if (demoUsersNeedHash.Count > 0)
-            {
-                var demoUserHash = PasswordHashHelper.Hash(DemoPassword());
-                foreach (var u in demoUsersNeedHash) u.PasswordHash = demoUserHash;
-                await db.SaveChangesAsync();
-            }
-        }
 
         if (!await db.SysGroups.AnyAsync())
         {
@@ -1250,7 +1232,7 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
-        await UpsertGlobalAdminsAsync(db, nowStr);
+        await UpsertGlobalAdminsAsync(db, Environment.GetEnvironmentVariable("VINA_GLOBAL_ADMIN_EMAILS"), Environment.GetEnvironmentVariable("SEED_ADMIN_PASSWORD"), nowStr);
 
         if (!await db.MstEstablishAllocateETickets.AnyAsync())
         {
@@ -3882,18 +3864,13 @@ public static partial class Seeder
         await MigratePostgresEnrichedColumnsAsync(db);
     }
 
-    private static async Task UpsertGlobalAdminsAsync(AppDbContext db, string nowStr)
+    /// <summary>
+    /// Chỉ tạo tài khoản quản trị còn thiếu, lấy email và mật khẩu ban đầu từ biến môi trường
+    /// VINA_GLOBAL_ADMIN_EMAILS và SEED_ADMIN_PASSWORD. Tài khoản đã có thì không ghi gì: mật khẩu, vai và trạng thái khóa là của người dùng.
+    /// </summary>
+    public static async Task UpsertGlobalAdminsAsync(AppDbContext db, string? emails, string? password, string nowStr)
     {
         var orgId = TenantContext.DefaultOrgId;
-        const string kienAdminHash = "PBKDF2$100000$KzdgLO/QDgPjdRcSEGI9sg==$qFX/KxC9na6TR9Q4Rql24h060ltYHX3LpQMDucg4PD8=";
-        var admins = new (string Email, string FullName, string PasswordHash)[]
-        {
-            ("kientlt59@mmail.com", "Kien Admin", kienAdminHash),
-            ("kientlt59@gmail.com", "Kien Admin (Gmail)", kienAdminHash),
-            ("tltkien1705@gmail.com", "Kien TLT Admin", "PBKDF2$100000$DyJHjK8SZkEX4qJ+jV3z+Q==$y87u2YBb4vFWyjIwJZUXJRAMgiZIdVYAoyW6JB6LxmI="),
-            ("vun75584@gmail.com", "Vu Admin", "PBKDF2$100000$/PHS8zONOqZMT2rD+pXWPA==$NVb4CA/Vjn7G0Pu0FZNCKfZfGNzHLdq2TVThF2nmJFI=")
-        };
-
         if (!await db.SysGroups.IgnoreQueryFilters().AnyAsync(g => g.OrgId == orgId && g.GroupCode == "GRP_ADMIN"))
         {
             db.SysGroups.Add(new SysGroup
@@ -3914,58 +3891,41 @@ public static partial class Seeder
             await db.SaveChangesAsync();
         }
 
-        foreach (var (email, fullName, passwordHash) in admins)
+        var admins = (emails ?? "").ToLowerInvariant()
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
+        if (admins.Length == 0 || string.IsNullOrWhiteSpace(password))
         {
-            var emailLow = email.ToLowerInvariant();
-            var user = await db.SysUsers.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(u => u.OrgId == orgId &&
-                    (u.UserCode.ToLower() == emailLow || u.EMail.ToLower() == emailLow));
-            if (user is null)
-            {
-                user = new SysUser
-                {
-                    OrgId = orgId,
-                    UserCode = email,
-                    UserName = fullName,
-                    EMail = email,
-                    OrganCode = "ORG_DEFAULT",
-                    DepartmentCode = "CSKH",
-                    DepartmentName = "Phòng Tiếp nhận & Tổng đài",
-                    Position = "Quản trị hệ thống",
-                    FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE,
-                    FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE,
-                    FlagActive = SysUserGroupConst.FLAG_ACTIVE,
-                    GroupName = "GRP_ADMIN",
-                    PasswordHash = passwordHash,
-                    LogLUDTimeUTC = nowStr,
-                    LogLUBy = "system"
-                };
-                db.SysUsers.Add(user);
-            }
-            else
-            {
-                user.FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE;
-                user.FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE;
-                user.FlagActive = SysUserGroupConst.FLAG_ACTIVE;
-                if (string.IsNullOrWhiteSpace(user.GroupName)) user.GroupName = "GRP_ADMIN";
-                if (string.IsNullOrWhiteSpace(user.UserName)) user.UserName = fullName;
-                if (string.IsNullOrWhiteSpace(user.EMail)) user.EMail = email;
-                if (string.IsNullOrWhiteSpace(user.PasswordHash)) user.PasswordHash = passwordHash;
-            }
+            const string missing = "Thiếu VINA_GLOBAL_ADMIN_EMAILS hoặc SEED_ADMIN_PASSWORD: không tạo tài khoản quản trị mới.";
+            if (await db.SysUsers.IgnoreQueryFilters().AnyAsync(u => u.OrgId == orgId && u.FlagSysAdmin == "1")) Serilog.Log.Warning(missing);
+            else Serilog.Log.Error("Chưa có quản trị nào. Đặt biến môi trường rồi khởi động lại. " + missing);
+            return;
+        }
 
-            var ucLow = user.UserCode.ToLowerInvariant();
-            if (!await db.SysUserInGroups.IgnoreQueryFilters()
-                .AnyAsync(x => x.OrgId == orgId && x.GroupCode == "GRP_ADMIN" && x.UserCode.ToLower() == ucLow))
+        foreach (var email in admins)
+        {
+            if (await db.SysUsers.IgnoreQueryFilters().AnyAsync(u => u.OrgId == orgId &&
+                    (u.UserCode.ToLower() == email || u.EMail.ToLower() == email))) continue;
+            db.SysUsers.Add(new SysUser
             {
-                db.SysUserInGroups.Add(new SysUserInGroup
-                {
-                    OrgId = orgId,
-                    GroupCode = "GRP_ADMIN",
-                    UserCode = user.UserCode,
-                    LogLUDTimeUTC = nowStr,
-                    LogLUBy = "system"
-                });
-            }
+                OrgId = orgId,
+                UserCode = email,
+                UserName = email,
+                EMail = email,
+                OrganCode = "ORG_DEFAULT",
+                DepartmentCode = "CSKH",
+                DepartmentName = "Phòng Tiếp nhận & Tổng đài",
+                Position = "Quản trị hệ thống",
+                FlagSysAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                FlagNNTAdmin = SysUserGroupConst.FLAG_ACTIVE,
+                FlagActive = SysUserGroupConst.FLAG_ACTIVE,
+                GroupName = "GRP_ADMIN",
+                PasswordHash = PasswordHashHelper.Hash(password),
+                LogLUDTimeUTC = nowStr,
+                LogLUBy = "system"
+            });
+            if (!await db.SysUserInGroups.IgnoreQueryFilters()
+                .AnyAsync(x => x.OrgId == orgId && x.GroupCode == "GRP_ADMIN" && x.UserCode.ToLower() == email))
+                db.SysUserInGroups.Add(new SysUserInGroup { OrgId = orgId, GroupCode = "GRP_ADMIN", UserCode = email, LogLUDTimeUTC = nowStr, LogLUBy = "system" });
         }
 
         await db.SaveChangesAsync();

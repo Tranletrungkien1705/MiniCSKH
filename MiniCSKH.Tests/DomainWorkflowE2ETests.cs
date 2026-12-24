@@ -52,6 +52,7 @@ public class DomainWorkflowE2ETests
         builder.Services.AddSingleton(slaStore);
         builder.Services.AddScoped<IAuthSessionService, AuthSessionService>();
         builder.Services.AddScoped<ITicketService, TicketService>();
+        builder.Services.AddSingleton<PortalWrongVerifyLimit>();
         builder.Services.AddScoped<ISkyCsService, SkyCsService>();
         builder.Services.AddScoped<IEtTicketService, EtTicketService>();
         builder.Services.AddScoped<IReportService, ReportService>();
@@ -298,7 +299,8 @@ public class DomainWorkflowE2ETests
                 });
                 submitSurveyResp.EnsureSuccessStatusCode();
 
-                var confirmClosedResp = await guest.PostAsJsonAsync($"/api/v1/portal/tickets/{ticketId}/confirm-closed", new { });
+                Assert.Equal(HttpStatusCode.Forbidden, (await guest.PostAsJsonAsync($"/api/v1/portal/tickets/{ticketId}/confirm-closed", new { })).StatusCode);
+                var confirmClosedResp = await guest.PostAsJsonAsync($"/api/v1/portal/tickets/{ticketId}/confirm-closed", new { verifyPhoneOrEmail = "0912345678" });
                 confirmClosedResp.EnsureSuccessStatusCode();
 
                 // 6. SLA Verify (Workflow info + Ledgers + Evaluation + Report)
