@@ -1475,7 +1475,7 @@ public static class SlaAutomationEndpoints
 
     public static WebApplication MapSlaAutomationEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/sla-automation")
+        var g = app.MapGroup("/api/v1/sla-automation").AddEndpointFilter(MiniCSKH.Services.SessionTenant.HomeOnly)
             .WithTags("SLA Escalation & Dedup 360")
             .RequireAuthorization();
 
@@ -1689,7 +1689,7 @@ public static class SlaAutomationEndpoints
         });
 
         // ── /api/v1/automation-rules compatibility & Condition/Action/Dry-run route group ──
-        var ar = app.MapGroup("/api/v1/automation-rules")
+        var ar = app.MapGroup("/api/v1/automation-rules").AddEndpointFilter(MiniCSKH.Services.SessionTenant.HomeOnly)
             .WithTags("CRM Automation Rules")
             .RequireAuthorization();
 

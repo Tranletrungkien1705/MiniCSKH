@@ -306,6 +306,7 @@ app.Use(async (ctx, next) =>
     }
     await next();
 });
+app.Use(MiniCSKH.Services.SessionTenant.InvokeAsync);
 
 app.Use(async (ctx, next) =>
 {

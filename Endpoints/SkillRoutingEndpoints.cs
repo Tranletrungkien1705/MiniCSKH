@@ -1965,7 +1965,7 @@ public static class SkillRoutingEndpoints
 
     public static WebApplication MapSkillRoutingEndpoints(this WebApplication app)
     {
-        var g = app.MapGroup("/api/v1/skill-routing")
+        var g = app.MapGroup("/api/v1/skill-routing").AddEndpointFilter(MiniCSKH.Services.SessionTenant.HomeOnly)
             .WithTags("Skill-Based Round-Robin Routing")
             .RequireAuthorization();
 
@@ -2056,7 +2056,7 @@ public static class SkillRoutingEndpoints
             return Results.Ok(new { items, audits, total = items.Count });
         });
 
-        var ap = app.MapGroup("/api/v1/assignment-policies")
+        var ap = app.MapGroup("/api/v1/assignment-policies").AddEndpointFilter(MiniCSKH.Services.SessionTenant.HomeOnly)
             .WithTags("Assignment Policies & Weighted Round-Robin")
             .RequireAuthorization();
 
