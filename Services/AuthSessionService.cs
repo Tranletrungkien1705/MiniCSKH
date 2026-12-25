@@ -122,7 +122,9 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
 
     private readonly IDataProtector _protector = dataProtection.CreateProtector(ProtectorPurpose);
 
-    private record AuthSessionPayload(string UserCode, string UserName, string Email, string DepartmentCode, string Role);
+    private record AuthSessionPayload(string UserCode, string UserName, string Email, string DepartmentCode, string Role, Guid OrgId);
+
+    private record Account(AuthSessionPayload Session, bool Active, string? PasswordHash);
 
     /// <inheritdoc />
     public Task<List<AuthOrgDto>> ListOrgsAsync() =>
@@ -151,22 +153,55 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
             if (info == null || string.IsNullOrWhiteSpace(info.UserCode))
                 return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
 
+            // Đọc lại tài khoản mỗi lần: khóa hoặc hạ quyền phải có hiệu lực ngay, không chờ cookie hết hạn.
+            var account = await FindAccountAsync(info.OrgId, info.UserCode.ToLowerInvariant());
+            if (account is not { Active: true })
+                return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
+
+            var own = await db.Orgs.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(o => o.Id == info.OrgId);
+            var user = account.Session;
             return new AuthUserView(
                 true,
-                info.UserCode,
-                info.UserName,
-                info.Email,
-                info.DepartmentCode,
-                info.Role,
-                orgId,
-                orgName,
-                orgApiKey);
+                user.UserCode,
+                user.UserName,
+                user.Email,
+                user.DepartmentCode,
+                user.Role,
+                user.OrgId,
+                own?.Name ?? orgName,
+                own?.ApiKey ?? orgApiKey);
         }
         catch (Exception ex)
         {
             Serilog.Log.Debug(ex, "Không thể giải mã cookie phiên cskh_user.");
             return new AuthUserView(false, null, null, null, null, null, orgId, orgName, "");
         }
+    }
+
+    /// <summary>Tìm tài khoản theo thứ tự: người dùng hệ thống, chuyên viên, quản trị mặc định.</summary>
+    private async Task<Account?> FindAccountAsync(Guid orgId, string lowEmail)
+    {
+        var sysUser = await db.SysUsers.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(u => u.OrgId == orgId &&
+                (u.UserCode.ToLower() == lowEmail || (u.EMail != null && u.EMail.ToLower() == lowEmail)));
+        if (sysUser != null)
+            return new Account(new AuthSessionPayload(
+                sysUser.UserCode,
+                string.IsNullOrWhiteSpace(sysUser.UserName) ? sysUser.UserCode : sysUser.UserName,
+                sysUser.EMail ?? sysUser.UserCode,
+                sysUser.DepartmentCode ?? "CSKH",
+                sysUser.FlagSysAdmin == "1" ? "Admin" : "Agent",
+                orgId), sysUser.FlagActive != "0", sysUser.PasswordHash);
+
+        var agent = await db.Agents.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(a => a.OrgId == orgId && a.Email.ToLower() == lowEmail);
+        if (agent != null)
+            return new Account(new AuthSessionPayload(agent.Email, agent.Name, agent.Email, agent.DepartmentCode ?? "CSKH", "Agent", orgId),
+                agent.IsActive, agent.PasswordHash);
+
+        return lowEmail is "admin@cskh.vn" or "admin"
+            ? new Account(new AuthSessionPayload("admin@cskh.vn", "Quản trị CSKH", "admin@cskh.vn", "CSKH", "Admin", orgId), true, DemoAdminPasswordHash)
+            : null;
     }
 
     /// <inheritdoc />
@@ -187,52 +222,17 @@ public class AuthSessionService(AppDbContext db, ITenantContext tenant, IDataPro
         var targetOrgId = org?.Id ?? TenantContext.DefaultOrgId;
         var lowEmail = cleanEmail.ToLowerInvariant();
 
-        var sysUser = await db.SysUsers.IgnoreQueryFilters().AsNoTracking()
-            .FirstOrDefaultAsync(u => u.OrgId == targetOrgId &&
-                (u.UserCode.ToLower() == lowEmail || (u.EMail != null && u.EMail.ToLower() == lowEmail)));
-
-        var agent = sysUser == null
-            ? await db.Agents.IgnoreQueryFilters().AsNoTracking()
-                .FirstOrDefaultAsync(a => a.OrgId == targetOrgId && a.Email.ToLower() == lowEmail)
-            : null;
-
-        AuthSessionPayload? session = null;
-        if (sysUser != null)
-        {
-            if (sysUser.FlagActive == "0")
-                return new AuthLoginResult(false, 401, $"Tài khoản '{cleanEmail}' đang bị tạm khóa.");
-
-            if (!PasswordHashHelper.Verify(cleanPass, sysUser.PasswordHash))
-                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
-
-            session = new AuthSessionPayload(
-                sysUser.UserCode,
-                string.IsNullOrWhiteSpace(sysUser.UserName) ? sysUser.UserCode : sysUser.UserName,
-                sysUser.EMail ?? sysUser.UserCode,
-                sysUser.DepartmentCode ?? "CSKH",
-                sysUser.FlagSysAdmin == "1" ? "Admin" : "Agent");
-        }
-        else if (agent != null)
-        {
-            if (!agent.IsActive)
-                return new AuthLoginResult(false, 401, $"Tài khoản '{cleanEmail}' đang bị tạm khóa.");
-
-            if (!PasswordHashHelper.Verify(cleanPass, agent.PasswordHash))
-                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
-
-            session = new AuthSessionPayload(agent.Email, agent.Name, agent.Email, agent.DepartmentCode ?? "CSKH", "Agent");
-        }
-        else if (lowEmail is "admin@cskh.vn" or "admin")
-        {
-            if (!PasswordHashHelper.Verify(cleanPass, DemoAdminPasswordHash))
-                return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
-
-            session = new AuthSessionPayload("admin@cskh.vn", "Quản trị CSKH", "admin@cskh.vn", "CSKH", "Admin");
-        }
-
-        if (session == null)
+        var account = await FindAccountAsync(targetOrgId, lowEmail);
+        if (account == null)
             return new AuthLoginResult(false, 401, $"Không tìm thấy tài khoản '{cleanEmail}' trong hệ thống (thử ha@cskh.vn hoặc admin@cskh.vn).");
 
+        if (!account.Active)
+            return new AuthLoginResult(false, 401, $"Tài khoản '{cleanEmail}' đang bị tạm khóa.");
+
+        if (!PasswordHashHelper.Verify(cleanPass, account.PasswordHash))
+            return new AuthLoginResult(false, 401, "Email/tài khoản hoặc mật khẩu không đúng.");
+
+        var session = account.Session;
         var encoded = _protector.Protect(JsonSerializer.Serialize(session));
         var userView = new AuthUserView(
             true,

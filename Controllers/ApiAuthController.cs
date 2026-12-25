@@ -74,6 +74,9 @@ public class ApiAuthController(IAuthSessionService authSvc, ITenantContext tenan
             return StatusCode(res.HttpStatus, new { ok = false, error = res.Error });
 
         var org = res.Organization!;
+        if (User.Identity?.AuthenticationType == "CskhCookie" && org.Id != tenant.OrgId)
+            return StatusCode(403, new { ok = false, error = "Tài khoản thuộc tổ chức khác. Hãy đăng xuất rồi đăng nhập vào tổ chức cần làm việc." });
+
         var orgOpt = new CookieOptions { HttpOnly = false, IsEssential = true, SameSite = SameSiteMode.Lax, Expires = DateTimeOffset.UtcNow.AddDays(30) };
         Response.Cookies.Append(TenantContext.CookieName, org.ApiKey, orgOpt);
         Response.Cookies.Append("org_name", org.Name, orgOpt);

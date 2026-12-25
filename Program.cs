@@ -184,8 +184,9 @@ builder.Services.AddAuthorization(o =>
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .SetIsOriginAllowed(origin =>
         Uri.TryCreate(origin, UriKind.Absolute, out var u)
-        && (u.Host == "localhost" || u.Host == "127.0.0.1"
-            || u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase)))
+        && (u.Host is "localhost" or "127.0.0.1"
+            ? !builder.Environment.IsProduction()
+            : u.Scheme == "https" && u.Host == "minicskh-2afa.onrender.com"))
     .AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -250,7 +251,9 @@ app.Use(async (ctx, next) =>
         && ctx.Request.Cookies.TryGetValue(MiniCSKH.Controllers.ApiAuthController.UserCookieName, out var raw)
         && !string.IsNullOrWhiteSpace(raw))
     {
-        var authSvc = ctx.RequestServices.GetRequiredService<IAuthSessionService>();
+        // Scope riêng: AppDbContext của request chốt tổ chức ngay khi dựng, nên chỉ được dựng sau khi biết tổ chức.
+        using var lookup = ctx.RequestServices.CreateScope();
+        var authSvc = lookup.ServiceProvider.GetRequiredService<IAuthSessionService>();
         var session = await authSvc.GetCurrentSessionAsync(raw);
         if (session.Authenticated)
         {
@@ -265,6 +268,7 @@ app.Use(async (ctx, next) =>
                 new("tenant", session.OrgName ?? "VinaCore")
             };
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "CskhCookie"));
+            ctx.RequestServices.GetRequiredService<ITenantContext>().OrgId = session.OrgId;
         }
     }
     await next();
@@ -285,9 +289,10 @@ app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new
 })).RequireAuthorization();
 
 // Multi-tenant: org của request = cookie org_key (UI) hoặc header X-Api-Key (API). Đặt TRƯỚC khi dựng AppDbContext.
+// Phiên đăng nhập bằng mật khẩu thuộc đúng một tổ chức, không đổi được bằng cookie hay header.
 app.Use(async (ctx, next) =>
 {
-    if (!ctx.Request.Path.StartsWithSegments("/healthz"))
+    if (!ctx.Request.Path.StartsWithSegments("/healthz") && ctx.User.Identity?.AuthenticationType != "CskhCookie")
     {
         var key = ctx.Request.Headers["X-Api-Key"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(key)) ctx.Request.Cookies.TryGetValue(TenantContext.CookieName, out key);

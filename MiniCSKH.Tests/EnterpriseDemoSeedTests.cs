@@ -110,7 +110,9 @@ public class EnterpriseDemoSeedTests
             Assert.Null(forgedMe.UserCode);
 
             // Cookie bị sửa 1 ký tự cũng phải bị từ chối
-            var tampered = okLogin.EncodedSessionCookie![..^1] + (okLogin.EncodedSessionCookie[^1] == 'A' ? 'B' : 'A');
+            var cookie = okLogin.EncodedSessionCookie!;
+            var mid = cookie.Length / 2;   // ký tự cuối có bit thừa của base64, đổi nó có thể không đổi dữ liệu
+            var tampered = cookie[..mid] + (cookie[mid] == 'A' ? 'B' : 'A') + cookie[(mid + 1)..];
             var tamperedMe = await authSvc.GetCurrentSessionAsync(tampered);
             Assert.False(tamperedMe.Authenticated);
 
