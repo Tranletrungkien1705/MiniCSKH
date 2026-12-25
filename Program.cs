@@ -273,6 +273,7 @@ app.UseLegacyReadOnlyGuard();
 app.UseAccountAdminGuard();
 app.UseCors();
 app.UseAuthorization();
+app.Use(MiniCSKH.Services.AccountGate.InvokeAsync);
 
 // SSO chung: endpoint xác thực bằng token MiniSSO.
 app.MapGet("/api/whoami", (ClaimsPrincipal u) => Results.Ok(new
